@@ -7,7 +7,7 @@ Experimental GDExtension bindings connecting the [Blood](https://github.com/anom
 
 > **Experimental proof-of-concept:** Both Blood and `gdblood` are **HIGHLY experimental**, and this project is a proof-of-concept. APIs will break, edges are rough, and nobody is putting a gun to your head not to test it yourself.
 
-**Primary repository:** [GitCafe (`git.cafe/Den1zzDev/gdblood`)](https://git.cafe/Den1zzDev/gdblood) *(mirror: [GitHub (`github.com/Den1zzDev/gdblood`)](https://github.com/Den1zzDev/gdblood))*
+**Primary repository:** [GitCafe (`git.cafe/den1zz/gdblood`)](https://git.cafe/den1zz/gdblood) *(mirror: [GitHub (`github.com/Den1zzDev/gdblood`)](https://github.com/Den1zzDev/gdblood))*
 
 ## What it does
 
@@ -30,7 +30,7 @@ Experimental GDExtension bindings connecting the [Blood](https://github.com/anom
 ### Build and verify
 
 ```sh
-git clone https://git.cafe/Den1zzDev/gdblood.git
+git clone https://git.cafe/den1zz/gdblood.git
 cd gdblood
 
 # 1. Regenerate Godot 4.8 bindings using Blood codegen.

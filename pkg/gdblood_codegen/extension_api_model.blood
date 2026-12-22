@@ -1,0 +1,240 @@
+namespace gdblood_codegen
+
+/// Parsed `header` section of Godot's `extension_api.json`.
+pub struct ApiHeader {
+    pub version_major: u64 = 0
+    pub version_minor: u64 = 0
+    pub version_patch: u64 = 0
+    pub version_status: str = ""
+    pub version_build: str = ""
+    pub version_full_name: str = ""
+    pub precision: str = ""
+}
+
+/// One builtin type size entry inside a build configuration.
+pub struct BuiltinSizeEntry {
+    pub name: str
+    pub size: u64
+}
+
+/// One build configuration entry from `builtin_class_sizes`.
+pub struct BuiltinSizeConfig {
+    pub build_configuration: str
+    pub sizes: Vec<BuiltinSizeEntry> = []
+}
+
+/// One member offset entry for a builtin type.
+pub struct BuiltinMemberOffset {
+    pub member: str
+    pub offset: u64
+    pub meta: str
+}
+
+/// Offset table for a single builtin type in one build configuration.
+pub struct BuiltinClassOffsetTable {
+    pub name: str
+    pub members: Vec<BuiltinMemberOffset> = []
+}
+
+/// One build configuration entry from `builtin_class_member_offsets`.
+pub struct BuiltinMemberOffsetConfig {
+    pub build_configuration: str
+    pub classes: Vec<BuiltinClassOffsetTable> = []
+}
+
+/// One enum value (`name` and signed 64-bit integer `value`).
+pub struct EnumValueSpec {
+    pub name: str
+    pub value: i64
+}
+
+/// A global or class-scoped enum/bitfield definition.
+pub struct EnumSpec {
+    pub name: str
+    pub is_bitfield: bool = false
+    pub values: Vec<EnumValueSpec> = []
+}
+
+/// A top-level constant from `global_constants`.
+pub struct GlobalConstantSpec {
+    pub name: str
+    pub value: i64
+    pub is_bitfield: bool = false
+}
+
+/// A method, constructor, signal, or utility function argument.
+pub struct ArgumentSpec {
+    pub name: str
+    pub godot_type: str
+    pub meta: str = ""
+    pub default_value: str = ""
+}
+
+/// A utility function from `utility_functions`.
+pub struct UtilityFunctionSpec {
+    pub name: str
+    pub return_type: str = ""
+    pub category: str = ""
+    pub is_vararg: bool = false
+    pub hash: i64 = 0
+    pub arguments: Vec<ArgumentSpec> = []
+}
+
+/// A builtin struct member (`Vector2.x`, `Color.r`, etc.).
+pub struct BuiltinMemberSpec {
+    pub name: str
+    pub godot_type: str
+}
+
+/// A builtin constant (`Vector2.ZERO`, etc.).
+pub struct BuiltinConstantSpec {
+    pub name: str
+    pub godot_type: str
+    pub value: str
+}
+
+/// A builtin method definition.
+pub struct BuiltinMethodSpec {
+    pub name: str
+    pub return_type: str = ""
+    pub is_vararg: bool = false
+    pub is_const: bool = false
+    pub is_static: bool = false
+    pub hash: i64 = 0
+    pub arguments: Vec<ArgumentSpec> = []
+}
+
+/// A builtin constructor definition.
+pub struct BuiltinConstructorSpec {
+    pub index: u64 = 0
+    pub arguments: Vec<ArgumentSpec> = []
+}
+
+/// A builtin operator definition.
+pub struct BuiltinOperatorSpec {
+    pub name: str
+    pub right_type: str = ""
+    pub return_type: str = ""
+}
+
+/// Full specification of one entry in `builtin_classes`.
+pub struct BuiltinClassSpec {
+    pub name: str
+    pub indexing_return_type: str = ""
+    pub is_keyed: bool = false
+    pub has_destructor: bool = false
+    pub members: Vec<BuiltinMemberSpec> = []
+    pub constants: Vec<BuiltinConstantSpec> = []
+    pub enums: Vec<EnumSpec> = []
+    pub methods: Vec<BuiltinMethodSpec> = []
+    pub constructors: Vec<BuiltinConstructorSpec> = []
+    pub operators: Vec<BuiltinOperatorSpec> = []
+}
+
+/// A class method definition (including virtual and static methods).
+pub struct ClassMethodSpec {
+    pub name: str
+    pub return_type: str = ""
+    pub return_meta: str = ""
+    pub is_const: bool = false
+    pub is_vararg: bool = false
+    pub is_static: bool = false
+    pub is_virtual: bool = false
+    pub hash: i64 = 0
+    pub arguments: Vec<ArgumentSpec> = []
+}
+
+/// A class signal definition.
+pub struct ClassSignalSpec {
+    pub name: str
+    pub arguments: Vec<ArgumentSpec> = []
+}
+
+/// A class property definition.
+pub struct ClassPropertySpec {
+    pub godot_type: str
+    pub name: str
+    pub setter: str = ""
+    pub getter: str = ""
+    pub index: i64 = -1
+}
+
+/// A class constant definition.
+pub struct ClassConstantSpec {
+    pub name: str
+    pub value: i64
+}
+
+/// Full specification of one entry in `classes`.
+pub struct ClassSpec {
+    pub name: str
+    pub inherits: str = ""
+    pub api_type: str = ""
+    pub is_refcounted: bool = false
+    pub is_instantiable: bool = false
+    pub enums: Vec<EnumSpec> = []
+    pub constants: Vec<ClassConstantSpec> = []
+    pub methods: Vec<ClassMethodSpec> = []
+    pub signals: Vec<ClassSignalSpec> = []
+    pub properties: Vec<ClassPropertySpec> = []
+}
+
+/// One entry in `singletons`.
+pub struct SingletonSpec {
+    pub name: str
+    pub godot_type: str
+}
+
+/// One entry in `native_structures`.
+pub struct NativeStructureSpec {
+    pub name: str
+    pub format: str
+}
+
+/// Complete parsed representation of Godot's `extension_api.json`.
+pub struct ExtensionApi {
+    pub header: ApiHeader = ApiHeader {}
+    pub builtin_class_sizes: Vec<BuiltinSizeConfig> = []
+    pub builtin_class_member_offsets: Vec<BuiltinMemberOffsetConfig> = []
+    pub global_constants: Vec<GlobalConstantSpec> = []
+    pub global_enums: Vec<EnumSpec> = []
+    pub utility_functions: Vec<UtilityFunctionSpec> = []
+    pub builtin_classes: Vec<BuiltinClassSpec> = []
+    pub classes: Vec<ClassSpec> = []
+    pub singletons: Vec<SingletonSpec> = []
+    pub native_structures: Vec<NativeStructureSpec> = []
+}
+
+/// Looks up a builtin size in the requested build configuration (e.g. `"float_64"`).
+pub fn ExtensionApi.builtin_size(api: ExtensionApi, build_config: str, type_name: str) -> Option<u64> {
+    for cfg in api.builtin_class_sizes {
+        if cfg.build_configuration == build_config {
+            for entry in cfg.sizes {
+                if entry.name == type_name {
+                    return .Some(entry.size)
+                }
+            }
+        }
+    }
+    .None
+}
+
+/// Looks up a parsed `ClassSpec` by its Godot class name.
+pub fn ExtensionApi.find_class_view(api: ExtensionApi, class_name: str) -> Option<view ClassSpec> {
+    for i in 0..api.classes.len() {
+        if api.classes[i].name == class_name {
+            return api.classes.get_view(i)
+        }
+    }
+    .None
+}
+
+/// Looks up a parsed `BuiltinClassSpec` by its Godot builtin name.
+pub fn ExtensionApi.find_builtin_view(api: ExtensionApi, builtin_name: str) -> Option<view BuiltinClassSpec> {
+    for i in 0..api.builtin_classes.len() {
+        if api.builtin_classes[i].name == builtin_name {
+            return api.builtin_classes.get_view(i)
+        }
+    }
+    .None
+}

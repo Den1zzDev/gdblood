@@ -1,0 +1,47 @@
+namespace gdblood
+
+/// Reads a `f64` argument from a GDExtension `Variant*` pointer.
+pub fn read_variant_f64(var_ptr: std.ffi.Ptr<u8>) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_to_f64(var_ptr)
+}
+
+/// Reads an `i64` argument from a GDExtension `Variant*` pointer.
+pub fn read_variant_i64(var_ptr: std.ffi.Ptr<u8>) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_to_i64(var_ptr)
+}
+
+/// Reads a `bool` argument from a GDExtension `Variant*` pointer.
+pub fn read_variant_bool(var_ptr: std.ffi.Ptr<u8>) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_to_bool(var_ptr) != 0
+}
+
+/// Writes a `f64` value into an output GDExtension `Variant*` slot.
+pub fn write_variant_f64(out_var: std.ffi.MutPtr<u8>, value: f64) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_from_f64(out_var, value)
+}
+
+/// Writes an `i64` value into an output GDExtension `Variant*` slot.
+pub fn write_variant_i64(out_var: std.ffi.MutPtr<u8>, value: i64) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_from_i64(out_var, value)
+}
+
+/// Writes a `bool` value into an output GDExtension `Variant*` slot.
+pub fn write_variant_bool(out_var: std.ffi.MutPtr<u8>, value: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let raw: u8 = if value { 1 } else { 0 }
+    gdblood_sys.GdExtensionDispatch.variant_from_bool(out_var, raw)
+}
+
+/// Writes a UTF-8 Blood `str` into an output GDExtension `Variant*` slot.
+pub fn write_variant_str(out_var: std.ffi.MutPtr<u8>, value: str) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.string_set_variant(out_var, std.bytes.of_str(value).view_of())
+}
+
+/// Writes `Variant::NIL` into an output GDExtension `Variant*` slot.
+pub fn write_variant_nil(out_var: std.ffi.MutPtr<u8>) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_new_nil(out_var)
+}
+
+/// Returns the `VariantType` tag held by a GDExtension `Variant*`.
+pub fn variant_ptr_type(var_ptr: std.ffi.Ptr<u8>) -> Option<gdblood_sys.VariantType> needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.VariantType.from_raw_tag(gdblood_sys.GdExtensionDispatch.variant_get_type(var_ptr))
+}

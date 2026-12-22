@@ -1,0 +1,138 @@
+namespace gdblood_codegen
+
+test "parse_extension_api reads all 10 top-level Godot 4.8 schema sections" {
+    let sample = """
+{
+  "header": {
+    "version_major": 4,
+    "version_minor": 8,
+    "version_patch": 0,
+    "version_status": "stable",
+    "version_build": "official",
+    "version_full_name": "Godot Engine v4.8.stable.official",
+    "precision": "single"
+  },
+  "builtin_class_sizes": [
+    {
+      "build_configuration": "float_64",
+      "sizes": [
+        {"name": "Vector2", "size": 8},
+        {"name": "Variant", "size": 24}
+      ]
+    }
+  ],
+  "builtin_class_member_offsets": [
+    {
+      "build_configuration": "float_64",
+      "classes": [
+        {
+          "name": "Vector2",
+          "members": [
+            {"member": "x", "offset": 0, "meta": "float"},
+            {"member": "y", "offset": 4, "meta": "float"}
+          ]
+        }
+      ]
+    }
+  ],
+  "global_constants": [
+    {"name": "UINT8_MAX", "value": 255, "is_bitfield": false}
+  ],
+  "global_enums": [
+    {
+      "name": "Side",
+      "is_bitfield": false,
+      "values": [{"name": "SIDE_LEFT", "value": 0}, {"name": "SIDE_RIGHT", "value": 2}]
+    }
+  ],
+  "utility_functions": [
+    {
+      "name": "print",
+      "category": "general",
+      "is_vararg": true,
+      "hash": 2648703342
+    }
+  ],
+  "builtin_classes": [
+    {
+      "name": "Vector2",
+      "is_keyed": false,
+      "has_destructor": false,
+      "members": [{"name": "x", "type": "float"}, {"name": "y", "type": "float"}],
+      "methods": [],
+      "constructors": [{"index": 0}],
+      "operators": []
+    }
+  ],
+  "classes": [
+    {
+      "name": "Node2D",
+      "inherits": "CanvasItem",
+      "api_type": "core",
+      "is_refcounted": false,
+      "is_instantiable": true,
+      "methods": [
+        {
+          "name": "set_rotation",
+          "is_const": false,
+          "is_vararg": false,
+          "is_static": false,
+          "is_virtual": false,
+          "hash": 373806689,
+          "arguments": [{"name": "radians", "type": "float", "meta": "float"}]
+        }
+      ],
+      "signals": [],
+      "properties": []
+    }
+  ],
+  "singletons": [
+    {"name": "Engine", "type": "Engine"}
+  ],
+  "native_structures": [
+    {"name": "AudioFrame", "format": "float left;float right"}
+  ]
+}
+"""
+    let api = parse_extension_api(std.bytes.of_str(sample).view_of())?
+    assert api.header.version_major == 4
+    assert api.header.version_minor == 8
+    assert api.header.precision == "single"
+    assert api.builtin_size("float_64", "Vector2") is .Some(8)
+    assert api.builtin_size("float_64", "Variant") is .Some(24)
+    assert api.global_constants.len() == 1
+    assert api.global_enums.len() == 1
+    assert api.utility_functions.len() == 1
+    assert api.builtin_classes.len() == 1
+    assert api.classes.len() == 1
+    assert api.singletons.len() == 1
+    assert api.native_structures.len() == 1
+    assert api.find_class_view("Node2D") is .Some(_)
+    assert api.find_builtin_view("Vector2") is .Some(_)
+
+    let allowlist = AllowlistConfig.default_v1()
+    let enums_src = emit_global_enums(api, allowlist)
+    assert enums_src.contains("pub const SIDE_LEFT: i64 = 0")
+    let math_src = emit_math_builtins(api, allowlist)
+    assert math_src.contains("pub struct Vector2")
+    assert math_src.contains("pub x: f32")
+    let classes_src = emit_engine_classes(api, allowlist)
+    assert classes_src.contains("pub struct Node2D")
+    assert classes_src.contains("pub fn Node2D.set_rotation")
+    assert classes_src.contains("373806689")
+}
+
+test "escape_blood_ident escapes Blood keywords and preserves normal names" {
+    assert escape_blood_ident("type") == "r#type"
+    assert escape_blood_ident("match") == "r#match"
+    assert escape_blood_ident("radians") == "radians"
+}
+
+test "identifier casing helpers format Godot names cleanly" {
+    assert to_upper_snake_case("Node2D") == "NODE2D"
+    assert to_upper_snake_case("PropertyHint") == "PROPERTY_HINT"
+    assert to_lower_snake_case("CanvasItem") == "canvas_item"
+    assert strip_leading_underscores("_ready") == "ready"
+    assert format_enum_constant_name("Side", "SIDE_LEFT") == "SIDE_LEFT"
+    assert format_enum_constant_name("Error", "OK") == "GODOT_ERROR_OK"
+}

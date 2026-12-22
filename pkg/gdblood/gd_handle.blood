@@ -1,0 +1,99 @@
+namespace gdblood
+
+/// Typed handle referencing a Godot engine object instance (`T` is a generated
+/// class marker such as `Node2D` or `Node3D`).
+@derive(Copy)
+pub struct Gd<T> {
+    pub raw: std.ffi.MutPtr<u8>
+}
+
+pub fn Gd.from_raw<T>(raw: std.ffi.MutPtr<u8>) -> Gd<T> {
+    Gd { raw }
+}
+
+pub fn Gd.is_null<T>(handle: Gd<T>) -> bool {
+    handle.raw.is_null()
+}
+
+/// One occupied or vacant entry in an `InstanceSlotTable<T>`.
+///
+/// Godot stores only the integer handle `slot_id + 1` as
+/// `GDExtensionClassInstancePtr`, never a pointer into a movable Blood `Vec`.
+@derive(Copy)
+pub enum InstanceSlot<T> {
+    Vacant
+    Occupied { value: T }
+}
+
+/// Slot table mapping integer handles exchanged with Godot to owned Blood values.
+pub struct InstanceSlotTable<T> {
+    priv slots: Vec<InstanceSlot<T>> = []
+    priv live_count: u64 = 0
+}
+
+pub fn InstanceSlotTable.new<T>() -> InstanceSlotTable<T> {
+    InstanceSlotTable { slots: [], live_count: 0 }
+}
+
+pub fn InstanceSlotTable.len<T>(table: InstanceSlotTable<T>) -> u64 {
+    table.live_count
+}
+
+/// Inserts `value` and returns a non-zero Godot instance handle (`slot_index + 1`).
+pub fn InstanceSlotTable.insert<T: std.Storable>(mut table: InstanceSlotTable<T>, move value: T) -> u64 {
+    for i in 0..table.slots.len() {
+        if table.slots[i] is .Vacant {
+            let _ = std.mem.replace(mut table.slots[i], .Occupied { value: move value })
+            table.live_count += 1
+            return i + 1
+        }
+    }
+    let handle = table.slots.len() + 1
+    table.slots.push(.Occupied { value: move value })
+    table.live_count += 1
+    handle
+}
+
+/// Borrows the slot stored under `handle` (`0` is always treated as vacant).
+pub fn InstanceSlotTable.get_slot_view<T>(table: InstanceSlotTable<T>, handle: u64) -> Option<view InstanceSlot<T>> {
+    if handle == 0 {
+        return .None
+    }
+    let idx = handle - 1
+    if idx >= table.slots.len() {
+        return .None
+    }
+    table.slots.get_view(idx)
+}
+
+/// Clones the value stored under `handle` (`0` is always treated as vacant).
+pub fn InstanceSlotTable.get_cloned<T: std.Clone>(table: InstanceSlotTable<T>, handle: u64) -> Option<T> {
+    if handle == 0 {
+        return .None
+    }
+    let idx = handle - 1
+    if idx >= table.slots.len() {
+        return .None
+    }
+    match table.slots[idx] {
+        .Occupied { value } => .Some(value.clone())
+        .Vacant => .None
+    }
+}
+
+/// Removes the value stored under `handle` and frees its slot for reuse.
+pub fn InstanceSlotTable.remove<T: std.Storable>(mut table: InstanceSlotTable<T>, handle: u64) -> bool {
+    if handle == 0 {
+        return false
+    }
+    let idx = handle - 1
+    if idx >= table.slots.len() {
+        return false
+    }
+    if table.slots[idx] is .Occupied { .. } {
+        let _ = std.mem.replace(mut table.slots[idx], .Vacant)
+        table.live_count -= 1
+        return true
+    }
+    false
+}

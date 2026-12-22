@@ -1,0 +1,158 @@
+namespace gdblood_codegen
+
+/// Escapes identifiers that collide with Blood keywords.
+pub fn escape_blood_ident(name: str) -> str {
+    match name {
+        "type" => "r#type"
+        "match" => "r#match"
+        "loop" => "r#loop"
+        "move" => "r#move"
+        "mut" => "r#mut"
+        "fn" => "r#fn"
+        "let" => "r#let"
+        "in" => "r#in"
+        "if" => "r#if"
+        "else" => "r#else"
+        "return" => "r#return"
+        "break" => "r#break"
+        "continue" => "r#continue"
+        "struct" => "r#struct"
+        "enum" => "r#enum"
+        "trait" => "r#trait"
+        "impl" => "r#impl"
+        "service" => "r#service"
+        "layer" => "r#layer"
+        "region" => "r#region"
+        "recur" => "r#recur"
+        "view" => "r#view"
+        "self" => "r#self"
+        "pub" => "r#pub"
+        "priv" => "r#priv"
+        "const" => "r#const"
+        "where" => "r#where"
+        "is" => "r#is"
+        "fail" => "r#fail"
+        "try" => "r#try"
+        "catch" => "r#catch"
+        "defer" => "r#defer"
+        "errdefer" => "r#errdefer"
+        "true" => "r#true"
+        "false" => "r#false"
+        _ => name.clone()
+    }
+}
+
+/// Converts a `PascalCase` or `snake_case` Godot name into `UPPER_SNAKE_CASE`.
+///
+/// Digits stay attached to a trailing dimension letter so `Node2D` becomes
+/// `NODE2D` and `Transform3D` becomes `TRANSFORM3D` rather than `NODE2_D`.
+pub fn to_upper_snake_case(input: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let prev_lower = false
+    for i in 0..input.len() {
+        let b = input.byte(i)
+        let is_upper = b >= 'A' && b <= 'Z'
+        let is_lower = b >= 'a' && b <= 'z'
+        let is_digit = b >= '0' && b <= '9'
+        if is_upper {
+            if prev_lower {
+                out.push_byte('_')
+            }
+            out.push_byte(b)
+            prev_lower = false
+        } else if is_lower {
+            out.push_byte(b - ('a' - 'A'))
+            prev_lower = true
+        } else if is_digit {
+            out.push_byte(b)
+            prev_lower = false
+        } else {
+            out.push_byte('_')
+            prev_lower = false
+        }
+    }
+    out.into_str_lossy()
+}
+
+/// Maps a Godot builtin member type (`float`, `int`, `Vector2`, etc.) under the
+/// standard single-precision `float_64` ABI configuration.
+pub fn godot_builtin_field_type(godot_type: str) -> Option<str> {
+    match godot_type {
+        "float" => .Some("f32")
+        "int" => .Some("i32")
+        "Vector2" => .Some("Vector2")
+        "Vector2i" => .Some("Vector2i")
+        "Vector3" => .Some("Vector3")
+        "Vector3i" => .Some("Vector3i")
+        "Vector4" => .Some("Vector4")
+        "Vector4i" => .Some("Vector4i")
+        _ => .None
+    }
+}
+
+/// Converts a `PascalCase` or `snake_case` Godot name into `snake_case`.
+pub fn to_lower_snake_case(input: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let prev_lower = false
+    for i in 0..input.len() {
+        let b = input.byte(i)
+        let is_upper = b >= 'A' && b <= 'Z'
+        let is_lower = b >= 'a' && b <= 'z'
+        let is_digit = b >= '0' && b <= '9'
+        if is_upper {
+            if prev_lower {
+                out.push_byte('_')
+            }
+            out.push_byte(b + ('a' - 'A'))
+            prev_lower = false
+        } else if is_lower {
+            out.push_byte(b)
+            prev_lower = true
+        } else if is_digit {
+            out.push_byte(b)
+            prev_lower = false
+        } else {
+            out.push_byte('_')
+            prev_lower = false
+        }
+    }
+    out.into_str_lossy()
+}
+
+/// Formats an enum constant without repeating a prefix already on the value name.
+pub fn format_enum_constant_name(enum_name: str, value_name: str) -> str {
+    let prefix = to_upper_snake_case(sanitize_enum_type_name(enum_name))
+    let expected_prefix = "${prefix}_"
+    if value_name.starts_with(expected_prefix) {
+        value_name.clone()
+    } else if enum_name == "Error" {
+        if value_name.starts_with("ERR_") {
+            "GODOT_${value_name}"
+        } else {
+            "GODOT_ERROR_${value_name}"
+        }
+    } else if enum_name == "PropertyUsageFlags" && value_name.starts_with("PROPERTY_USAGE_") {
+        value_name.clone()
+    } else if enum_name == "PropertyHint" && value_name.starts_with("PROPERTY_HINT_") {
+        value_name.clone()
+    } else if enum_name == "MethodFlags" && value_name.starts_with("METHOD_FLAG") {
+        value_name.clone()
+    } else {
+        "${prefix}_${value_name}"
+    }
+}
+
+/// Strips leading underscores so generated `VIRTUAL_HASH_<CLASS>_<METHOD>` names stay clean.
+pub fn strip_leading_underscores(name: str) -> str {
+    let idx: u64 = 0
+    while idx < name.len() && name.byte(idx) == '_' {
+        idx += 1
+    }
+    let tail: view str = name[idx..]
+    tail.to_owned()
+}
+
+/// Maps a Godot API enum name (`Variant.Type`, `Side`) to a valid Blood identifier.
+pub fn sanitize_enum_type_name(name: str) -> str {
+    name.replace(".", "_")
+}

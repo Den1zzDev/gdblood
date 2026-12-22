@@ -1,0 +1,14 @@
+# Build artifacts and Blood store
+.blood/
+build/
+dist/
+*.so
+*.dylib
+*.dll
+*.a
+*.o
+*.h.tmp
+
+# Godot editor cache
+examples/hello_gdblood/godot_project/.godot/
+examples/hello_gdblood/godot_project/bin/

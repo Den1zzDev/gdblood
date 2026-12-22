@@ -1,0 +1,30 @@
+namespace gdblood_sys
+
+test "VariantType raw tags round-trip across all 39 Godot 4.8 variants" {
+    for i in 0..39 {
+        let tag = i.to_i32()
+        let vt = VariantType.from_raw_tag(tag)
+        assert vt is .Some(parsed) && parsed.to_raw_tag() == tag
+    }
+    assert VariantType.from_raw_tag(-1) is .None
+    assert VariantType.from_raw_tag(39) is .None
+}
+
+test "InitializationLevel raw tags match GDExtension enum" {
+    assert InitializationLevel.Core.to_raw_tag() == 0
+    assert InitializationLevel.Servers.to_raw_tag() == 1
+    assert InitializationLevel.Scene.to_raw_tag() == 2
+    assert InitializationLevel.Editor.to_raw_tag() == 3
+    assert InitializationLevel.from_raw_tag(2) is .Some(.Scene)
+    assert InitializationLevel.from_raw_tag(4) is .None
+}
+
+test "CallErrorType raw tags match GDExtension enum" {
+    assert CallErrorType.Ok.to_raw_tag() == 0
+    assert CallErrorType.InvalidMethod.to_raw_tag() == 1
+    assert CallErrorType.InvalidArgument.to_raw_tag() == 2
+    assert CallErrorType.TooManyArguments.to_raw_tag() == 3
+    assert CallErrorType.TooFewArguments.to_raw_tag() == 4
+    assert CallErrorType.InstanceIsNull.to_raw_tag() == 5
+    assert CallErrorType.MethodNotConst.to_raw_tag() == 6
+}

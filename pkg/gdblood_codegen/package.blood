@@ -1,0 +1,5 @@
+Package {
+    name: "gdblood_codegen"
+    entry: "gdblood_codegen.main"
+    caps: [.Fs, .Env, .Stdio]
+}

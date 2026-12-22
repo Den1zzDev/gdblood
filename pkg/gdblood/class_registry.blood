@@ -1,0 +1,132 @@
+namespace gdblood
+
+/// Metadata describing one extension class registered with Godot's `ClassDB`.
+pub struct ClassRegistration {
+    pub class_name: str
+    pub parent_name: str
+    pub class_tag: i64
+    pub is_virtual: bool = false
+    pub is_abstract: bool = false
+    pub is_exposed: bool = true
+    pub is_runtime: bool = false
+}
+
+/// Registers an extension class using Godot 4.8's `GDExtensionClassCreationInfo6`.
+pub fn register_class(spec: ClassRegistration) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.register_class(
+        std.bytes.of_str(spec.class_name).view_of(),
+        std.bytes.of_str(spec.parent_name).view_of(),
+        spec.class_tag,
+        if spec.is_virtual { 1 } else { 0 },
+        if spec.is_abstract { 1 } else { 0 },
+        if spec.is_exposed { 1 } else { 0 },
+        if spec.is_runtime { 1 } else { 0 },
+    )
+}
+
+/// Unregisters a previously registered extension class during library deinitialization.
+pub fn unregister_class(class_name: str) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.unregister_class(std.bytes.of_str(class_name).view_of())
+}
+
+/// Begins registering a method bound to `method_tag`.
+pub fn begin_method(
+    class_name: str,
+    method_name: str,
+    method_tag: i64,
+    return_type: Option<gdblood_sys.VariantType>,
+) needs { gdblood_sys.GdExtensionDispatch } {
+    let has_ret: u8 = if return_type is .Some(_) { 1 } else { 0 }
+    let ret_tag: i32 = match return_type {
+        .Some(vt) => vt.to_raw_tag()
+        .None => 0
+    }
+    gdblood_sys.GdExtensionDispatch.method_spec_begin(
+        std.bytes.of_str(class_name).view_of(),
+        std.bytes.of_str(method_name).view_of(),
+        method_tag,
+        gdblood_sys.METHOD_FLAG_NORMAL,
+        has_ret,
+        ret_tag,
+    )
+}
+
+pub fn add_method_arg(arg_name: str, variant_type: gdblood_sys.VariantType) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.method_spec_add_arg(
+        std.bytes.of_str(arg_name).view_of(),
+        variant_type.to_raw_tag(),
+    )
+}
+
+pub fn finish_method() needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.method_spec_commit()
+}
+
+/// Registers an exported inspector property backed by `setter_name` and `getter_name`.
+pub fn register_exported_property(
+    class_name: str,
+    property_name: str,
+    variant_type: gdblood_sys.VariantType,
+    hint: u32,
+    hint_string: str,
+    setter_name: str,
+    getter_name: str,
+) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.register_property(
+        std.bytes.of_str(class_name).view_of(),
+        std.bytes.of_str(property_name).view_of(),
+        variant_type.to_raw_tag(),
+        hint,
+        std.bytes.of_str(hint_string).view_of(),
+        gdblood_sys.PROPERTY_USAGE_DEFAULT,
+        std.bytes.of_str(setter_name).view_of(),
+        std.bytes.of_str(getter_name).view_of(),
+    )
+}
+
+/// Begins registering a signal on `class_name`.
+pub fn begin_signal(class_name: str, signal_name: str) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.signal_spec_begin(
+        std.bytes.of_str(class_name).view_of(),
+        std.bytes.of_str(signal_name).view_of(),
+    )
+}
+
+pub fn add_signal_arg(arg_name: str, variant_type: gdblood_sys.VariantType) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.signal_spec_add_arg(
+        std.bytes.of_str(arg_name).view_of(),
+        variant_type.to_raw_tag(),
+    )
+}
+
+pub fn finish_signal() needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.signal_spec_commit()
+}
+
+/// Begins emitting a signal on a Godot object handle.
+pub fn begin_emit_signal(object_raw: std.ffi.MutPtr<u8>, signal_name: str) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.emit_signal_begin(
+        object_raw,
+        std.bytes.of_str(signal_name).view_of(),
+    )
+}
+
+pub fn emit_arg_f64(value: f64) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.emit_signal_push_f64(value)
+}
+
+pub fn emit_arg_i64(value: i64) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.emit_signal_push_i64(value)
+}
+
+pub fn emit_arg_bool(value: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.emit_signal_push_bool(if value { 1 } else { 0 })
+}
+
+pub fn emit_arg_str(value: str) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.emit_signal_push_utf8(std.bytes.of_str(value).view_of())
+}
+
+pub fn finish_emit_signal() -> i32 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.emit_signal_commit()
+}

@@ -1,0 +1,8 @@
+Workspace {
+    members: [
+        "pkg/gdblood_sys"
+        "pkg/gdblood_codegen"
+        "pkg/gdblood"
+        "examples/hello_gdblood"
+    ]
+}

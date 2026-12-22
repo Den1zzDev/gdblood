@@ -1,0 +1,16 @@
+Package {
+    name: "gdblood_sys"
+    ffi: Ffi {
+        symbols: [
+            "gdblood_sys_*"
+        ]
+        common: Link {
+            c_sources: ["gdextension_dispatch.c"]
+            include_dirs: [
+                "."
+                "godot_headers"
+            ]
+            c_flags: ["-std=c11", "-Wall", "-Wextra", "-fPIC"]
+        }
+    }
+}

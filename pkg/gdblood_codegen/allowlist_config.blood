@@ -1,0 +1,59 @@
+namespace gdblood_codegen
+
+/// Explicit allowlist governing which items `gdblood_codegen` emits in v1.
+///
+/// The parser always reads the complete `extension_api.json` schema; expanding
+/// coverage later only requires adding names here.
+pub struct AllowlistConfig {
+    pub build_configuration: str = "float_64"
+    pub global_enums: Vec<str> = []
+    pub math_builtins: Vec<str> = []
+    pub engine_classes: Vec<str> = []
+}
+
+/// Default v1 allowlist covering the core scene-node hierarchy and math types.
+pub fn AllowlistConfig.default_v1() -> AllowlistConfig {
+    AllowlistConfig {
+        build_configuration: "float_64"
+        global_enums: [
+            "Side"
+            "Corner"
+            "Orientation"
+            "Error"
+            "PropertyHint"
+            "PropertyUsageFlags"
+            "MethodFlags"
+        ]
+        math_builtins: [
+            "Vector2"
+            "Vector2i"
+            "Rect2"
+            "Rect2i"
+            "Vector3"
+            "Vector3i"
+            "Vector4"
+            "Vector4i"
+            "Color"
+        ]
+        engine_classes: [
+            "Object"
+            "Node"
+            "CanvasItem"
+            "Node2D"
+            "Node3D"
+            "Engine"
+        ]
+    }
+}
+
+pub fn AllowlistConfig.includes_global_enum(config: AllowlistConfig, name: str) -> bool {
+    config.global_enums.contains(name)
+}
+
+pub fn AllowlistConfig.includes_math_builtin(config: AllowlistConfig, name: str) -> bool {
+    config.math_builtins.contains(name)
+}
+
+pub fn AllowlistConfig.includes_engine_class(config: AllowlistConfig, name: str) -> bool {
+    config.engine_classes.contains(name)
+}

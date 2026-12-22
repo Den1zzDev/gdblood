@@ -1,0 +1,578 @@
+namespace gdblood_codegen
+
+/// Compares a raw JSON key byte slice against an ASCII literal without allocating.
+priv fn key_eq(key_raw: [u8], expected: str) -> bool {
+    if key_raw.len() != expected.len() {
+        return false
+    }
+    for i in 0..key_raw.len() {
+        if key_raw[i] != expected.byte(i) {
+            return false
+        }
+    }
+    true
+}
+
+priv fn parse_header(c: std.json.Cursor) -> ApiHeader fails { std.json.Bad } {
+    let header = ApiHeader {}
+    let cur = c
+    while cur.next_field()? is .Some(field) {
+        if key_eq(field.key_raw, "version_major") {
+            header.version_major = field.value.as_u64()?
+        } else if key_eq(field.key_raw, "version_minor") {
+            header.version_minor = field.value.as_u64()?
+        } else if key_eq(field.key_raw, "version_patch") {
+            header.version_patch = field.value.as_u64()?
+        } else if key_eq(field.key_raw, "version_status") {
+            header.version_status = field.value.as_str()?
+        } else if key_eq(field.key_raw, "version_build") {
+            header.version_build = field.value.as_str()?
+        } else if key_eq(field.key_raw, "version_full_name") {
+            header.version_full_name = field.value.as_str()?
+        } else if key_eq(field.key_raw, "precision") {
+            header.precision = field.value.as_str()?
+        } else {
+            let v = field.value
+            v.skip_value()?
+        }
+    }
+    header
+}
+
+priv fn parse_builtin_size_configs(c: std.json.Cursor) -> Vec<BuiltinSizeConfig> fails { std.json.Bad } {
+    let configs: Vec<BuiltinSizeConfig> = []
+    let arr = c
+    while arr.next_elem()? is .Some(elem) {
+        let cfg = BuiltinSizeConfig { build_configuration: "" }
+        let obj = elem
+        while obj.next_field()? is .Some(field) {
+            if key_eq(field.key_raw, "build_configuration") {
+                cfg.build_configuration = field.value.as_str()?
+            } else if key_eq(field.key_raw, "sizes") {
+                let sizes_cur = field.value
+                while sizes_cur.next_elem()? is .Some(size_elem) {
+                    let entry = BuiltinSizeEntry { name: "", size: 0 }
+                    let s_obj = size_elem
+                    while s_obj.next_field()? is .Some(sf) {
+                        if key_eq(sf.key_raw, "name") {
+                            entry.name = sf.value.as_str()?
+                        } else if key_eq(sf.key_raw, "size") {
+                            entry.size = sf.value.as_u64()?
+                        } else {
+                            let v = sf.value
+                            v.skip_value()?
+                        }
+                    }
+                    cfg.sizes.push(move entry)
+                }
+            } else {
+                let v = field.value
+                v.skip_value()?
+            }
+        }
+        configs.push(move cfg)
+    }
+    configs
+}
+
+priv fn parse_builtin_member_offsets(c: std.json.Cursor) -> Vec<BuiltinMemberOffsetConfig> fails { std.json.Bad } {
+    let configs: Vec<BuiltinMemberOffsetConfig> = []
+    let arr = c
+    while arr.next_elem()? is .Some(elem) {
+        let cfg = BuiltinMemberOffsetConfig { build_configuration: "" }
+        let obj = elem
+        while obj.next_field()? is .Some(field) {
+            if key_eq(field.key_raw, "build_configuration") {
+                cfg.build_configuration = field.value.as_str()?
+            } else if key_eq(field.key_raw, "classes") {
+                let cls_arr = field.value
+                while cls_arr.next_elem()? is .Some(cls_elem) {
+                    let table = BuiltinClassOffsetTable { name: "" }
+                    let c_obj = cls_elem
+                    while c_obj.next_field()? is .Some(cf) {
+                        if key_eq(cf.key_raw, "name") {
+                            table.name = cf.value.as_str()?
+                        } else if key_eq(cf.key_raw, "members") {
+                            let m_arr = cf.value
+                            while m_arr.next_elem()? is .Some(m_elem) {
+                                let mo = BuiltinMemberOffset { member: "", offset: 0, meta: "" }
+                                let m_obj = m_elem
+                                while m_obj.next_field()? is .Some(mf) {
+                                    if key_eq(mf.key_raw, "member") {
+                                        mo.member = mf.value.as_str()?
+                                    } else if key_eq(mf.key_raw, "offset") {
+                                        mo.offset = mf.value.as_u64()?
+                                    } else if key_eq(mf.key_raw, "meta") {
+                                        mo.meta = mf.value.as_str()?
+                                    } else {
+                                        let v = mf.value
+                                        v.skip_value()?
+                                    }
+                                }
+                                table.members.push(move mo)
+                            }
+                        } else {
+                            let v = cf.value
+                            v.skip_value()?
+                        }
+                    }
+                    cfg.classes.push(move table)
+                }
+            } else {
+                let v = field.value
+                v.skip_value()?
+            }
+        }
+        configs.push(move cfg)
+    }
+    configs
+}
+
+priv fn parse_global_constants(c: std.json.Cursor) -> Vec<GlobalConstantSpec> fails { std.json.Bad } {
+    let out: Vec<GlobalConstantSpec> = []
+    let arr = c
+    while arr.next_elem()? is .Some(elem) {
+        let spec = GlobalConstantSpec { name: "", value: 0 }
+        let obj = elem
+        while obj.next_field()? is .Some(field) {
+            if key_eq(field.key_raw, "name") {
+                spec.name = field.value.as_str()?
+            } else if key_eq(field.key_raw, "value") {
+                spec.value = field.value.as_i64()?
+            } else if key_eq(field.key_raw, "is_bitfield") {
+                spec.is_bitfield = field.value.as_bool()?
+            } else {
+                let v = field.value
+                v.skip_value()?
+            }
+        }
+        out.push(move spec)
+    }
+    out
+}
+
+priv fn parse_enum_spec(c: std.json.Cursor) -> EnumSpec fails { std.json.Bad } {
+    let spec = EnumSpec { name: "" }
+    let obj = c
+    while obj.next_field()? is .Some(field) {
+        if key_eq(field.key_raw, "name") {
+            spec.name = field.value.as_str()?
+        } else if key_eq(field.key_raw, "is_bitfield") {
+            spec.is_bitfield = field.value.as_bool()?
+        } else if key_eq(field.key_raw, "values") {
+            let v_arr = field.value
+            while v_arr.next_elem()? is .Some(v_elem) {
+                let ev = EnumValueSpec { name: "", value: 0 }
+                let v_obj = v_elem
+                while v_obj.next_field()? is .Some(vf) {
+                    if key_eq(vf.key_raw, "name") {
+                        ev.name = vf.value.as_str()?
+                    } else if key_eq(vf.key_raw, "value") {
+                        ev.value = vf.value.as_i64()?
+                    } else {
+                        let v = vf.value
+                        v.skip_value()?
+                    }
+                }
+                spec.values.push(move ev)
+            }
+        } else {
+            let v = field.value
+            v.skip_value()?
+        }
+    }
+    spec
+}
+
+priv fn parse_enum_list(c: std.json.Cursor) -> Vec<EnumSpec> fails { std.json.Bad } {
+    let out: Vec<EnumSpec> = []
+    let arr = c
+    while arr.next_elem()? is .Some(elem) {
+        out.push(parse_enum_spec(elem)?)
+    }
+    out
+}
+
+priv fn parse_arguments(c: std.json.Cursor) -> Vec<ArgumentSpec> fails { std.json.Bad } {
+    let out: Vec<ArgumentSpec> = []
+    let arr = c
+    while arr.next_elem()? is .Some(elem) {
+        let arg = ArgumentSpec { name: "", godot_type: "" }
+        let obj = elem
+        while obj.next_field()? is .Some(field) {
+            if key_eq(field.key_raw, "name") {
+                arg.name = field.value.as_str()?
+            } else if key_eq(field.key_raw, "type") {
+                arg.godot_type = field.value.as_str()?
+            } else if key_eq(field.key_raw, "meta") {
+                arg.meta = field.value.as_str()?
+            } else if key_eq(field.key_raw, "default_value") {
+                arg.default_value = field.value.as_str()?
+            } else {
+                let v = field.value
+                v.skip_value()?
+            }
+        }
+        out.push(move arg)
+    }
+    out
+}
+
+priv fn parse_utility_functions(c: std.json.Cursor) -> Vec<UtilityFunctionSpec> fails { std.json.Bad } {
+    let out: Vec<UtilityFunctionSpec> = []
+    let arr = c
+    while arr.next_elem()? is .Some(elem) {
+        let spec = UtilityFunctionSpec { name: "" }
+        let obj = elem
+        while obj.next_field()? is .Some(field) {
+            if key_eq(field.key_raw, "name") {
+                spec.name = field.value.as_str()?
+            } else if key_eq(field.key_raw, "return_type") {
+                spec.return_type = field.value.as_str()?
+            } else if key_eq(field.key_raw, "category") {
+                spec.category = field.value.as_str()?
+            } else if key_eq(field.key_raw, "is_vararg") {
+                spec.is_vararg = field.value.as_bool()?
+            } else if key_eq(field.key_raw, "hash") {
+                spec.hash = field.value.as_i64()?
+            } else if key_eq(field.key_raw, "arguments") {
+                spec.arguments = parse_arguments(field.value)?
+            } else {
+                let v = field.value
+                v.skip_value()?
+            }
+        }
+        out.push(move spec)
+    }
+    out
+}
+
+priv fn parse_builtin_classes(c: std.json.Cursor) -> Vec<BuiltinClassSpec> fails { std.json.Bad } {
+    let out: Vec<BuiltinClassSpec> = []
+    let arr = c
+    while arr.next_elem()? is .Some(elem) {
+        let spec = BuiltinClassSpec { name: "" }
+        let obj = elem
+        while obj.next_field()? is .Some(field) {
+            if key_eq(field.key_raw, "name") {
+                spec.name = field.value.as_str()?
+            } else if key_eq(field.key_raw, "indexing_return_type") {
+                spec.indexing_return_type = field.value.as_str()?
+            } else if key_eq(field.key_raw, "is_keyed") {
+                spec.is_keyed = field.value.as_bool()?
+            } else if key_eq(field.key_raw, "has_destructor") {
+                spec.has_destructor = field.value.as_bool()?
+            } else if key_eq(field.key_raw, "members") {
+                let m_arr = field.value
+                while m_arr.next_elem()? is .Some(m_elem) {
+                    let ms = BuiltinMemberSpec { name: "", godot_type: "" }
+                    let m_obj = m_elem
+                    while m_obj.next_field()? is .Some(mf) {
+                        if key_eq(mf.key_raw, "name") {
+                            ms.name = mf.value.as_str()?
+                        } else if key_eq(mf.key_raw, "type") {
+                            ms.godot_type = mf.value.as_str()?
+                        } else {
+                            let v = mf.value
+                            v.skip_value()?
+                        }
+                    }
+                    spec.members.push(move ms)
+                }
+            } else if key_eq(field.key_raw, "constants") {
+                let c_arr = field.value
+                while c_arr.next_elem()? is .Some(c_elem) {
+                    let cs = BuiltinConstantSpec { name: "", godot_type: "", value: "" }
+                    let c_obj = c_elem
+                    while c_obj.next_field()? is .Some(cf) {
+                        if key_eq(cf.key_raw, "name") {
+                            cs.name = cf.value.as_str()?
+                        } else if key_eq(cf.key_raw, "type") {
+                            cs.godot_type = cf.value.as_str()?
+                        } else if key_eq(cf.key_raw, "value") {
+                            cs.value = cf.value.as_str()?
+                        } else {
+                            let v = cf.value
+                            v.skip_value()?
+                        }
+                    }
+                    spec.constants.push(move cs)
+                }
+            } else if key_eq(field.key_raw, "enums") {
+                spec.enums = parse_enum_list(field.value)?
+            } else if key_eq(field.key_raw, "methods") {
+                let m_arr = field.value
+                while m_arr.next_elem()? is .Some(m_elem) {
+                    let bm = BuiltinMethodSpec { name: "" }
+                    let m_obj = m_elem
+                    while m_obj.next_field()? is .Some(mf) {
+                        if key_eq(mf.key_raw, "name") {
+                            bm.name = mf.value.as_str()?
+                        } else if key_eq(mf.key_raw, "return_type") {
+                            bm.return_type = mf.value.as_str()?
+                        } else if key_eq(mf.key_raw, "is_vararg") {
+                            bm.is_vararg = mf.value.as_bool()?
+                        } else if key_eq(mf.key_raw, "is_const") {
+                            bm.is_const = mf.value.as_bool()?
+                        } else if key_eq(mf.key_raw, "is_static") {
+                            bm.is_static = mf.value.as_bool()?
+                        } else if key_eq(mf.key_raw, "hash") {
+                            bm.hash = mf.value.as_i64()?
+                        } else if key_eq(mf.key_raw, "arguments") {
+                            bm.arguments = parse_arguments(mf.value)?
+                        } else {
+                            let v = mf.value
+                            v.skip_value()?
+                        }
+                    }
+                    spec.methods.push(move bm)
+                }
+            } else if key_eq(field.key_raw, "constructors") {
+                let c_arr = field.value
+                while c_arr.next_elem()? is .Some(c_elem) {
+                    let bc = BuiltinConstructorSpec {}
+                    let c_obj = c_elem
+                    while c_obj.next_field()? is .Some(cf) {
+                        if key_eq(cf.key_raw, "index") {
+                            bc.index = cf.value.as_u64()?
+                        } else if key_eq(cf.key_raw, "arguments") {
+                            bc.arguments = parse_arguments(cf.value)?
+                        } else {
+                            let v = cf.value
+                            v.skip_value()?
+                        }
+                    }
+                    spec.constructors.push(move bc)
+                }
+            } else if key_eq(field.key_raw, "operators") {
+                let o_arr = field.value
+                while o_arr.next_elem()? is .Some(o_elem) {
+                    let bo = BuiltinOperatorSpec { name: "" }
+                    let o_obj = o_elem
+                    while o_obj.next_field()? is .Some(of) {
+                        if key_eq(of.key_raw, "name") {
+                            bo.name = of.value.as_str()?
+                        } else if key_eq(of.key_raw, "right_type") {
+                            bo.right_type = of.value.as_str()?
+                        } else if key_eq(of.key_raw, "return_type") {
+                            bo.return_type = of.value.as_str()?
+                        } else {
+                            let v = of.value
+                            v.skip_value()?
+                        }
+                    }
+                    spec.operators.push(move bo)
+                }
+            } else {
+                let v = field.value
+                v.skip_value()?
+            }
+        }
+        out.push(move spec)
+    }
+    out
+}
+
+priv fn parse_class_method(c: std.json.Cursor) -> ClassMethodSpec fails { std.json.Bad } {
+    let m = ClassMethodSpec { name: "" }
+    let obj = c
+    while obj.next_field()? is .Some(field) {
+        if key_eq(field.key_raw, "name") {
+            m.name = field.value.as_str()?
+        } else if key_eq(field.key_raw, "is_const") {
+            m.is_const = field.value.as_bool()?
+        } else if key_eq(field.key_raw, "is_vararg") {
+            m.is_vararg = field.value.as_bool()?
+        } else if key_eq(field.key_raw, "is_static") {
+            m.is_static = field.value.as_bool()?
+        } else if key_eq(field.key_raw, "is_virtual") {
+            m.is_virtual = field.value.as_bool()?
+        } else if key_eq(field.key_raw, "hash") {
+            m.hash = field.value.as_i64()?
+        } else if key_eq(field.key_raw, "arguments") {
+            m.arguments = parse_arguments(field.value)?
+        } else if key_eq(field.key_raw, "return_value") {
+            let rv = field.value
+            while rv.next_field()? is .Some(rf) {
+                if key_eq(rf.key_raw, "type") {
+                    m.return_type = rf.value.as_str()?
+                } else if key_eq(rf.key_raw, "meta") {
+                    m.return_meta = rf.value.as_str()?
+                } else {
+                    let v = rf.value
+                    v.skip_value()?
+                }
+            }
+        } else {
+            let v = field.value
+            v.skip_value()?
+        }
+    }
+    m
+}
+
+priv fn parse_classes(c: std.json.Cursor) -> Vec<ClassSpec> fails { std.json.Bad } {
+    let out: Vec<ClassSpec> = []
+    let arr = c
+    while arr.next_elem()? is .Some(elem) {
+        let spec = ClassSpec { name: "" }
+        let obj = elem
+        while obj.next_field()? is .Some(field) {
+            if key_eq(field.key_raw, "name") {
+                spec.name = field.value.as_str()?
+            } else if key_eq(field.key_raw, "inherits") {
+                spec.inherits = field.value.as_str()?
+            } else if key_eq(field.key_raw, "api_type") {
+                spec.api_type = field.value.as_str()?
+            } else if key_eq(field.key_raw, "is_refcounted") {
+                spec.is_refcounted = field.value.as_bool()?
+            } else if key_eq(field.key_raw, "is_instantiable") {
+                spec.is_instantiable = field.value.as_bool()?
+            } else if key_eq(field.key_raw, "enums") {
+                spec.enums = parse_enum_list(field.value)?
+            } else if key_eq(field.key_raw, "constants") {
+                let c_arr = field.value
+                while c_arr.next_elem()? is .Some(c_elem) {
+                    let cs = ClassConstantSpec { name: "", value: 0 }
+                    let c_obj = c_elem
+                    while c_obj.next_field()? is .Some(cf) {
+                        if key_eq(cf.key_raw, "name") {
+                            cs.name = cf.value.as_str()?
+                        } else if key_eq(cf.key_raw, "value") {
+                            cs.value = cf.value.as_i64()?
+                        } else {
+                            let v = cf.value
+                            v.skip_value()?
+                        }
+                    }
+                    spec.constants.push(move cs)
+                }
+            } else if key_eq(field.key_raw, "methods") {
+                let m_arr = field.value
+                while m_arr.next_elem()? is .Some(m_elem) {
+                    spec.methods.push(parse_class_method(m_elem)?)
+                }
+            } else if key_eq(field.key_raw, "signals") {
+                let s_arr = field.value
+                while s_arr.next_elem()? is .Some(s_elem) {
+                    let sig = ClassSignalSpec { name: "" }
+                    let s_obj = s_elem
+                    while s_obj.next_field()? is .Some(sf) {
+                        if key_eq(sf.key_raw, "name") {
+                            sig.name = sf.value.as_str()?
+                        } else if key_eq(sf.key_raw, "arguments") {
+                            sig.arguments = parse_arguments(sf.value)?
+                        } else {
+                            let v = sf.value
+                            v.skip_value()?
+                        }
+                    }
+                    spec.signals.push(move sig)
+                }
+            } else if key_eq(field.key_raw, "properties") {
+                let p_arr = field.value
+                while p_arr.next_elem()? is .Some(p_elem) {
+                    let prop = ClassPropertySpec { godot_type: "", name: "" }
+                    let p_obj = p_elem
+                    while p_obj.next_field()? is .Some(pf) {
+                        if key_eq(pf.key_raw, "type") {
+                            prop.godot_type = pf.value.as_str()?
+                        } else if key_eq(pf.key_raw, "name") {
+                            prop.name = pf.value.as_str()?
+                        } else if key_eq(pf.key_raw, "setter") {
+                            prop.setter = pf.value.as_str()?
+                        } else if key_eq(pf.key_raw, "getter") {
+                            prop.getter = pf.value.as_str()?
+                        } else if key_eq(pf.key_raw, "index") {
+                            prop.index = pf.value.as_i64()?
+                        } else {
+                            let v = pf.value
+                            v.skip_value()?
+                        }
+                    }
+                    spec.properties.push(move prop)
+                }
+            } else {
+                let v = field.value
+                v.skip_value()?
+            }
+        }
+        out.push(move spec)
+    }
+    out
+}
+
+priv fn parse_singletons(c: std.json.Cursor) -> Vec<SingletonSpec> fails { std.json.Bad } {
+    let out: Vec<SingletonSpec> = []
+    let arr = c
+    while arr.next_elem()? is .Some(elem) {
+        let s = SingletonSpec { name: "", godot_type: "" }
+        let obj = elem
+        while obj.next_field()? is .Some(field) {
+            if key_eq(field.key_raw, "name") {
+                s.name = field.value.as_str()?
+            } else if key_eq(field.key_raw, "type") {
+                s.godot_type = field.value.as_str()?
+            } else {
+                let v = field.value
+                v.skip_value()?
+            }
+        }
+        out.push(move s)
+    }
+    out
+}
+
+priv fn parse_native_structures(c: std.json.Cursor) -> Vec<NativeStructureSpec> fails { std.json.Bad } {
+    let out: Vec<NativeStructureSpec> = []
+    let arr = c
+    while arr.next_elem()? is .Some(elem) {
+        let ns = NativeStructureSpec { name: "", format: "" }
+        let obj = elem
+        while obj.next_field()? is .Some(field) {
+            if key_eq(field.key_raw, "name") {
+                ns.name = field.value.as_str()?
+            } else if key_eq(field.key_raw, "format") {
+                ns.format = field.value.as_str()?
+            } else {
+                let v = field.value
+                v.skip_value()?
+            }
+        }
+        out.push(move ns)
+    }
+    out
+}
+
+/// Parses a complete Godot 4.x `extension_api.json` payload using `std.json.Cursor`.
+pub fn parse_extension_api(json_bytes: [u8]) -> ExtensionApi fails { std.json.Bad } {
+    let api = ExtensionApi {}
+    let root = std.json.Cursor.new(json_bytes)
+    while root.next_field()? is .Some(field) {
+        if key_eq(field.key_raw, "header") {
+            api.header = parse_header(field.value)?
+        } else if key_eq(field.key_raw, "builtin_class_sizes") {
+            api.builtin_class_sizes = parse_builtin_size_configs(field.value)?
+        } else if key_eq(field.key_raw, "builtin_class_member_offsets") {
+            api.builtin_class_member_offsets = parse_builtin_member_offsets(field.value)?
+        } else if key_eq(field.key_raw, "global_constants") {
+            api.global_constants = parse_global_constants(field.value)?
+        } else if key_eq(field.key_raw, "global_enums") {
+            api.global_enums = parse_enum_list(field.value)?
+        } else if key_eq(field.key_raw, "utility_functions") {
+            api.utility_functions = parse_utility_functions(field.value)?
+        } else if key_eq(field.key_raw, "builtin_classes") {
+            api.builtin_classes = parse_builtin_classes(field.value)?
+        } else if key_eq(field.key_raw, "classes") {
+            api.classes = parse_classes(field.value)?
+        } else if key_eq(field.key_raw, "singletons") {
+            api.singletons = parse_singletons(field.value)?
+        } else if key_eq(field.key_raw, "native_structures") {
+            api.native_structures = parse_native_structures(field.value)?
+        } else {
+            let v = field.value
+            v.skip_value()?
+        }
+    }
+    api
+}

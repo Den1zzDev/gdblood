@@ -1,0 +1,39 @@
+namespace gdblood
+
+/// Prints a UTF-8 message to Godot's stdout / Output panel.
+pub fn print_godot(message: str) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.print_utf8(std.bytes.of_str(message).view_of())
+}
+
+/// Logs a warning to Godot's debugger / stderr with source location metadata.
+pub fn print_warning(message: str, function_name: str, file_name: str, line: i32) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.print_warning_utf8(
+        std.bytes.of_str(message).view_of(),
+        std.bytes.of_str(function_name).view_of(),
+        std.bytes.of_str(file_name).view_of(),
+        line,
+    )
+}
+
+/// Logs an error to Godot's debugger / stderr with source location metadata.
+pub fn print_error(message: str, function_name: str, file_name: str, line: i32) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.print_error_utf8(
+        std.bytes.of_str(message).view_of(),
+        std.bytes.of_str(function_name).view_of(),
+        std.bytes.of_str(file_name).view_of(),
+        line,
+    )
+}
+
+/// Returns the running Godot engine version (available after `GdExtensionDispatch.init`).
+pub fn engine_version() -> gdblood_sys.GodotVersion needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.godot_version()
+}
+
+/// Checks whether an opaque Godot `StringName*` matches a UTF-8 Blood string.
+pub fn string_name_ptr_equals(sn_ptr: std.ffi.Ptr<u8>, expected: str) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.string_name_equals_utf8(
+        sn_ptr,
+        std.bytes.of_str(expected).view_of(),
+    ) != 0
+}

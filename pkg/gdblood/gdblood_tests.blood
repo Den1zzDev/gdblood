@@ -1,0 +1,30 @@
+namespace gdblood
+
+test "InstanceSlotTable inserts, borrows, removes, and reuses slots without exposing Blood pointers" {
+    let table: InstanceSlotTable<i64> = InstanceSlotTable.new()
+    let h1 = table.insert(10)
+    let h2 = table.insert(20)
+    assert h1 == 1
+    assert h2 == 2
+    assert table.len() == 2
+    assert table.get_cloned(h1) is .Some(v) && v == 10
+    assert table.get_cloned(0) is .None
+    assert table.remove(h1)
+    assert table.len() == 1
+    assert table.get_cloned(h1) is .None
+    let h3 = table.insert(30)
+    assert h3 == 1
+    assert table.get_cloned(h3) is .Some(v3) && v3 == 30
+}
+
+test "ClassRegistration defaults expose concrete classes" {
+    let reg = ClassRegistration {
+        class_name: "HelloSpinner"
+        parent_name: "Node2D"
+        class_tag: 1
+    }
+    assert reg.is_exposed
+    assert !reg.is_virtual
+    assert !reg.is_abstract
+    assert !reg.is_runtime
+}

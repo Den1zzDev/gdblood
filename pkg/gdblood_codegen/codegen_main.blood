@@ -1,0 +1,50 @@
+namespace gdblood_codegen
+
+/// CLI entry point: parses Godot's `extension_api.json` and emits allowlisted
+/// Blood binding files into the requested output directory.
+///
+/// Usage:
+///   blood run gdblood_codegen.main -- <extension_api.json> <output_dir>
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let args = std.os.args()
+    let api_path = if args.len() >= 1 {
+        args[0].clone()
+    } else {
+        "third_party/godot/4.8-stable/extension_api.json"
+    }
+    let out_dir = if args.len() >= 2 {
+        args[1].clone()
+    } else {
+        "pkg/gdblood/generated"
+    }
+
+    try {
+        let max_api_bytes: u64 = 64 * 1024 * 1024
+        let raw_bytes = std.sys.Fs.read_regular_bounded(api_path, max_api_bytes)?
+        let api = parse_extension_api(raw_bytes.view_of())?
+        let allowlist = AllowlistConfig.default_v1()
+
+        std.sys.Fs.make_dir_all(out_dir)?
+
+        let enums_src = emit_global_enums(api, allowlist)
+        let math_src = emit_math_builtins(api, allowlist)
+        let classes_src = emit_engine_classes(api, allowlist)
+
+        std.sys.Fs.write_atomic(std.path.join(out_dir, "godot_global_enums.blood"), std.bytes.of_str(enums_src).view_of())?
+        std.sys.Fs.write_atomic(std.path.join(out_dir, "godot_builtin_math.blood"), std.bytes.of_str(math_src).view_of())?
+        std.sys.Fs.write_atomic(std.path.join(out_dir, "godot_engine_classes.blood"), std.bytes.of_str(classes_src).view_of())?
+
+        let summary = "gdblood_codegen: parsed ${api.header.version_full_name} (${api.classes.len()} classes, ${api.builtin_classes.len()} builtins, ${api.global_enums.len()} global enums, ${api.singletons.len()} singletons, ${api.utility_functions.len()} utility functions) -> ${out_dir}\n"
+        std.sys.Stdio.write_out(std.bytes.of_str(summary).view_of())?
+        0
+    } catch {
+        std.sys.IoError { path, .. } => {
+            std.sys.Stdio.eprintln("gdblood_codegen io error at path: ${path}")
+            1
+        }
+        std.json.Bad { .. } => {
+            std.sys.Stdio.eprintln("gdblood_codegen parse error: malformed extension_api.json")
+            1
+        }
+    }
+}

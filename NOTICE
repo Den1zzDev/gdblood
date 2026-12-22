@@ -1,0 +1,15 @@
+gdblood
+Copyright (c) 2026 Den1zz
+
+gdblood is an independent open-source project. It is not affiliated with,
+endorsed by, or sponsored by the Godot Foundation, Godot Engine contributors,
+or the Blood language maintainers.
+
+"Godot" and "Godot Engine" are trademarks of the Godot Foundation. This project
+uses those names only to describe the GDExtension interface and API specs it
+targets.
+
+The MIT License in LICENSE covers the gdblood source code and documentation.
+Third-party API dumps and interface headers under third_party/godot/ and
+pkg/gdblood_sys/godot_headers/ keep their own licenses. See
+THIRD_PARTY_LICENSES.md for a summary of third-party terms.

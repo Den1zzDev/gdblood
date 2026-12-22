@@ -1,0 +1,22 @@
+## Summary
+
+Briefly describe what this change does and why it is needed.
+
+## Changes
+
+-
+
+## Code origin disclosure
+
+Please check one:
+- [ ] This code was written by hand without AI code generation.
+- [ ] This code was generated or written with AI assistance (e.g. Claude, ChatGPT, Gemini, Copilot).
+  - Tool/Model used:
+
+## Verification
+
+- [ ] `python3 scripts/check_invariants.py` passes
+- [ ] `clang -std=c11 -Wall -Wextra -Werror -fPIC -Ipkg/gdblood_sys -Ipkg/gdblood_sys/godot_headers -c pkg/gdblood_sys/gdextension_dispatch.c -o /tmp/gdextension_dispatch.o` passes
+- [ ] `blood check && blood lint && blood test` passes
+- [ ] `blood build hello_gdblood --emit cdylib` succeeds
+- [ ] Godot 4.8 headless import & `main_verifier.gd` pass (if runtime/ABI/example changed)

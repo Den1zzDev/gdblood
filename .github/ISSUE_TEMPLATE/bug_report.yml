@@ -1,0 +1,47 @@
+name: Bug report
+description: Report a bug or broken behavior in gdblood
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for testing this experimental proof-of-concept and reporting what broke!
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description
+      description: A clear description of what went wrong.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - gdblood_sys (C ABI / Dispatch)
+        - gdblood_codegen (Parser / Emitter)
+        - gdblood (Runtime / Generated Bindings)
+        - examples/hello_gdblood
+        - Documentation & Tooling
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Share your OS, CPU architecture, Blood version, Clang version, Godot version, and commit SHA.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: List each step that leads to the problem and what you expected to see.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or Error Output
+      description: Paste relevant Blood compiler diagnostics, Godot stderr/stdout, or trap messages.
+      render: shell

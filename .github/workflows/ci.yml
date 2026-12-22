@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  invariants:
+    name: Repository Invariants
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check repository invariants
+        run: python3 scripts/check_invariants.py
+
+  c-dispatch:
+    name: C11 GDExtension Dispatch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Clang
+        run: sudo apt-get update && sudo apt-get install -y clang
+      - name: Compile gdextension_dispatch.c with -Werror
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -fPIC \
+            -Ipkg/gdblood_sys \
+            -Ipkg/gdblood_sys/godot_headers \
+            -c pkg/gdblood_sys/gdextension_dispatch.c \
+            -o /tmp/gdextension_dispatch.o
+      - name: Compile hello_callbacks.c with -Werror
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror -fPIC \
+            -c examples/hello_gdblood/hello_callbacks.c \
+            -o /tmp/hello_callbacks.o
+      # Note: Blood prebuilt v0.0.19 release archives are still pending public
+      # publication. Add the `blood check && blood lint && blood test && blood build`
+      # job here once public release artifacts are available for Linux x86_64.

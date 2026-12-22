@@ -187,24 +187,6 @@ pub fn CallErrorType.to_raw_tag(err: CallErrorType) -> i32 {
     }
 }
 
-/// Method flags matching GDExtensionClassMethodFlags.
-pub const METHOD_FLAG_NORMAL: u32 = 1
-pub const METHOD_FLAG_EDITOR: u32 = 2
-pub const METHOD_FLAG_CONST: u32 = 4
-pub const METHOD_FLAG_VIRTUAL: u32 = 8
-pub const METHOD_FLAG_VARARG: u32 = 16
-pub const METHOD_FLAG_STATIC: u32 = 32
-
-/// Property hint constants matching Godot 4.8 PropertyHint.
-pub const PROPERTY_HINT_NONE: u32 = 0
-pub const PROPERTY_HINT_RANGE: u32 = 1
-
-/// Property usage constants matching Godot 4.8 PropertyUsageFlags.
-pub const PROPERTY_USAGE_NONE: u32 = 0
-pub const PROPERTY_USAGE_STORAGE: u32 = 2
-pub const PROPERTY_USAGE_EDITOR: u32 = 4
-pub const PROPERTY_USAGE_DEFAULT: u32 = 6
-
 /// Fixed-size opaque buffers guaranteed for Godot 4.8 float_64 ABI.
 @repr(C) @derive(Copy)
 pub struct RawGodotString {
@@ -234,10 +216,3 @@ pub struct GodotVersion {
     pub minor: u32
     pub patch: u32
 }
-
-/// Known Godot 4.8 virtual method signature hashes from extension_api.json.
-pub const VIRTUAL_HASH_NODE_READY: u32 = 3218959716
-pub const VIRTUAL_HASH_NODE_ENTER_TREE: u32 = 3218959716
-pub const VIRTUAL_HASH_NODE_EXIT_TREE: u32 = 3218959716
-pub const VIRTUAL_HASH_NODE_PROCESS: u32 = 373806689
-pub const VIRTUAL_HASH_NODE_PHYSICS_PROCESS: u32 = 373806689

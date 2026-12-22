@@ -32,14 +32,38 @@ Godot 4.8's `extension_api.json`:
 - `math_builtins`: `Vector2`, `Vector2i`, `Rect2`, `Rect2i`, `Vector3`,
   `Vector3i`, `Vector4`, `Vector4i`, `Color`
 - `engine_classes`: `Object`, `Node`, `CanvasItem`, `Node2D`, `Node3D`, `Engine`
+- `emit_global_constants`: `true`
+- `emit_class_enums`: `true`
+
+## CLI flags
+
+```sh
+blood run gdblood_codegen.main -- \
+  [--check] \
+  [--build-config <cfg>] \
+  [--classes <ClassA,ClassB>] \
+  [--no-global-constants] \
+  [--no-class-enums] \
+  [<extension_api.json> [<output_dir>]]
+```
+
+- `--check` generates bindings in memory and fails with exit code `1` if any
+  file in `<output_dir>` differs byte-for-byte.
+- `--build-config` selects the `builtin_class_sizes` /
+  `builtin_class_member_offsets` configuration (defaults to `float_64`).
+- `--classes` overrides the emitted `engine_classes` allowlist.
+
+Before emitting files, `verify_math_builtin_offsets` checks every computed
+`@repr(C)` member offset and total struct size against `extension_api.json` and
+aborts if any mismatch is found.
 
 ## Generated files
 
 | File | Contents |
 |---|---|
-| `pkg/gdblood/generated/godot_global_enums.blood` | `pub const` integer constants (safe for bitfields and duplicate alias values) |
+| `pkg/gdblood/generated/godot_global_enums.blood` | `pub const` global constants and enum/bitfield integer constants (safe for duplicate alias values) |
 | `pkg/gdblood/generated/godot_builtin_math.blood` | `@repr(C) @derive(Copy)` math structs matching `builtin_class_member_offsets` for `float_64` |
-| `pkg/gdblood/generated/godot_engine_classes.blood` | Class handle structs, `as_<parent>` upcasts, `VIRTUAL_HASH_*` constants, and typed `ptrcall` method wrappers embedding exact Godot method hashes |
+| `pkg/gdblood/generated/godot_engine_classes.blood` | Class handle structs, `as_gd`/`from_gd` bridges to `Gd<T>`, transitive `as_<parent>` upcasts, `<Singleton>.singleton()` accessors, class constants/enums, `VIRTUAL_HASH_*` constants, and typed `ptrcall` bindings (direct fast path for common 0/1-arg scalars; staged generic `ptrcall` for multi-arg, static, `Vector2`/`Vector3`/`Color`/`String`/`StringName`/`Object` methods) |
 
 ## Upgrading to a new Godot version
 

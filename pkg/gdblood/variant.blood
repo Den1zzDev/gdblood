@@ -15,6 +15,47 @@ pub fn read_variant_bool(var_ptr: std.ffi.Ptr<u8>) -> bool needs { gdblood_sys.G
     gdblood_sys.GdExtensionDispatch.variant_to_bool(var_ptr) != 0
 }
 
+/// Reads a UTF-8 `String` from a GDExtension `Variant*` pointer.
+pub fn read_variant_str(var_ptr: std.ffi.Ptr<u8>) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    let byte_len = gdblood_sys.GdExtensionDispatch.variant_read_utf8(var_ptr)
+    take_last_utf8(byte_len)
+}
+
+/// Reads a `Vector2` from a GDExtension `Variant*` pointer.
+pub fn read_variant_vector2(var_ptr: std.ffi.Ptr<u8>) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_read_vec2(var_ptr)
+    Vector2 {
+        x: gdblood_sys.GdExtensionDispatch.last_f32(0)
+        y: gdblood_sys.GdExtensionDispatch.last_f32(1)
+    }
+}
+
+/// Reads a `Vector3` from a GDExtension `Variant*` pointer.
+pub fn read_variant_vector3(var_ptr: std.ffi.Ptr<u8>) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_read_vec3(var_ptr)
+    Vector3 {
+        x: gdblood_sys.GdExtensionDispatch.last_f32(0)
+        y: gdblood_sys.GdExtensionDispatch.last_f32(1)
+        z: gdblood_sys.GdExtensionDispatch.last_f32(2)
+    }
+}
+
+/// Reads a `Color` from a GDExtension `Variant*` pointer.
+pub fn read_variant_color(var_ptr: std.ffi.Ptr<u8>) -> Color needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_read_color(var_ptr)
+    Color {
+        r: gdblood_sys.GdExtensionDispatch.last_f32(0)
+        g: gdblood_sys.GdExtensionDispatch.last_f32(1)
+        b: gdblood_sys.GdExtensionDispatch.last_f32(2)
+        a: gdblood_sys.GdExtensionDispatch.last_f32(3)
+    }
+}
+
+/// Reads a raw Godot `Object*` from a GDExtension `Variant*` pointer.
+pub fn read_variant_object_raw(var_ptr: std.ffi.Ptr<u8>) -> std.ffi.MutPtr<u8> needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_to_object(var_ptr)
+}
+
 /// Writes a `f64` value into an output GDExtension `Variant*` slot.
 pub fn write_variant_f64(out_var: std.ffi.MutPtr<u8>, value: f64) needs { gdblood_sys.GdExtensionDispatch } {
     gdblood_sys.GdExtensionDispatch.variant_from_f64(out_var, value)
@@ -31,9 +72,34 @@ pub fn write_variant_bool(out_var: std.ffi.MutPtr<u8>, value: bool) needs { gdbl
     gdblood_sys.GdExtensionDispatch.variant_from_bool(out_var, raw)
 }
 
-/// Writes a UTF-8 Blood `str` into an output GDExtension `Variant*` slot.
+/// Writes a UTF-8 Blood `str` into an output GDExtension `Variant*` slot as `String`.
 pub fn write_variant_str(out_var: std.ffi.MutPtr<u8>, value: str) needs { gdblood_sys.GdExtensionDispatch } {
     gdblood_sys.GdExtensionDispatch.string_set_variant(out_var, std.bytes.of_str(value).view_of())
+}
+
+/// Writes a UTF-8 Blood `str` into an output GDExtension `Variant*` slot as `StringName`.
+pub fn write_variant_string_name(out_var: std.ffi.MutPtr<u8>, value: str) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_from_string_name_utf8(out_var, std.bytes.of_str(value).view_of())
+}
+
+/// Writes a `Vector2` value into an output GDExtension `Variant*` slot.
+pub fn write_variant_vector2(out_var: std.ffi.MutPtr<u8>, value: Vector2) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_from_vector2(out_var, value.x, value.y)
+}
+
+/// Writes a `Vector3` value into an output GDExtension `Variant*` slot.
+pub fn write_variant_vector3(out_var: std.ffi.MutPtr<u8>, value: Vector3) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_from_vector3(out_var, value.x, value.y, value.z)
+}
+
+/// Writes a `Color` value into an output GDExtension `Variant*` slot.
+pub fn write_variant_color(out_var: std.ffi.MutPtr<u8>, value: Color) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_from_color(out_var, value.r, value.g, value.b, value.a)
+}
+
+/// Writes a raw Godot `Object*` into an output GDExtension `Variant*` slot.
+pub fn write_variant_object_raw(out_var: std.ffi.MutPtr<u8>, object_raw: std.ffi.MutPtr<u8>) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_from_object(out_var, object_raw)
 }
 
 /// Writes `Variant::NIL` into an output GDExtension `Variant*` slot.

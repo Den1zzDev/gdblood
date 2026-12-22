@@ -40,7 +40,12 @@ typedef void *(*gdblood_create_instance_fn)(int64_t class_tag, uint8_t notify_po
 typedef void (*gdblood_free_instance_fn)(int64_t class_tag, void *instance);
 typedef uint8_t (*gdblood_set_property_fn)(void *instance, const void *name_sn, const void *value_var);
 typedef uint8_t (*gdblood_get_property_fn)(void *instance, const void *name_sn, void *ret_var);
+typedef uint8_t (*gdblood_property_can_revert_fn)(void *instance, const void *name_sn);
+typedef uint8_t (*gdblood_property_get_revert_fn)(void *instance, const void *name_sn, void *ret_var);
 typedef void (*gdblood_notification_fn)(void *instance, int32_t what, uint8_t reversed);
+typedef void (*gdblood_to_string_fn)(void *instance, uint8_t *r_is_valid, void *out_string);
+typedef void (*gdblood_reference_fn)(void *instance);
+typedef void (*gdblood_unreference_fn)(void *instance);
 typedef void (*gdblood_call_virtual_fn)(void *instance, const void *const *args, void *ret);
 typedef gdblood_call_virtual_fn (*gdblood_get_virtual_fn)(
     int64_t class_tag, const void *name_sn, uint32_t hash);
@@ -50,6 +55,11 @@ typedef int32_t (*gdblood_method_call_fn)(
     const void *const *args,
     int64_t arg_count,
     void *ret_var);
+typedef void (*gdblood_method_ptrcall_fn)(
+    int64_t method_tag,
+    void *instance,
+    const void *const *args,
+    void *ret_ptr);
 
 // Initialization and diagnostics.
 uint8_t gdblood_sys_init(
@@ -60,9 +70,17 @@ uint8_t gdblood_sys_init(
     gdblood_init_level_fn on_init,
     gdblood_deinit_level_fn on_deinit);
 
+// Checks that the runtime ABI matches the configured precision ("single" for float_64).
+uint8_t gdblood_sys_is_single_precision(void);
+
 uint32_t gdblood_sys_godot_version_major(void);
 uint32_t gdblood_sys_godot_version_minor(void);
 uint32_t gdblood_sys_godot_version_patch(void);
+
+// Diagnostics / cache observability (useful for unit tests and profiling).
+uint64_t gdblood_sys_method_bind_cache_size(void);
+uint64_t gdblood_sys_method_bind_cache_hits(void);
+void gdblood_sys_reset_thread_caches(void);
 
 void gdblood_sys_print(const uint8_t *utf8, size_t len);
 void gdblood_sys_print_warning(
@@ -105,10 +123,18 @@ void gdblood_sys_variant_from_f64(void *out_var, double value);
 double gdblood_sys_variant_to_f64(const void *var_ptr);
 void gdblood_sys_variant_from_string(void *out_var, const void *string_ptr);
 void gdblood_sys_variant_to_string(const void *var_ptr, void *out_string);
+int64_t gdblood_sys_variant_to_utf8_len(const void *var_ptr);
+int64_t gdblood_sys_variant_to_utf8_copy(const void *var_ptr, uint8_t *out_buf, size_t max_len);
 void gdblood_sys_variant_from_string_name(void *out_var, const void *sn_ptr);
+void gdblood_sys_variant_from_string_name_utf8(void *out_var, const uint8_t *utf8, size_t len);
 void gdblood_sys_variant_to_string_name(const void *var_ptr, void *out_sn);
 void gdblood_sys_variant_from_vector2(void *out_var, float x, float y);
 void gdblood_sys_variant_to_vector2(const void *var_ptr, float *out_x, float *out_y);
+void gdblood_sys_variant_from_vector3(void *out_var, float x, float y, float z);
+void gdblood_sys_variant_to_vector3(const void *var_ptr, float *out_x, float *out_y, float *out_z);
+void gdblood_sys_variant_from_color(void *out_var, float r, float g, float b, float a);
+void gdblood_sys_variant_to_color(
+    const void *var_ptr, float *out_r, float *out_g, float *out_b, float *out_a);
 void gdblood_sys_variant_from_object(void *out_var, void *object_ptr);
 void *gdblood_sys_variant_to_object(const void *var_ptr);
 
@@ -138,11 +164,53 @@ void gdblood_sys_ptrcall_vec2_0(void *method_bind, void *object_ptr, float *out_
 void gdblood_sys_ptrcall_void_vec3(void *method_bind, void *object_ptr, float x, float y, float z);
 void gdblood_sys_ptrcall_vec3_0(
     void *method_bind, void *object_ptr, float *out_x, float *out_y, float *out_z);
+void gdblood_sys_ptrcall_void_color(void *method_bind, void *object_ptr, float r, float g, float b, float a);
+void gdblood_sys_ptrcall_color_0(
+    void *method_bind, void *object_ptr, float *out_r, float *out_g, float *out_b, float *out_a);
 void gdblood_sys_ptrcall_void_string_name(void *method_bind, void *object_ptr, const void *sn_ptr);
 void gdblood_sys_ptrcall_string_name_0(void *method_bind, void *object_ptr, void *out_sn);
 void gdblood_sys_ptrcall_string_0(void *method_bind, void *object_ptr, void *out_string);
 void *gdblood_sys_ptrcall_obj_0(void *method_bind, void *object_ptr);
 void gdblood_sys_ptrcall_void_obj(void *method_bind, void *object_ptr, void *arg_object);
+
+// Staged return-value accessors (thread-local; avoids raw stack-addr pointers in Blood).
+float gdblood_sys_last_f32(int32_t index);
+int64_t gdblood_sys_last_utf8_len(void);
+int64_t gdblood_sys_last_utf8_copy(uint8_t *out_buf, size_t max_len);
+
+int64_t gdblood_sys_variant_read_utf8(const void *var_ptr);
+void gdblood_sys_variant_read_vec2(const void *var_ptr);
+void gdblood_sys_variant_read_vec3(const void *var_ptr);
+void gdblood_sys_variant_read_color(const void *var_ptr);
+
+void gdblood_sys_ptrcall_commit_vec2_last(void);
+void gdblood_sys_ptrcall_commit_vec3_last(void);
+void gdblood_sys_ptrcall_commit_color_last(void);
+int64_t gdblood_sys_ptrcall_commit_string_last(void);
+int64_t gdblood_sys_ptrcall_commit_string_name_last(void);
+
+// Staged generic ptrcall (supports multi-arg, static, String, StringName, Object, Color).
+void gdblood_sys_ptrcall_begin(void *method_bind, void *object_ptr);
+void gdblood_sys_ptrcall_push_bool(uint8_t value);
+void gdblood_sys_ptrcall_push_i64(int64_t value);
+void gdblood_sys_ptrcall_push_f64(double value);
+void gdblood_sys_ptrcall_push_vec2(float x, float y);
+void gdblood_sys_ptrcall_push_vec3(float x, float y, float z);
+void gdblood_sys_ptrcall_push_color(float r, float g, float b, float a);
+void gdblood_sys_ptrcall_push_obj(void *object_ptr);
+void gdblood_sys_ptrcall_push_string_utf8(const uint8_t *utf8, size_t len);
+void gdblood_sys_ptrcall_push_string_name_utf8(const uint8_t *utf8, size_t len);
+uint8_t gdblood_sys_ptrcall_commit_void(void);
+double gdblood_sys_ptrcall_commit_f64(void);
+int64_t gdblood_sys_ptrcall_commit_i64(void);
+uint8_t gdblood_sys_ptrcall_commit_bool(void);
+void gdblood_sys_ptrcall_commit_vec2(float *out_x, float *out_y);
+void gdblood_sys_ptrcall_commit_vec3(float *out_x, float *out_y, float *out_z);
+void gdblood_sys_ptrcall_commit_color(float *out_r, float *out_g, float *out_b, float *out_a);
+void *gdblood_sys_ptrcall_commit_obj(void);
+int64_t gdblood_sys_ptrcall_commit_string_utf8(uint8_t *out_buf, size_t max_len);
+void gdblood_sys_ptrcall_commit_string_raw(void *out_string);
+void gdblood_sys_ptrcall_commit_string_name_raw(void *out_sn);
 
 // Variant call helpers (supports varargs such as Object.emit_signal).
 int32_t gdblood_sys_object_call(
@@ -168,6 +236,14 @@ void gdblood_sys_set_dispatch_callbacks(
     gdblood_notification_fn notification_cb,
     gdblood_method_call_fn method_call_cb);
 
+void gdblood_sys_set_extended_callbacks(
+    gdblood_property_can_revert_fn can_revert_cb,
+    gdblood_property_get_revert_fn get_revert_cb,
+    gdblood_to_string_fn to_string_cb,
+    gdblood_reference_fn reference_cb,
+    gdblood_unreference_fn unreference_cb,
+    gdblood_method_ptrcall_fn method_ptrcall_cb);
+
 void gdblood_sys_register_class(
     const uint8_t *class_name, size_t class_len,
     const uint8_t *parent_name, size_t parent_len,
@@ -187,10 +263,22 @@ void gdblood_sys_method_spec_begin(
     uint32_t method_flags,
     uint8_t has_return,
     int32_t return_variant_type);
+void gdblood_sys_method_spec_set_return_class(const uint8_t *class_name, size_t class_len);
 void gdblood_sys_method_spec_add_arg(
     const uint8_t *arg_name, size_t arg_len,
     int32_t variant_type);
-void gdblood_sys_method_spec_commit(void);
+void gdblood_sys_method_spec_add_arg_ex(
+    const uint8_t *arg_name, size_t arg_len,
+    int32_t variant_type,
+    const uint8_t *class_name, size_t class_len,
+    uint32_t hint,
+    const uint8_t *hint_string, size_t hint_len,
+    uint32_t usage);
+void gdblood_sys_method_spec_add_default_bool(uint8_t value);
+void gdblood_sys_method_spec_add_default_i64(int64_t value);
+void gdblood_sys_method_spec_add_default_f64(double value);
+void gdblood_sys_method_spec_add_default_utf8(const uint8_t *utf8, size_t len);
+int32_t gdblood_sys_method_spec_commit(void);
 
 void gdblood_sys_register_property(
     const uint8_t *class_name, size_t class_len,
@@ -209,7 +297,7 @@ void gdblood_sys_signal_spec_begin(
 void gdblood_sys_signal_spec_add_arg(
     const uint8_t *arg_name, size_t arg_len,
     int32_t variant_type);
-void gdblood_sys_signal_spec_commit(void);
+int32_t gdblood_sys_signal_spec_commit(void);
 
 // Staged signal emission (avoids raw Variant** pointer arrays in Blood callers).
 void gdblood_sys_emit_signal_begin(
@@ -220,13 +308,16 @@ void gdblood_sys_emit_signal_push_i64(int64_t value);
 void gdblood_sys_emit_signal_push_f64(double value);
 void gdblood_sys_emit_signal_push_utf8(const uint8_t *utf8, size_t len);
 void gdblood_sys_emit_signal_push_vector2(float x, float y);
+void gdblood_sys_emit_signal_push_vector3(float x, float y, float z);
+void gdblood_sys_emit_signal_push_color(float r, float g, float b, float a);
+void gdblood_sys_emit_signal_push_object(void *object_ptr);
 int32_t gdblood_sys_emit_signal_commit(void);
 
 // Direct raw-handle helpers (for Blood callbacks receiving C Variant/arg arrays).
 void gdblood_sys_string_set_variant(void *out_var, const uint8_t *utf8, size_t len);
 int32_t gdblood_sys_string_name_equals_utf8(const void *sn_ptr, const uint8_t *utf8, size_t len);
 
-// Helper for reading raw arguments inside Blood virtual/method callbacks.
+// Alignment-safe helpers for reading/writing raw arguments inside Blood callbacks.
 const void *gdblood_sys_ptr_array_get(const void *const *arr, int64_t index);
 double gdblood_sys_deref_f64(const void *ptr);
 int64_t gdblood_sys_deref_i64(const void *ptr);

@@ -13,9 +13,9 @@ Experimental GDExtension bindings connecting the [Blood](https://github.com/anom
 
 `gdblood` follows the same three-layer design as `godot-rust` (`gdext`), skipping `godot-cpp` and talking directly to Godot's C GDExtension interface (`gdextension_interface.h`):
 
-- **Minimal C11 ABI dispatch (`pkg/gdblood_sys`).** Resolves Godot 4.8 function pointers via `get_proc_address`, constructs `GDExtensionClassCreationInfo6` structs against Godot's official header, stages method/signal specs without raw pointer arrays in Blood, and provides alignment-safe `memcpy` slot accessors so extension code stays free of `std.Unsafe`.
-- **Blood-native `extension_api.json` codegen (`pkg/gdblood_codegen`).** Uses Blood's zero-copy `std.json.Cursor` to parse all 10 top-level sections of Godot 4.8's `extension_api.json` (1,069 classes, 38 builtins, 22 global enums, 42 singletons, 114 utility functions) and emits allowlisted Blood bindings.
-- **Typed runtime layer (`pkg/gdblood`).** Provides `Gd<T>`, `InstanceSlotTable<T>`, `Variant` readers/writers, `ClassRegistration` helpers, Godot logging, and generated bindings in `pkg/gdblood/generated/`.
+- **Minimal C11 ABI dispatch (`pkg/gdblood_sys`).** Resolves Godot 4.8 function pointers via `get_proc_address` (validating required procs), constructs `GDExtensionClassCreationInfo6` structs against Godot's official header, caches `MethodBind*` lookups and interned `StringName`s in `_Thread_local` tables, stages method/signal/generic-`ptrcall` specs with overflow and `Variant` cleanup guarantees, provides alignment-safe `memcpy` slot accessors so extension code stays free of `std.Unsafe`, and includes a standalone ASan/UBSan mock test harness (`tests/dispatch_mock_test.c`).
+- **Blood-native `extension_api.json` codegen (`pkg/gdblood_codegen`).** Uses Blood's zero-copy `std.json.Cursor` to parse all 10 top-level sections of Godot 4.8's `extension_api.json` (1,069 classes, 38 builtins, 22 global enums, 42 singletons, 114 utility functions), validates `@repr(C)` struct offsets against the API dump, supports `--check` / `--classes` / `--build-config` CLI flags, and emits allowlisted Blood bindings (including transitive upcasts, `Gd<T>` bridges, singleton accessors, class enums/constants, global constants, multi-arg and static `ptrcall` methods).
+- **Typed runtime layer (`pkg/gdblood`).** Provides `Gd<T>`, `InstanceSlotTable<T>`, `Variant` readers/writers (`bool`, `i64`, `f64`, `str`, `StringName`, `Vector2`, `Vector3`, `Color`, raw `Object*`), `String`/`StringName` helpers, `ClassRegistration` helpers, Godot logging, ABI precision check, and generated bindings in `pkg/gdblood/generated/`.
 - **Runnable Godot 4.8 demo (`examples/hello_gdblood`).** Registers a custom `HelloSpinner` (`Node2D`) node in Blood with `_ready`, `_process` (driving `Node2D.set_rotation` through the generated binding), an exported `spin_speed` property, a callable `spin_burst(multiplier)` method, and a `burst_triggered(new_speed, total_bursts)` signal.
 
 ## Quick start
@@ -36,23 +36,12 @@ cd gdblood
 # 1. Regenerate Godot 4.8 bindings using Blood codegen.
 blood run gdblood_codegen.main -- third_party/godot/4.8-stable/extension_api.json pkg/gdblood/generated
 
-# 2. Run invariants, checks, lints, and unit tests.
-python3 scripts/check_invariants.py
-blood check
-blood lint
-blood test
+# 2. Run the full verification gate (invariants, C11 dispatch + ASan/UBSan mock tests,
+#    codegen --check, blood check/lint/test, hello_gdblood cdylib build).
+./scripts/verify.sh
 
-# 3. Build the example GDExtension shared library.
-mkdir -p examples/hello_gdblood/godot_project/bin
-blood build hello_gdblood \
-  --emit cdylib \
-  --emit-header examples/hello_gdblood/godot_project/bin/hello_gdblood.h \
-  -o examples/hello_gdblood/godot_project/bin/libhello_gdblood.so
-
-# 4. Import the extension and run the headless Godot 4.8 verification scene.
-GODOT=/path/to/Godot_v4.8-stable_linux.x86_64
-"$GODOT" --headless --import --path examples/hello_gdblood/godot_project
-"$GODOT" --headless --path examples/hello_gdblood/godot_project --quit-after 30
+# Or pass GODOT to also import the extension and run the headless verifier:
+GODOT=/path/to/Godot_v4.8-stable_linux.x86_64 ./scripts/verify.sh
 ```
 
 Expected output from the verification scene:

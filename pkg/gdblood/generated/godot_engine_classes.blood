@@ -12,40 +12,145 @@ pub struct Object {
 pub const CLASS_NAME_OBJECT: str = "Object"
 
 pub fn Object.from_raw(raw: std.ffi.MutPtr<u8>) -> Object { Object { raw } }
+pub fn Object.as_gd(obj: Object) -> Gd<Object> { Gd.from_raw(obj.raw) }
+pub fn Object.from_gd(handle: Gd<Object>) -> Object { Object { raw: handle.raw } }
 
+pub const OBJECT_NOTIFICATION_POSTINITIALIZE: i64 = 0
+pub const OBJECT_NOTIFICATION_PREDELETE: i64 = 1
+pub const OBJECT_NOTIFICATION_EXTENSION_RELOADED: i64 = 2
+pub const OBJECT_CONNECT_DEFERRED: i64 = 1
+pub const OBJECT_CONNECT_PERSIST: i64 = 2
+pub const OBJECT_CONNECT_ONE_SHOT: i64 = 4
+pub const OBJECT_CONNECT_REFERENCE_COUNTED: i64 = 8
+pub const OBJECT_CONNECT_APPEND_SOURCE_OBJECT: i64 = 16
+pub fn Object.is_class(obj: Object, class: str) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("is_class").view_of(), 2619796661)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(class).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
+}
+pub fn Object.property_can_revert(obj: Object, property: str) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("property_can_revert").view_of(), 2619796661)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(property).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
+}
+pub fn Object.notification(obj: Object, what: i64, reversed: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("notification").view_of(), 4023243586)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(what)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if reversed { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
 pub fn Object.get_instance_id(obj: Object) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("get_instance_id").view_of(), 3905245786)
-    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("get_instance_id").view_of(), 3905245786)
+    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(_mb, obj.raw)
+}
+pub fn Object.remove_meta(obj: Object, name: str) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("remove_meta").view_of(), 3304788590)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(name).view_of())
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn Object.has_meta(obj: Object, name: str) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("has_meta").view_of(), 2619796661)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(name).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
+}
+pub fn Object.has_user_signal(obj: Object, signal: str) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("has_user_signal").view_of(), 2619796661)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(signal).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
+}
+pub fn Object.remove_user_signal(obj: Object, signal: str) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("remove_user_signal").view_of(), 3304788590)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(signal).view_of())
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn Object.has_method(obj: Object, method: str) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("has_method").view_of(), 2619796661)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(method).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
+}
+pub fn Object.get_method_argument_count(obj: Object, method: str) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("get_method_argument_count").view_of(), 2458036349)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(method).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+}
+pub fn Object.has_signal(obj: Object, signal: str) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("has_signal").view_of(), 2619796661)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(signal).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
+}
+pub fn Object.has_connections(obj: Object, signal: str) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("has_connections").view_of(), 2619796661)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(signal).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
 }
 pub fn Object.set_block_signals(obj: Object, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("set_block_signals").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("set_block_signals").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn Object.is_blocking_signals(obj: Object) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("is_blocking_signals").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("is_blocking_signals").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Object.notify_property_list_changed(obj: Object) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("notify_property_list_changed").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("notify_property_list_changed").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn Object.set_message_translation(obj: Object, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("set_message_translation").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("set_message_translation").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn Object.can_translate_messages(obj: Object) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("can_translate_messages").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("can_translate_messages").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
+}
+pub fn Object.tr(obj: Object, message: str, context: str) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("tr").view_of(), 1195764410)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(message).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(context).view_of())
+    let _len = gdblood_sys.GdExtensionDispatch.ptrcall_commit_string_last()
+    take_last_utf8(_len)
+}
+pub fn Object.tr_n(obj: Object, message: str, plural_message: str, n: i64, context: str) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("tr_n").view_of(), 162698058)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(message).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(plural_message).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(n)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(context).view_of())
+    let _len = gdblood_sys.GdExtensionDispatch.ptrcall_commit_string_last()
+    take_last_utf8(_len)
+}
+pub fn Object.get_translation_domain(obj: Object) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("get_translation_domain").view_of(), 2002593661)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    let _len = gdblood_sys.GdExtensionDispatch.ptrcall_commit_string_name_last()
+    take_last_utf8(_len)
+}
+pub fn Object.set_translation_domain(obj: Object, domain: str) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("set_translation_domain").view_of(), 3304788590)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(domain).view_of())
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
 }
 pub fn Object.is_queued_for_deletion(obj: Object) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("is_queued_for_deletion").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("is_queued_for_deletion").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Object.cancel_free(obj: Object) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("cancel_free").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Object").view_of(), std.bytes.of_str("cancel_free").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 
 /// Typed handle wrapper for Godot class `Node` (inherits `Object`).
@@ -57,8 +162,85 @@ pub struct Node {
 pub const CLASS_NAME_NODE: str = "Node"
 
 pub fn Node.from_raw(raw: std.ffi.MutPtr<u8>) -> Node { Node { raw } }
+pub fn Node.as_gd(obj: Node) -> Gd<Node> { Gd.from_raw(obj.raw) }
+pub fn Node.from_gd(handle: Gd<Node>) -> Node { Node { raw: handle.raw } }
 pub fn Node.as_object(obj: Node) -> Object { Object { raw: obj.raw } }
 
+pub const NODE_NOTIFICATION_ENTER_TREE: i64 = 10
+pub const NODE_NOTIFICATION_EXIT_TREE: i64 = 11
+pub const NODE_NOTIFICATION_MOVED_IN_PARENT: i64 = 12
+pub const NODE_NOTIFICATION_READY: i64 = 13
+pub const NODE_NOTIFICATION_PAUSED: i64 = 14
+pub const NODE_NOTIFICATION_UNPAUSED: i64 = 15
+pub const NODE_NOTIFICATION_PHYSICS_PROCESS: i64 = 16
+pub const NODE_NOTIFICATION_PROCESS: i64 = 17
+pub const NODE_NOTIFICATION_PARENTED: i64 = 18
+pub const NODE_NOTIFICATION_UNPARENTED: i64 = 19
+pub const NODE_NOTIFICATION_SCENE_INSTANTIATED: i64 = 20
+pub const NODE_NOTIFICATION_DRAG_BEGIN: i64 = 21
+pub const NODE_NOTIFICATION_DRAG_END: i64 = 22
+pub const NODE_NOTIFICATION_PATH_RENAMED: i64 = 23
+pub const NODE_NOTIFICATION_CHILD_ORDER_CHANGED: i64 = 24
+pub const NODE_NOTIFICATION_INTERNAL_PROCESS: i64 = 25
+pub const NODE_NOTIFICATION_INTERNAL_PHYSICS_PROCESS: i64 = 26
+pub const NODE_NOTIFICATION_POST_ENTER_TREE: i64 = 27
+pub const NODE_NOTIFICATION_DISABLED: i64 = 28
+pub const NODE_NOTIFICATION_ENABLED: i64 = 29
+pub const NODE_NOTIFICATION_RESET_PHYSICS_INTERPOLATION: i64 = 2001
+pub const NODE_NOTIFICATION_EDITOR_PRE_SAVE: i64 = 9001
+pub const NODE_NOTIFICATION_EDITOR_POST_SAVE: i64 = 9002
+pub const NODE_NOTIFICATION_WM_MOUSE_ENTER: i64 = 1002
+pub const NODE_NOTIFICATION_WM_MOUSE_EXIT: i64 = 1003
+pub const NODE_NOTIFICATION_WM_WINDOW_FOCUS_IN: i64 = 1004
+pub const NODE_NOTIFICATION_WM_WINDOW_FOCUS_OUT: i64 = 1005
+pub const NODE_NOTIFICATION_WM_CLOSE_REQUEST: i64 = 1006
+pub const NODE_NOTIFICATION_WM_GO_BACK_REQUEST: i64 = 1007
+pub const NODE_NOTIFICATION_WM_SIZE_CHANGED: i64 = 1008
+pub const NODE_NOTIFICATION_WM_DPI_CHANGE: i64 = 1009
+pub const NODE_NOTIFICATION_VP_MOUSE_ENTER: i64 = 1010
+pub const NODE_NOTIFICATION_VP_MOUSE_EXIT: i64 = 1011
+pub const NODE_NOTIFICATION_WM_POSITION_CHANGED: i64 = 1012
+pub const NODE_NOTIFICATION_WM_OUTPUT_MAX_LINEAR_VALUE_CHANGED: i64 = 1013
+pub const NODE_NOTIFICATION_OS_MEMORY_WARNING: i64 = 2009
+pub const NODE_NOTIFICATION_TRANSLATION_CHANGED: i64 = 2010
+pub const NODE_NOTIFICATION_WM_ABOUT: i64 = 2011
+pub const NODE_NOTIFICATION_CRASH: i64 = 2012
+pub const NODE_NOTIFICATION_OS_IME_UPDATE: i64 = 2013
+pub const NODE_NOTIFICATION_APPLICATION_RESUMED: i64 = 2014
+pub const NODE_NOTIFICATION_APPLICATION_PAUSED: i64 = 2015
+pub const NODE_NOTIFICATION_APPLICATION_FOCUS_IN: i64 = 2016
+pub const NODE_NOTIFICATION_APPLICATION_FOCUS_OUT: i64 = 2017
+pub const NODE_NOTIFICATION_TEXT_SERVER_CHANGED: i64 = 2018
+pub const NODE_NOTIFICATION_APPLICATION_PIP_MODE_ENTERED: i64 = 2019
+pub const NODE_NOTIFICATION_APPLICATION_PIP_MODE_EXITED: i64 = 2020
+pub const NODE_NOTIFICATION_ACCESSIBILITY_UPDATE: i64 = 3000
+pub const NODE_NOTIFICATION_ACCESSIBILITY_INVALIDATE: i64 = 3001
+pub const NODE_PROCESS_MODE_INHERIT: i64 = 0
+pub const NODE_PROCESS_MODE_PAUSABLE: i64 = 1
+pub const NODE_PROCESS_MODE_WHEN_PAUSED: i64 = 2
+pub const NODE_PROCESS_MODE_ALWAYS: i64 = 3
+pub const NODE_PROCESS_MODE_DISABLED: i64 = 4
+pub const NODE_PROCESS_THREAD_GROUP_INHERIT: i64 = 0
+pub const NODE_PROCESS_THREAD_GROUP_MAIN_THREAD: i64 = 1
+pub const NODE_PROCESS_THREAD_GROUP_SUB_THREAD: i64 = 2
+pub const NODE_FLAG_PROCESS_THREAD_MESSAGES: i64 = 1
+pub const NODE_FLAG_PROCESS_THREAD_MESSAGES_PHYSICS: i64 = 2
+pub const NODE_FLAG_PROCESS_THREAD_MESSAGES_ALL: i64 = 3
+pub const NODE_PHYSICS_INTERPOLATION_MODE_INHERIT: i64 = 0
+pub const NODE_PHYSICS_INTERPOLATION_MODE_ON: i64 = 1
+pub const NODE_PHYSICS_INTERPOLATION_MODE_OFF: i64 = 2
+pub const NODE_DUPLICATE_SIGNALS: i64 = 1
+pub const NODE_DUPLICATE_GROUPS: i64 = 2
+pub const NODE_DUPLICATE_SCRIPTS: i64 = 4
+pub const NODE_DUPLICATE_USE_INSTANTIATION: i64 = 8
+pub const NODE_DUPLICATE_INTERNAL_STATE: i64 = 16
+pub const NODE_DUPLICATE_DEFAULT: i64 = 15
+pub const NODE_INTERNAL_MODE_DISABLED: i64 = 0
+pub const NODE_INTERNAL_MODE_FRONT: i64 = 1
+pub const NODE_INTERNAL_MODE_BACK: i64 = 2
+pub const NODE_AUTO_TRANSLATE_MODE_INHERIT: i64 = 0
+pub const NODE_AUTO_TRANSLATE_MODE_ALWAYS: i64 = 1
+pub const NODE_AUTO_TRANSLATE_MODE_DISABLED: i64 = 2
 pub const VIRTUAL_HASH_NODE_PROCESS: u32 = 373806689
 pub const VIRTUAL_HASH_NODE_PHYSICS_PROCESS: u32 = 373806689
 pub const VIRTUAL_HASH_NODE_ENTER_TREE: u32 = 3218959716
@@ -71,216 +253,410 @@ pub const VIRTUAL_HASH_NODE_SHORTCUT_INPUT: u32 = 3754044979
 pub const VIRTUAL_HASH_NODE_UNHANDLED_INPUT: u32 = 3754044979
 pub const VIRTUAL_HASH_NODE_UNHANDLED_KEY_INPUT: u32 = 3754044979
 pub const VIRTUAL_HASH_NODE_GET_FOCUSED_ACCESSIBILITY_ELEMENT: u32 = 2944877500
+pub fn Node.print_orphan_nodes() needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("print_orphan_nodes").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, std.ffi.MutPtr.null())
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn Node.add_sibling(obj: Node, sibling: Node, force_readable_name: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("add_sibling").view_of(), 2570952461)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_obj(sibling.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if force_readable_name { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn Node.set_name(obj: Node, name: str) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_name").view_of(), 3304788590)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(name).view_of())
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn Node.get_name(obj: Node) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_name").view_of(), 2002593661)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    let _len = gdblood_sys.GdExtensionDispatch.ptrcall_commit_string_name_last()
+    take_last_utf8(_len)
+}
+pub fn Node.remove_child(obj: Node, node: Node) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("remove_child").view_of(), 1078189570)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_obj(_mb, obj.raw, node.raw)
+}
+pub fn Node.reparent(obj: Node, new_parent: Node, keep_global_transform: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("reparent").view_of(), 3685795103)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_obj(new_parent.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if keep_global_transform { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn Node.get_child_count(obj: Node, include_internal: bool) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_child_count").view_of(), 894402480)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if include_internal { 1 } else { 0 })
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+}
+pub fn Node.get_child(obj: Node, idx: i64, include_internal: bool) -> Node needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_child").view_of(), 541253412)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(idx)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if include_internal { 1 } else { 0 })
+    Node.from_raw(gdblood_sys.GdExtensionDispatch.ptrcall_commit_obj())
+}
+pub fn Node.get_parent(obj: Node) -> Node needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_parent").view_of(), 3160264692)
+    Node.from_raw(gdblood_sys.GdExtensionDispatch.ptrcall_obj_0(_mb, obj.raw))
+}
+pub fn Node.find_child(obj: Node, pattern: str, recursive: bool, owned: bool) -> Node needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("find_child").view_of(), 2008217037)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_utf8(std.bytes.of_str(pattern).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if recursive { 1 } else { 0 })
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if owned { 1 } else { 0 })
+    Node.from_raw(gdblood_sys.GdExtensionDispatch.ptrcall_commit_obj())
+}
+pub fn Node.find_parent(obj: Node, pattern: str) -> Node needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("find_parent").view_of(), 1140089439)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_utf8(std.bytes.of_str(pattern).view_of())
+    Node.from_raw(gdblood_sys.GdExtensionDispatch.ptrcall_commit_obj())
+}
 pub fn Node.is_inside_tree(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_inside_tree").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_inside_tree").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node.is_part_of_edited_scene(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_part_of_edited_scene").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_part_of_edited_scene").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
+}
+pub fn Node.is_ancestor_of(obj: Node, node: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_ancestor_of").view_of(), 3093956946)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_obj(node.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
+}
+pub fn Node.is_greater_than(obj: Node, node: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_greater_than").view_of(), 3093956946)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_obj(node.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
+}
+pub fn Node.add_to_group(obj: Node, group: str, persistent: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("add_to_group").view_of(), 3683006648)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(group).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if persistent { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn Node.remove_from_group(obj: Node, group: str) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("remove_from_group").view_of(), 3304788590)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(group).view_of())
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn Node.is_in_group(obj: Node, group: str) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_in_group").view_of(), 2619796661)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(group).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
+}
+pub fn Node.move_child(obj: Node, child_node: Node, to_index: i64) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("move_child").view_of(), 3315886247)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_obj(child_node.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(to_index)
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn Node.set_owner(obj: Node, owner: Node) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_owner").view_of(), 1078189570)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_obj(_mb, obj.raw, owner.raw)
+}
+pub fn Node.get_owner(obj: Node) -> Node needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_owner").view_of(), 3160264692)
+    Node.from_raw(gdblood_sys.GdExtensionDispatch.ptrcall_obj_0(_mb, obj.raw))
+}
+pub fn Node.get_index(obj: Node, include_internal: bool) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_index").view_of(), 894402480)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if include_internal { 1 } else { 0 })
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
 }
 pub fn Node.print_tree(obj: Node) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("print_tree").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("print_tree").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn Node.print_tree_pretty(obj: Node) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("print_tree_pretty").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("print_tree_pretty").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
+}
+pub fn Node.get_tree_string(obj: Node) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_tree_string").view_of(), 2841200299)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    let _len = gdblood_sys.GdExtensionDispatch.ptrcall_commit_string_last()
+    take_last_utf8(_len)
+}
+pub fn Node.get_tree_string_pretty(obj: Node) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_tree_string_pretty").view_of(), 2841200299)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    let _len = gdblood_sys.GdExtensionDispatch.ptrcall_commit_string_last()
+    take_last_utf8(_len)
+}
+pub fn Node.set_scene_file_path(obj: Node, scene_file_path: str) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_scene_file_path").view_of(), 83702148)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_utf8(std.bytes.of_str(scene_file_path).view_of())
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn Node.get_scene_file_path(obj: Node) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_scene_file_path").view_of(), 201670096)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    let _len = gdblood_sys.GdExtensionDispatch.ptrcall_commit_string_last()
+    take_last_utf8(_len)
 }
 pub fn Node.propagate_notification(obj: Node, what: i64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("propagate_notification").view_of(), 1286410249)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(mb, obj.raw, what)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("propagate_notification").view_of(), 1286410249)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(_mb, obj.raw, what)
 }
 pub fn Node.set_physics_process(obj: Node, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_physics_process").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_physics_process").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn Node.get_physics_process_delta_time(obj: Node) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_physics_process_delta_time").view_of(), 1740695150)
-    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_physics_process_delta_time").view_of(), 1740695150)
+    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(_mb, obj.raw)
 }
 pub fn Node.is_physics_processing(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_physics_processing").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_physics_processing").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node.get_process_delta_time(obj: Node) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_process_delta_time").view_of(), 1740695150)
-    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_process_delta_time").view_of(), 1740695150)
+    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(_mb, obj.raw)
 }
 pub fn Node.set_process(obj: Node, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_process").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_process").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn Node.set_process_priority(obj: Node, priority: i64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_process_priority").view_of(), 1286410249)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(mb, obj.raw, priority)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_process_priority").view_of(), 1286410249)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(_mb, obj.raw, priority)
 }
 pub fn Node.get_process_priority(obj: Node) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_process_priority").view_of(), 3905245786)
-    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_process_priority").view_of(), 3905245786)
+    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(_mb, obj.raw)
 }
 pub fn Node.set_physics_process_priority(obj: Node, priority: i64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_physics_process_priority").view_of(), 1286410249)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(mb, obj.raw, priority)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_physics_process_priority").view_of(), 1286410249)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(_mb, obj.raw, priority)
 }
 pub fn Node.get_physics_process_priority(obj: Node) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_physics_process_priority").view_of(), 3905245786)
-    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_physics_process_priority").view_of(), 3905245786)
+    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(_mb, obj.raw)
 }
 pub fn Node.is_processing(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_processing").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_processing").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node.set_process_input(obj: Node, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_process_input").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_process_input").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn Node.is_processing_input(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_processing_input").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_processing_input").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node.set_process_shortcut_input(obj: Node, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_process_shortcut_input").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_process_shortcut_input").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn Node.is_processing_shortcut_input(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_processing_shortcut_input").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_processing_shortcut_input").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node.set_process_unhandled_input(obj: Node, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_process_unhandled_input").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_process_unhandled_input").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn Node.is_processing_unhandled_input(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_processing_unhandled_input").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_processing_unhandled_input").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node.set_process_unhandled_key_input(obj: Node, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_process_unhandled_key_input").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_process_unhandled_key_input").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn Node.is_processing_unhandled_key_input(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_processing_unhandled_key_input").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_processing_unhandled_key_input").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node.can_process(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("can_process").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("can_process").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node.set_process_thread_group_order(obj: Node, order: i64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_process_thread_group_order").view_of(), 1286410249)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(mb, obj.raw, order)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_process_thread_group_order").view_of(), 1286410249)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(_mb, obj.raw, order)
 }
 pub fn Node.get_process_thread_group_order(obj: Node) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_process_thread_group_order").view_of(), 3905245786)
-    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_process_thread_group_order").view_of(), 3905245786)
+    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(_mb, obj.raw)
 }
 pub fn Node.queue_accessibility_update(obj: Node) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("queue_accessibility_update").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("queue_accessibility_update").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn Node.set_display_folded(obj: Node, fold: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_display_folded").view_of(), 2586408642)
-    let raw_b: u8 = if fold { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_display_folded").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if fold { 1 } else { 0 })
 }
 pub fn Node.is_displayed_folded(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_displayed_folded").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_displayed_folded").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node.set_process_internal(obj: Node, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_process_internal").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_process_internal").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn Node.is_processing_internal(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_processing_internal").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_processing_internal").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node.set_physics_process_internal(obj: Node, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_physics_process_internal").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_physics_process_internal").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn Node.is_physics_processing_internal(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_physics_processing_internal").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_physics_processing_internal").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node.is_physics_interpolated(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_physics_interpolated").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_physics_interpolated").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node.is_physics_interpolated_and_enabled(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_physics_interpolated_and_enabled").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_physics_interpolated_and_enabled").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node.reset_physics_interpolation(obj: Node) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("reset_physics_interpolation").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("reset_physics_interpolation").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn Node.can_auto_translate(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("can_auto_translate").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("can_auto_translate").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node.set_translation_domain_inherited(obj: Node) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_translation_domain_inherited").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_translation_domain_inherited").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
+}
+pub fn Node.duplicate(obj: Node, flags: i64) -> Node needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("duplicate").view_of(), 3511555459)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(flags)
+    Node.from_raw(gdblood_sys.GdExtensionDispatch.ptrcall_commit_obj())
+}
+pub fn Node.replace_by(obj: Node, node: Node, keep_groups: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("replace_by").view_of(), 2570952461)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_obj(node.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if keep_groups { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
 }
 pub fn Node.set_scene_instance_load_placeholder(obj: Node, load_placeholder: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_scene_instance_load_placeholder").view_of(), 2586408642)
-    let raw_b: u8 = if load_placeholder { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_scene_instance_load_placeholder").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if load_placeholder { 1 } else { 0 })
 }
 pub fn Node.get_scene_instance_load_placeholder(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_scene_instance_load_placeholder").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_scene_instance_load_placeholder").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
+}
+pub fn Node.set_editable_instance(obj: Node, node: Node, is_editable: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_editable_instance").view_of(), 2731852923)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_obj(node.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if is_editable { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn Node.is_editable_instance(obj: Node, node: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_editable_instance").view_of(), 3093956946)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_obj(node.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
 }
 pub fn Node.queue_free(obj: Node) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("queue_free").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("queue_free").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn Node.request_ready(obj: Node) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("request_ready").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("request_ready").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn Node.is_node_ready(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_node_ready").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_node_ready").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
+}
+pub fn Node.set_multiplayer_authority(obj: Node, id: i64, recursive: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_multiplayer_authority").view_of(), 972357352)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(id)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if recursive { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
 }
 pub fn Node.get_multiplayer_authority(obj: Node) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_multiplayer_authority").view_of(), 3905245786)
-    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_multiplayer_authority").view_of(), 3905245786)
+    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(_mb, obj.raw)
 }
 pub fn Node.is_multiplayer_authority(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_multiplayer_authority").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_multiplayer_authority").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
+}
+pub fn Node.set_editor_description(obj: Node, editor_description: str) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_editor_description").view_of(), 83702148)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_utf8(std.bytes.of_str(editor_description).view_of())
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn Node.get_editor_description(obj: Node) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("get_editor_description").view_of(), 201670096)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    let _len = gdblood_sys.GdExtensionDispatch.ptrcall_commit_string_last()
+    take_last_utf8(_len)
 }
 pub fn Node.set_unique_name_in_owner(obj: Node, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_unique_name_in_owner").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("set_unique_name_in_owner").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn Node.is_unique_name_in_owner(obj: Node) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_unique_name_in_owner").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("is_unique_name_in_owner").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
+}
+pub fn Node.atr(obj: Node, message: str, context: str) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("atr").view_of(), 3344478075)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_utf8(std.bytes.of_str(message).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(context).view_of())
+    let _len = gdblood_sys.GdExtensionDispatch.ptrcall_commit_string_last()
+    take_last_utf8(_len)
+}
+pub fn Node.atr_n(obj: Node, message: str, plural_message: str, n: i64, context: str) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("atr_n").view_of(), 259354841)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_utf8(std.bytes.of_str(message).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(plural_message).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(n)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(context).view_of())
+    let _len = gdblood_sys.GdExtensionDispatch.ptrcall_commit_string_last()
+    take_last_utf8(_len)
 }
 pub fn Node.update_configuration_warnings(obj: Node) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("update_configuration_warnings").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("update_configuration_warnings").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn Node.notify_deferred_thread_group(obj: Node, what: i64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("notify_deferred_thread_group").view_of(), 1286410249)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(mb, obj.raw, what)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("notify_deferred_thread_group").view_of(), 1286410249)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(_mb, obj.raw, what)
 }
 pub fn Node.notify_thread_safe(obj: Node, what: i64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("notify_thread_safe").view_of(), 1286410249)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(mb, obj.raw, what)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node").view_of(), std.bytes.of_str("notify_thread_safe").view_of(), 1286410249)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(_mb, obj.raw, what)
 }
 
 /// Typed handle wrapper for Godot class `CanvasItem` (inherits `Node`).
@@ -292,132 +668,296 @@ pub struct CanvasItem {
 pub const CLASS_NAME_CANVAS_ITEM: str = "CanvasItem"
 
 pub fn CanvasItem.from_raw(raw: std.ffi.MutPtr<u8>) -> CanvasItem { CanvasItem { raw } }
+pub fn CanvasItem.as_gd(obj: CanvasItem) -> Gd<CanvasItem> { Gd.from_raw(obj.raw) }
+pub fn CanvasItem.from_gd(handle: Gd<CanvasItem>) -> CanvasItem { CanvasItem { raw: handle.raw } }
 pub fn CanvasItem.as_node(obj: CanvasItem) -> Node { Node { raw: obj.raw } }
+pub fn CanvasItem.as_object(obj: CanvasItem) -> Object { Object { raw: obj.raw } }
 
+pub const CANVAS_ITEM_NOTIFICATION_TRANSFORM_CHANGED: i64 = 2000
+pub const CANVAS_ITEM_NOTIFICATION_LOCAL_TRANSFORM_CHANGED: i64 = 35
+pub const CANVAS_ITEM_NOTIFICATION_DRAW: i64 = 30
+pub const CANVAS_ITEM_NOTIFICATION_VISIBILITY_CHANGED: i64 = 31
+pub const CANVAS_ITEM_NOTIFICATION_ENTER_CANVAS: i64 = 32
+pub const CANVAS_ITEM_NOTIFICATION_EXIT_CANVAS: i64 = 33
+pub const CANVAS_ITEM_NOTIFICATION_WORLD_2D_CHANGED: i64 = 36
+pub const CANVAS_ITEM_TEXTURE_FILTER_PARENT_NODE: i64 = 0
+pub const CANVAS_ITEM_TEXTURE_FILTER_NEAREST: i64 = 1
+pub const CANVAS_ITEM_TEXTURE_FILTER_LINEAR: i64 = 2
+pub const CANVAS_ITEM_TEXTURE_FILTER_NEAREST_WITH_MIPMAPS: i64 = 3
+pub const CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS: i64 = 4
+pub const CANVAS_ITEM_TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC: i64 = 5
+pub const CANVAS_ITEM_TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC: i64 = 6
+pub const CANVAS_ITEM_TEXTURE_FILTER_MAX: i64 = 7
+pub const CANVAS_ITEM_TEXTURE_REPEAT_PARENT_NODE: i64 = 0
+pub const CANVAS_ITEM_TEXTURE_REPEAT_DISABLED: i64 = 1
+pub const CANVAS_ITEM_TEXTURE_REPEAT_ENABLED: i64 = 2
+pub const CANVAS_ITEM_TEXTURE_REPEAT_MIRROR: i64 = 3
+pub const CANVAS_ITEM_TEXTURE_REPEAT_MAX: i64 = 4
+pub const CANVAS_ITEM_CLIP_CHILDREN_DISABLED: i64 = 0
+pub const CANVAS_ITEM_CLIP_CHILDREN_ONLY: i64 = 1
+pub const CANVAS_ITEM_CLIP_CHILDREN_AND_DRAW: i64 = 2
+pub const CANVAS_ITEM_CLIP_CHILDREN_MAX: i64 = 3
+pub const CANVAS_ITEM_OVERSAMPLING_WITH_SCALE_PARENT_NODE: i64 = 0
+pub const CANVAS_ITEM_OVERSAMPLING_WITH_SCALE_DISABLED: i64 = 1
+pub const CANVAS_ITEM_OVERSAMPLING_WITH_SCALE_ENABLED: i64 = 2
+pub const CANVAS_ITEM_OVERSAMPLING_WITH_SCALE_MAX: i64 = 3
 pub const VIRTUAL_HASH_CANVAS_ITEM_DRAW: u32 = 3218959716
 pub fn CanvasItem.set_visible(obj: CanvasItem, visible: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_visible").view_of(), 2586408642)
-    let raw_b: u8 = if visible { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_visible").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if visible { 1 } else { 0 })
 }
 pub fn CanvasItem.is_visible(obj: CanvasItem) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("is_visible").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("is_visible").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn CanvasItem.is_visible_in_tree(obj: CanvasItem) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("is_visible_in_tree").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("is_visible_in_tree").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn CanvasItem.show(obj: CanvasItem) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("show").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("show").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn CanvasItem.hide(obj: CanvasItem) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("hide").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("hide").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn CanvasItem.queue_redraw(obj: CanvasItem) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("queue_redraw").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("queue_redraw").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn CanvasItem.move_to_front(obj: CanvasItem) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("move_to_front").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("move_to_front").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn CanvasItem.set_as_top_level(obj: CanvasItem, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_as_top_level").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_as_top_level").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn CanvasItem.is_set_as_top_level(obj: CanvasItem) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("is_set_as_top_level").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("is_set_as_top_level").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn CanvasItem.set_light_mask(obj: CanvasItem, light_mask: i64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_light_mask").view_of(), 1286410249)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(mb, obj.raw, light_mask)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_light_mask").view_of(), 1286410249)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(_mb, obj.raw, light_mask)
 }
 pub fn CanvasItem.get_light_mask(obj: CanvasItem) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("get_light_mask").view_of(), 3905245786)
-    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("get_light_mask").view_of(), 3905245786)
+    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(_mb, obj.raw)
+}
+pub fn CanvasItem.set_modulate(obj: CanvasItem, modulate: Color) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_modulate").view_of(), 2920490490)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_color(_mb, obj.raw, modulate.r, modulate.g, modulate.b, modulate.a)
+}
+pub fn CanvasItem.get_modulate(obj: CanvasItem) -> Color needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("get_modulate").view_of(), 3444240500)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_color_last()
+    Color { r: gdblood_sys.GdExtensionDispatch.last_f32(0), g: gdblood_sys.GdExtensionDispatch.last_f32(1), b: gdblood_sys.GdExtensionDispatch.last_f32(2), a: gdblood_sys.GdExtensionDispatch.last_f32(3) }
+}
+pub fn CanvasItem.set_self_modulate(obj: CanvasItem, self_modulate: Color) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_self_modulate").view_of(), 2920490490)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_color(_mb, obj.raw, self_modulate.r, self_modulate.g, self_modulate.b, self_modulate.a)
+}
+pub fn CanvasItem.get_self_modulate(obj: CanvasItem) -> Color needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("get_self_modulate").view_of(), 3444240500)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_color_last()
+    Color { r: gdblood_sys.GdExtensionDispatch.last_f32(0), g: gdblood_sys.GdExtensionDispatch.last_f32(1), b: gdblood_sys.GdExtensionDispatch.last_f32(2), a: gdblood_sys.GdExtensionDispatch.last_f32(3) }
 }
 pub fn CanvasItem.set_z_index(obj: CanvasItem, z_index: i64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_z_index").view_of(), 1286410249)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(mb, obj.raw, z_index)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_z_index").view_of(), 1286410249)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(_mb, obj.raw, z_index)
 }
 pub fn CanvasItem.get_z_index(obj: CanvasItem) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("get_z_index").view_of(), 3905245786)
-    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("get_z_index").view_of(), 3905245786)
+    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(_mb, obj.raw)
 }
 pub fn CanvasItem.set_z_as_relative(obj: CanvasItem, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_z_as_relative").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_z_as_relative").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn CanvasItem.is_z_relative(obj: CanvasItem) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("is_z_relative").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("is_z_relative").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn CanvasItem.set_y_sort_enabled(obj: CanvasItem, enabled: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_y_sort_enabled").view_of(), 2586408642)
-    let raw_b: u8 = if enabled { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_y_sort_enabled").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enabled { 1 } else { 0 })
 }
 pub fn CanvasItem.is_y_sort_enabled(obj: CanvasItem) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("is_y_sort_enabled").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("is_y_sort_enabled").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn CanvasItem.set_draw_behind_parent(obj: CanvasItem, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_draw_behind_parent").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_draw_behind_parent").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn CanvasItem.is_draw_behind_parent_enabled(obj: CanvasItem) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("is_draw_behind_parent_enabled").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("is_draw_behind_parent_enabled").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
+}
+pub fn CanvasItem.draw_line(obj: CanvasItem, from: Vector2, to: Vector2, color: Color, width: f64, antialiased: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("draw_line").view_of(), 1562330099)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(from.x, from.y)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(to.x, to.y)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_color(color.r, color.g, color.b, color.a)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(width)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if antialiased { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn CanvasItem.draw_dashed_line(obj: CanvasItem, from: Vector2, to: Vector2, color: Color, width: f64, dash: f64, aligned: bool, antialiased: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("draw_dashed_line").view_of(), 3653831622)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(from.x, from.y)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(to.x, to.y)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_color(color.r, color.g, color.b, color.a)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(width)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(dash)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if aligned { 1 } else { 0 })
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if antialiased { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn CanvasItem.draw_ellipse_arc(obj: CanvasItem, center: Vector2, major: f64, minor: f64, start_angle: f64, end_angle: f64, point_count: i64, color: Color, width: f64, antialiased: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("draw_ellipse_arc").view_of(), 936174114)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(center.x, center.y)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(major)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(minor)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(start_angle)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(end_angle)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(point_count)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_color(color.r, color.g, color.b, color.a)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(width)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if antialiased { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn CanvasItem.draw_arc(obj: CanvasItem, center: Vector2, radius: f64, start_angle: f64, end_angle: f64, point_count: i64, color: Color, width: f64, antialiased: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("draw_arc").view_of(), 4140652635)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(center.x, center.y)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(radius)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(start_angle)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(end_angle)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(point_count)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_color(color.r, color.g, color.b, color.a)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(width)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if antialiased { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn CanvasItem.draw_circle(obj: CanvasItem, position: Vector2, radius: f64, color: Color, filled: bool, width: f64, antialiased: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("draw_circle").view_of(), 3153026596)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(position.x, position.y)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(radius)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_color(color.r, color.g, color.b, color.a)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if filled { 1 } else { 0 })
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(width)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if antialiased { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn CanvasItem.draw_ellipse(obj: CanvasItem, position: Vector2, major: f64, minor: f64, color: Color, filled: bool, width: f64, antialiased: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("draw_ellipse").view_of(), 3790774806)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(position.x, position.y)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(major)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(minor)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_color(color.r, color.g, color.b, color.a)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if filled { 1 } else { 0 })
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(width)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if antialiased { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn CanvasItem.draw_set_transform(obj: CanvasItem, position: Vector2, rotation: f64, scale: Vector2) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("draw_set_transform").view_of(), 288975085)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(position.x, position.y)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(rotation)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(scale.x, scale.y)
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn CanvasItem.draw_animation_slice(obj: CanvasItem, animation_length: f64, slice_begin: f64, slice_end: f64, offset: f64) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("draw_animation_slice").view_of(), 3112831842)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(animation_length)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(slice_begin)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(slice_end)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(offset)
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
 }
 pub fn CanvasItem.draw_end_animation(obj: CanvasItem) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("draw_end_animation").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("draw_end_animation").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
+}
+pub fn CanvasItem.get_local_mouse_position(obj: CanvasItem) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("get_local_mouse_position").view_of(), 3341600327)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec2_last()
+    Vector2 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1) }
+}
+pub fn CanvasItem.get_global_mouse_position(obj: CanvasItem) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("get_global_mouse_position").view_of(), 3341600327)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec2_last()
+    Vector2 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1) }
 }
 pub fn CanvasItem.set_use_parent_material(obj: CanvasItem, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_use_parent_material").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_use_parent_material").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn CanvasItem.get_use_parent_material(obj: CanvasItem) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("get_use_parent_material").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("get_use_parent_material").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn CanvasItem.set_notify_local_transform(obj: CanvasItem, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_notify_local_transform").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_notify_local_transform").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn CanvasItem.is_local_transform_notification_enabled(obj: CanvasItem) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("is_local_transform_notification_enabled").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("is_local_transform_notification_enabled").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn CanvasItem.set_notify_transform(obj: CanvasItem, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_notify_transform").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_notify_transform").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn CanvasItem.is_transform_notification_enabled(obj: CanvasItem) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("is_transform_notification_enabled").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("is_transform_notification_enabled").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn CanvasItem.force_update_transform(obj: CanvasItem) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("force_update_transform").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("force_update_transform").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
+}
+pub fn CanvasItem.make_canvas_position_local(obj: CanvasItem, viewport_point: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("make_canvas_position_local").view_of(), 2656412154)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(viewport_point.x, viewport_point.y)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec2_last()
+    Vector2 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1) }
 }
 pub fn CanvasItem.set_visibility_layer(obj: CanvasItem, r#layer: i64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_visibility_layer").view_of(), 1286410249)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(mb, obj.raw, r#layer)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_visibility_layer").view_of(), 1286410249)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(_mb, obj.raw, r#layer)
 }
 pub fn CanvasItem.get_visibility_layer(obj: CanvasItem) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("get_visibility_layer").view_of(), 3905245786)
-    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("get_visibility_layer").view_of(), 3905245786)
+    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(_mb, obj.raw)
+}
+pub fn CanvasItem.set_visibility_layer_bit(obj: CanvasItem, r#layer: i64, enabled: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("set_visibility_layer_bit").view_of(), 300928843)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(r#layer)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if enabled { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn CanvasItem.get_visibility_layer_bit(obj: CanvasItem, r#layer: i64) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("CanvasItem").view_of(), std.bytes.of_str("get_visibility_layer_bit").view_of(), 1116898809)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(r#layer)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
 }
 
 /// Typed handle wrapper for Godot class `Node2D` (inherits `CanvasItem`).
@@ -429,91 +969,153 @@ pub struct Node2D {
 pub const CLASS_NAME_NODE2D: str = "Node2D"
 
 pub fn Node2D.from_raw(raw: std.ffi.MutPtr<u8>) -> Node2D { Node2D { raw } }
+pub fn Node2D.as_gd(obj: Node2D) -> Gd<Node2D> { Gd.from_raw(obj.raw) }
+pub fn Node2D.from_gd(handle: Gd<Node2D>) -> Node2D { Node2D { raw: handle.raw } }
 pub fn Node2D.as_canvas_item(obj: Node2D) -> CanvasItem { CanvasItem { raw: obj.raw } }
+pub fn Node2D.as_node(obj: Node2D) -> Node { Node { raw: obj.raw } }
+pub fn Node2D.as_object(obj: Node2D) -> Object { Object { raw: obj.raw } }
 
 pub fn Node2D.set_position(obj: Node2D, position: Vector2) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_position").view_of(), 743155724)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec2(mb, obj.raw, position.x, position.y)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_position").view_of(), 743155724)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec2(_mb, obj.raw, position.x, position.y)
 }
 pub fn Node2D.set_rotation(obj: Node2D, radians: f64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_rotation").view_of(), 373806689)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(mb, obj.raw, radians)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_rotation").view_of(), 373806689)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(_mb, obj.raw, radians)
 }
 pub fn Node2D.set_rotation_degrees(obj: Node2D, degrees: f64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_rotation_degrees").view_of(), 373806689)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(mb, obj.raw, degrees)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_rotation_degrees").view_of(), 373806689)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(_mb, obj.raw, degrees)
 }
 pub fn Node2D.set_skew(obj: Node2D, radians: f64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_skew").view_of(), 373806689)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(mb, obj.raw, radians)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_skew").view_of(), 373806689)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(_mb, obj.raw, radians)
 }
 pub fn Node2D.set_scale(obj: Node2D, scale: Vector2) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_scale").view_of(), 743155724)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec2(mb, obj.raw, scale.x, scale.y)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_scale").view_of(), 743155724)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec2(_mb, obj.raw, scale.x, scale.y)
+}
+pub fn Node2D.get_position(obj: Node2D) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("get_position").view_of(), 3341600327)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec2_last()
+    Vector2 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1) }
 }
 pub fn Node2D.get_rotation(obj: Node2D) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("get_rotation").view_of(), 1740695150)
-    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("get_rotation").view_of(), 1740695150)
+    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(_mb, obj.raw)
 }
 pub fn Node2D.get_rotation_degrees(obj: Node2D) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("get_rotation_degrees").view_of(), 1740695150)
-    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("get_rotation_degrees").view_of(), 1740695150)
+    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(_mb, obj.raw)
 }
 pub fn Node2D.get_skew(obj: Node2D) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("get_skew").view_of(), 1740695150)
-    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("get_skew").view_of(), 1740695150)
+    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(_mb, obj.raw)
+}
+pub fn Node2D.get_scale(obj: Node2D) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("get_scale").view_of(), 3341600327)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec2_last()
+    Vector2 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1) }
 }
 pub fn Node2D.rotate(obj: Node2D, radians: f64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("rotate").view_of(), 373806689)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(mb, obj.raw, radians)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("rotate").view_of(), 373806689)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(_mb, obj.raw, radians)
+}
+pub fn Node2D.move_local_x(obj: Node2D, delta: f64, scaled: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("move_local_x").view_of(), 2087892650)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(delta)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if scaled { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn Node2D.move_local_y(obj: Node2D, delta: f64, scaled: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("move_local_y").view_of(), 2087892650)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(delta)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if scaled { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
 }
 pub fn Node2D.translate(obj: Node2D, offset: Vector2) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("translate").view_of(), 743155724)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec2(mb, obj.raw, offset.x, offset.y)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("translate").view_of(), 743155724)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec2(_mb, obj.raw, offset.x, offset.y)
 }
 pub fn Node2D.global_translate(obj: Node2D, offset: Vector2) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("global_translate").view_of(), 743155724)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec2(mb, obj.raw, offset.x, offset.y)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("global_translate").view_of(), 743155724)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec2(_mb, obj.raw, offset.x, offset.y)
 }
 pub fn Node2D.apply_scale(obj: Node2D, ratio: Vector2) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("apply_scale").view_of(), 743155724)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec2(mb, obj.raw, ratio.x, ratio.y)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("apply_scale").view_of(), 743155724)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec2(_mb, obj.raw, ratio.x, ratio.y)
 }
 pub fn Node2D.set_global_position(obj: Node2D, position: Vector2) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_global_position").view_of(), 743155724)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec2(mb, obj.raw, position.x, position.y)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_global_position").view_of(), 743155724)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec2(_mb, obj.raw, position.x, position.y)
+}
+pub fn Node2D.get_global_position(obj: Node2D) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("get_global_position").view_of(), 3341600327)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec2_last()
+    Vector2 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1) }
 }
 pub fn Node2D.set_global_rotation(obj: Node2D, radians: f64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_global_rotation").view_of(), 373806689)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(mb, obj.raw, radians)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_global_rotation").view_of(), 373806689)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(_mb, obj.raw, radians)
 }
 pub fn Node2D.set_global_rotation_degrees(obj: Node2D, degrees: f64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_global_rotation_degrees").view_of(), 373806689)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(mb, obj.raw, degrees)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_global_rotation_degrees").view_of(), 373806689)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(_mb, obj.raw, degrees)
 }
 pub fn Node2D.get_global_rotation(obj: Node2D) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("get_global_rotation").view_of(), 1740695150)
-    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("get_global_rotation").view_of(), 1740695150)
+    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(_mb, obj.raw)
 }
 pub fn Node2D.get_global_rotation_degrees(obj: Node2D) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("get_global_rotation_degrees").view_of(), 1740695150)
-    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("get_global_rotation_degrees").view_of(), 1740695150)
+    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(_mb, obj.raw)
 }
 pub fn Node2D.set_global_skew(obj: Node2D, radians: f64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_global_skew").view_of(), 373806689)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(mb, obj.raw, radians)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_global_skew").view_of(), 373806689)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(_mb, obj.raw, radians)
 }
 pub fn Node2D.get_global_skew(obj: Node2D) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("get_global_skew").view_of(), 1740695150)
-    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("get_global_skew").view_of(), 1740695150)
+    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(_mb, obj.raw)
 }
 pub fn Node2D.set_global_scale(obj: Node2D, scale: Vector2) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_global_scale").view_of(), 743155724)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec2(mb, obj.raw, scale.x, scale.y)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("set_global_scale").view_of(), 743155724)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec2(_mb, obj.raw, scale.x, scale.y)
+}
+pub fn Node2D.get_global_scale(obj: Node2D) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("get_global_scale").view_of(), 3341600327)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec2_last()
+    Vector2 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1) }
 }
 pub fn Node2D.look_at(obj: Node2D, point: Vector2) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("look_at").view_of(), 743155724)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec2(mb, obj.raw, point.x, point.y)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("look_at").view_of(), 743155724)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec2(_mb, obj.raw, point.x, point.y)
+}
+pub fn Node2D.get_angle_to(obj: Node2D, point: Vector2) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("get_angle_to").view_of(), 2276447920)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(point.x, point.y)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+}
+pub fn Node2D.to_local(obj: Node2D, global_point: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("to_local").view_of(), 2656412154)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(global_point.x, global_point.y)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec2_last()
+    Vector2 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1) }
+}
+pub fn Node2D.to_global(obj: Node2D, local_point: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node2D").view_of(), std.bytes.of_str("to_global").view_of(), 2656412154)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(local_point.x, local_point.y)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec2_last()
+    Vector2 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1) }
 }
 
 /// Typed handle wrapper for Godot class `Node3D` (inherits `Node`).
@@ -525,153 +1127,256 @@ pub struct Node3D {
 pub const CLASS_NAME_NODE3D: str = "Node3D"
 
 pub fn Node3D.from_raw(raw: std.ffi.MutPtr<u8>) -> Node3D { Node3D { raw } }
+pub fn Node3D.as_gd(obj: Node3D) -> Gd<Node3D> { Gd.from_raw(obj.raw) }
+pub fn Node3D.from_gd(handle: Gd<Node3D>) -> Node3D { Node3D { raw: handle.raw } }
 pub fn Node3D.as_node(obj: Node3D) -> Node { Node { raw: obj.raw } }
+pub fn Node3D.as_object(obj: Node3D) -> Object { Object { raw: obj.raw } }
 
+pub const NODE3D_NOTIFICATION_TRANSFORM_CHANGED: i64 = 2000
+pub const NODE3D_NOTIFICATION_ENTER_WORLD: i64 = 41
+pub const NODE3D_NOTIFICATION_EXIT_WORLD: i64 = 42
+pub const NODE3D_NOTIFICATION_VISIBILITY_CHANGED: i64 = 43
+pub const NODE3D_NOTIFICATION_LOCAL_TRANSFORM_CHANGED: i64 = 44
+pub const NODE3D_ROTATION_EDIT_MODE_EULER: i64 = 0
+pub const NODE3D_ROTATION_EDIT_MODE_QUATERNION: i64 = 1
+pub const NODE3D_ROTATION_EDIT_MODE_BASIS: i64 = 2
 pub fn Node3D.set_position(obj: Node3D, position: Vector3) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_position").view_of(), 3460891852)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(mb, obj.raw, position.x, position.y, position.z)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_position").view_of(), 3460891852)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(_mb, obj.raw, position.x, position.y, position.z)
+}
+pub fn Node3D.get_position(obj: Node3D) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("get_position").view_of(), 3360562783)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec3_last()
+    Vector3 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1), z: gdblood_sys.GdExtensionDispatch.last_f32(2) }
 }
 pub fn Node3D.set_rotation(obj: Node3D, euler_radians: Vector3) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_rotation").view_of(), 3460891852)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(mb, obj.raw, euler_radians.x, euler_radians.y, euler_radians.z)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_rotation").view_of(), 3460891852)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(_mb, obj.raw, euler_radians.x, euler_radians.y, euler_radians.z)
+}
+pub fn Node3D.get_rotation(obj: Node3D) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("get_rotation").view_of(), 3360562783)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec3_last()
+    Vector3 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1), z: gdblood_sys.GdExtensionDispatch.last_f32(2) }
 }
 pub fn Node3D.set_rotation_degrees(obj: Node3D, euler_degrees: Vector3) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_rotation_degrees").view_of(), 3460891852)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(mb, obj.raw, euler_degrees.x, euler_degrees.y, euler_degrees.z)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_rotation_degrees").view_of(), 3460891852)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(_mb, obj.raw, euler_degrees.x, euler_degrees.y, euler_degrees.z)
+}
+pub fn Node3D.get_rotation_degrees(obj: Node3D) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("get_rotation_degrees").view_of(), 3360562783)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec3_last()
+    Vector3 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1), z: gdblood_sys.GdExtensionDispatch.last_f32(2) }
 }
 pub fn Node3D.set_scale(obj: Node3D, scale: Vector3) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_scale").view_of(), 3460891852)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(mb, obj.raw, scale.x, scale.y, scale.z)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_scale").view_of(), 3460891852)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(_mb, obj.raw, scale.x, scale.y, scale.z)
+}
+pub fn Node3D.get_scale(obj: Node3D) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("get_scale").view_of(), 3360562783)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec3_last()
+    Vector3 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1), z: gdblood_sys.GdExtensionDispatch.last_f32(2) }
 }
 pub fn Node3D.set_global_position(obj: Node3D, position: Vector3) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_global_position").view_of(), 3460891852)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(mb, obj.raw, position.x, position.y, position.z)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_global_position").view_of(), 3460891852)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(_mb, obj.raw, position.x, position.y, position.z)
+}
+pub fn Node3D.get_global_position(obj: Node3D) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("get_global_position").view_of(), 3360562783)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec3_last()
+    Vector3 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1), z: gdblood_sys.GdExtensionDispatch.last_f32(2) }
 }
 pub fn Node3D.set_global_rotation(obj: Node3D, euler_radians: Vector3) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_global_rotation").view_of(), 3460891852)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(mb, obj.raw, euler_radians.x, euler_radians.y, euler_radians.z)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_global_rotation").view_of(), 3460891852)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(_mb, obj.raw, euler_radians.x, euler_radians.y, euler_radians.z)
+}
+pub fn Node3D.get_global_rotation(obj: Node3D) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("get_global_rotation").view_of(), 3360562783)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec3_last()
+    Vector3 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1), z: gdblood_sys.GdExtensionDispatch.last_f32(2) }
 }
 pub fn Node3D.set_global_rotation_degrees(obj: Node3D, euler_degrees: Vector3) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_global_rotation_degrees").view_of(), 3460891852)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(mb, obj.raw, euler_degrees.x, euler_degrees.y, euler_degrees.z)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_global_rotation_degrees").view_of(), 3460891852)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(_mb, obj.raw, euler_degrees.x, euler_degrees.y, euler_degrees.z)
+}
+pub fn Node3D.get_global_rotation_degrees(obj: Node3D) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("get_global_rotation_degrees").view_of(), 3360562783)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec3_last()
+    Vector3 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1), z: gdblood_sys.GdExtensionDispatch.last_f32(2) }
+}
+pub fn Node3D.get_parent_node_3d(obj: Node3D) -> Node3D needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("get_parent_node_3d").view_of(), 151077316)
+    Node3D.from_raw(gdblood_sys.GdExtensionDispatch.ptrcall_obj_0(_mb, obj.raw))
 }
 pub fn Node3D.set_ignore_transform_notification(obj: Node3D, enabled: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_ignore_transform_notification").view_of(), 2586408642)
-    let raw_b: u8 = if enabled { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_ignore_transform_notification").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enabled { 1 } else { 0 })
 }
 pub fn Node3D.set_as_top_level(obj: Node3D, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_as_top_level").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_as_top_level").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn Node3D.is_set_as_top_level(obj: Node3D) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("is_set_as_top_level").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("is_set_as_top_level").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node3D.set_disable_scale(obj: Node3D, disable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_disable_scale").view_of(), 2586408642)
-    let raw_b: u8 = if disable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_disable_scale").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if disable { 1 } else { 0 })
 }
 pub fn Node3D.is_scale_disabled(obj: Node3D) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("is_scale_disabled").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("is_scale_disabled").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node3D.force_update_transform(obj: Node3D) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("force_update_transform").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("force_update_transform").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn Node3D.update_gizmos(obj: Node3D) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("update_gizmos").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("update_gizmos").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn Node3D.clear_gizmos(obj: Node3D) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("clear_gizmos").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("clear_gizmos").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn Node3D.clear_subgizmo_selection(obj: Node3D) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("clear_subgizmo_selection").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("clear_subgizmo_selection").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn Node3D.set_visible(obj: Node3D, visible: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_visible").view_of(), 2586408642)
-    let raw_b: u8 = if visible { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_visible").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if visible { 1 } else { 0 })
 }
 pub fn Node3D.is_visible(obj: Node3D) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("is_visible").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("is_visible").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node3D.is_visible_in_tree(obj: Node3D) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("is_visible_in_tree").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("is_visible_in_tree").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node3D.show(obj: Node3D) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("show").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("show").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn Node3D.hide(obj: Node3D) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("hide").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("hide").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn Node3D.set_notify_local_transform(obj: Node3D, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_notify_local_transform").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_notify_local_transform").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn Node3D.is_local_transform_notification_enabled(obj: Node3D) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("is_local_transform_notification_enabled").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("is_local_transform_notification_enabled").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Node3D.set_notify_transform(obj: Node3D, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_notify_transform").view_of(), 2586408642)
-    let raw_b: u8 = if enable { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_notify_transform").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enable { 1 } else { 0 })
 }
 pub fn Node3D.is_transform_notification_enabled(obj: Node3D) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("is_transform_notification_enabled").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("is_transform_notification_enabled").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
+}
+pub fn Node3D.rotate(obj: Node3D, axis: Vector3, angle: f64) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("rotate").view_of(), 3436291937)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(axis.x, axis.y, axis.z)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(angle)
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn Node3D.global_rotate(obj: Node3D, axis: Vector3, angle: f64) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("global_rotate").view_of(), 3436291937)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(axis.x, axis.y, axis.z)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(angle)
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
 }
 pub fn Node3D.global_scale(obj: Node3D, scale: Vector3) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("global_scale").view_of(), 3460891852)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(mb, obj.raw, scale.x, scale.y, scale.z)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("global_scale").view_of(), 3460891852)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(_mb, obj.raw, scale.x, scale.y, scale.z)
 }
 pub fn Node3D.global_translate(obj: Node3D, offset: Vector3) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("global_translate").view_of(), 3460891852)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(mb, obj.raw, offset.x, offset.y, offset.z)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("global_translate").view_of(), 3460891852)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(_mb, obj.raw, offset.x, offset.y, offset.z)
+}
+pub fn Node3D.rotate_object_local(obj: Node3D, axis: Vector3, angle: f64) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("rotate_object_local").view_of(), 3436291937)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(axis.x, axis.y, axis.z)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(angle)
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
 }
 pub fn Node3D.scale_object_local(obj: Node3D, scale: Vector3) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("scale_object_local").view_of(), 3460891852)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(mb, obj.raw, scale.x, scale.y, scale.z)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("scale_object_local").view_of(), 3460891852)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(_mb, obj.raw, scale.x, scale.y, scale.z)
 }
 pub fn Node3D.translate_object_local(obj: Node3D, offset: Vector3) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("translate_object_local").view_of(), 3460891852)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(mb, obj.raw, offset.x, offset.y, offset.z)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("translate_object_local").view_of(), 3460891852)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(_mb, obj.raw, offset.x, offset.y, offset.z)
 }
 pub fn Node3D.rotate_x(obj: Node3D, angle: f64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("rotate_x").view_of(), 373806689)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(mb, obj.raw, angle)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("rotate_x").view_of(), 373806689)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(_mb, obj.raw, angle)
 }
 pub fn Node3D.rotate_y(obj: Node3D, angle: f64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("rotate_y").view_of(), 373806689)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(mb, obj.raw, angle)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("rotate_y").view_of(), 373806689)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(_mb, obj.raw, angle)
 }
 pub fn Node3D.rotate_z(obj: Node3D, angle: f64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("rotate_z").view_of(), 373806689)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(mb, obj.raw, angle)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("rotate_z").view_of(), 373806689)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(_mb, obj.raw, angle)
 }
 pub fn Node3D.translate(obj: Node3D, offset: Vector3) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("translate").view_of(), 3460891852)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(mb, obj.raw, offset.x, offset.y, offset.z)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("translate").view_of(), 3460891852)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_vec3(_mb, obj.raw, offset.x, offset.y, offset.z)
 }
 pub fn Node3D.orthonormalize(obj: Node3D) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("orthonormalize").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("orthonormalize").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
 }
 pub fn Node3D.set_identity(obj: Node3D) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_identity").view_of(), 3218959716)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("set_identity").view_of(), 3218959716)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_0(_mb, obj.raw)
+}
+pub fn Node3D.look_at(obj: Node3D, target: Vector3, up: Vector3, use_model_front: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("look_at").view_of(), 2882425029)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(target.x, target.y, target.z)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(up.x, up.y, up.z)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if use_model_front { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn Node3D.look_at_from_position(obj: Node3D, position: Vector3, target: Vector3, up: Vector3, use_model_front: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("look_at_from_position").view_of(), 2086826090)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(position.x, position.y, position.z)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(target.x, target.y, target.z)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(up.x, up.y, up.z)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if use_model_front { 1 } else { 0 })
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn Node3D.to_local(obj: Node3D, global_point: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("to_local").view_of(), 192990374)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(global_point.x, global_point.y, global_point.z)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec3_last()
+    Vector3 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1), z: gdblood_sys.GdExtensionDispatch.last_f32(2) }
+}
+pub fn Node3D.to_global(obj: Node3D, local_point: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Node3D").view_of(), std.bytes.of_str("to_global").view_of(), 192990374)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(local_point.x, local_point.y, local_point.z)
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec3_last()
+    Vector3 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1), z: gdblood_sys.GdExtensionDispatch.last_f32(2) }
 }
 
 /// Typed handle wrapper for Godot class `Engine` (inherits `Object`).
@@ -683,100 +1388,146 @@ pub struct Engine {
 pub const CLASS_NAME_ENGINE: str = "Engine"
 
 pub fn Engine.from_raw(raw: std.ffi.MutPtr<u8>) -> Engine { Engine { raw } }
+pub fn Engine.as_gd(obj: Engine) -> Gd<Engine> { Gd.from_raw(obj.raw) }
+pub fn Engine.from_gd(handle: Gd<Engine>) -> Engine { Engine { raw: handle.raw } }
+pub fn Engine.singleton() -> Engine needs { gdblood_sys.GdExtensionDispatch } {
+    Engine.from_raw(gdblood_sys.GdExtensionDispatch.get_singleton(std.bytes.of_str("Engine").view_of()))
+}
 pub fn Engine.as_object(obj: Engine) -> Object { Object { raw: obj.raw } }
 
 pub fn Engine.set_physics_ticks_per_second(obj: Engine, physics_ticks_per_second: i64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("set_physics_ticks_per_second").view_of(), 1286410249)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(mb, obj.raw, physics_ticks_per_second)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("set_physics_ticks_per_second").view_of(), 1286410249)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(_mb, obj.raw, physics_ticks_per_second)
 }
 pub fn Engine.get_physics_ticks_per_second(obj: Engine) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_physics_ticks_per_second").view_of(), 3905245786)
-    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_physics_ticks_per_second").view_of(), 3905245786)
+    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(_mb, obj.raw)
 }
 pub fn Engine.set_max_physics_steps_per_frame(obj: Engine, max_physics_steps: i64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("set_max_physics_steps_per_frame").view_of(), 1286410249)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(mb, obj.raw, max_physics_steps)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("set_max_physics_steps_per_frame").view_of(), 1286410249)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(_mb, obj.raw, max_physics_steps)
 }
 pub fn Engine.get_max_physics_steps_per_frame(obj: Engine) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_max_physics_steps_per_frame").view_of(), 3905245786)
-    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_max_physics_steps_per_frame").view_of(), 3905245786)
+    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(_mb, obj.raw)
 }
 pub fn Engine.set_physics_jitter_fix(obj: Engine, physics_jitter_fix: f64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("set_physics_jitter_fix").view_of(), 373806689)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(mb, obj.raw, physics_jitter_fix)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("set_physics_jitter_fix").view_of(), 373806689)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(_mb, obj.raw, physics_jitter_fix)
 }
 pub fn Engine.get_physics_jitter_fix(obj: Engine) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_physics_jitter_fix").view_of(), 1740695150)
-    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_physics_jitter_fix").view_of(), 1740695150)
+    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(_mb, obj.raw)
 }
 pub fn Engine.get_physics_interpolation_fraction(obj: Engine) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_physics_interpolation_fraction").view_of(), 1740695150)
-    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_physics_interpolation_fraction").view_of(), 1740695150)
+    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(_mb, obj.raw)
 }
 pub fn Engine.set_max_fps(obj: Engine, max_fps: i64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("set_max_fps").view_of(), 1286410249)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(mb, obj.raw, max_fps)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("set_max_fps").view_of(), 1286410249)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_i64(_mb, obj.raw, max_fps)
 }
 pub fn Engine.get_max_fps(obj: Engine) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_max_fps").view_of(), 3905245786)
-    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_max_fps").view_of(), 3905245786)
+    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(_mb, obj.raw)
 }
 pub fn Engine.set_time_scale(obj: Engine, time_scale: f64) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("set_time_scale").view_of(), 373806689)
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(mb, obj.raw, time_scale)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("set_time_scale").view_of(), 373806689)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_f64(_mb, obj.raw, time_scale)
 }
 pub fn Engine.get_time_scale(obj: Engine) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_time_scale").view_of(), 191475506)
-    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_time_scale").view_of(), 191475506)
+    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(_mb, obj.raw)
 }
 pub fn Engine.get_frames_drawn(obj: Engine) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_frames_drawn").view_of(), 2455072627)
-    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_frames_drawn").view_of(), 2455072627)
+    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(_mb, obj.raw)
 }
 pub fn Engine.get_frames_per_second(obj: Engine) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_frames_per_second").view_of(), 1740695150)
-    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_frames_per_second").view_of(), 1740695150)
+    gdblood_sys.GdExtensionDispatch.ptrcall_f64_0(_mb, obj.raw)
 }
 pub fn Engine.get_physics_frames(obj: Engine) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_physics_frames").view_of(), 3905245786)
-    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_physics_frames").view_of(), 3905245786)
+    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(_mb, obj.raw)
 }
 pub fn Engine.get_process_frames(obj: Engine) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_process_frames").view_of(), 3905245786)
-    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_process_frames").view_of(), 3905245786)
+    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(_mb, obj.raw)
+}
+pub fn Engine.get_license_text(obj: Engine) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_license_text").view_of(), 201670096)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    let _len = gdblood_sys.GdExtensionDispatch.ptrcall_commit_string_last()
+    take_last_utf8(_len)
+}
+pub fn Engine.get_architecture_name(obj: Engine) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_architecture_name").view_of(), 201670096)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    let _len = gdblood_sys.GdExtensionDispatch.ptrcall_commit_string_last()
+    take_last_utf8(_len)
 }
 pub fn Engine.is_in_physics_frame(obj: Engine) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("is_in_physics_frame").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("is_in_physics_frame").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
+}
+pub fn Engine.has_singleton(obj: Engine, name: str) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("has_singleton").view_of(), 2619796661)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(name).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
+}
+pub fn Engine.get_singleton(obj: Engine, name: str) -> Object needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_singleton").view_of(), 1371597918)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(name).view_of())
+    Object.from_raw(gdblood_sys.GdExtensionDispatch.ptrcall_commit_obj())
+}
+pub fn Engine.register_singleton(obj: Engine, name: str, instance: Object) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("register_singleton").view_of(), 965313290)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(name).view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_obj(instance.raw)
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+}
+pub fn Engine.unregister_singleton(obj: Engine, name: str) needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("unregister_singleton").view_of(), 3304788590)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_string_name_utf8(std.bytes.of_str(name).view_of())
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
 }
 pub fn Engine.get_script_language_count(obj: Engine) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_script_language_count").view_of(), 2455072627)
-    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(mb, obj.raw)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_script_language_count").view_of(), 2455072627)
+    gdblood_sys.GdExtensionDispatch.ptrcall_i64_0(_mb, obj.raw)
 }
 pub fn Engine.is_editor_hint(obj: Engine) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("is_editor_hint").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("is_editor_hint").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Engine.is_embedded_in_editor(obj: Engine) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("is_embedded_in_editor").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("is_embedded_in_editor").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
+}
+pub fn Engine.get_write_movie_path(obj: Engine) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("get_write_movie_path").view_of(), 201670096)
+    gdblood_sys.GdExtensionDispatch.ptrcall_begin(_mb, obj.raw)
+    let _len = gdblood_sys.GdExtensionDispatch.ptrcall_commit_string_last()
+    take_last_utf8(_len)
 }
 pub fn Engine.set_print_to_stdout(obj: Engine, enabled: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("set_print_to_stdout").view_of(), 2586408642)
-    let raw_b: u8 = if enabled { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("set_print_to_stdout").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enabled { 1 } else { 0 })
 }
 pub fn Engine.is_printing_to_stdout(obj: Engine) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("is_printing_to_stdout").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("is_printing_to_stdout").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 pub fn Engine.set_print_error_messages(obj: Engine, enabled: bool) needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("set_print_error_messages").view_of(), 2586408642)
-    let raw_b: u8 = if enabled { 1 } else { 0 }
-    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(mb, obj.raw, raw_b)
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("set_print_error_messages").view_of(), 2586408642)
+    gdblood_sys.GdExtensionDispatch.ptrcall_void_bool(_mb, obj.raw, if enabled { 1 } else { 0 })
 }
 pub fn Engine.is_printing_error_messages(obj: Engine) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("is_printing_error_messages").view_of(), 36873697)
-    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(mb, obj.raw) != 0
+    let _mb = gdblood_sys.GdExtensionDispatch.get_method_bind(std.bytes.of_str("Engine").view_of(), std.bytes.of_str("is_printing_error_messages").view_of(), 36873697)
+    gdblood_sys.GdExtensionDispatch.ptrcall_bool_0(_mb, obj.raw) != 0
 }
 

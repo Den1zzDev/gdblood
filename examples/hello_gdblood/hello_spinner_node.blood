@@ -67,29 +67,29 @@ pub fn register_hello_spinner() needs { gdblood_sys.GdExtensionDispatch } {
 
     gdblood.begin_method(CLASS_NAME, "set_spin_speed", METHOD_SET_SPIN_SPEED, .None)
     gdblood.add_method_arg("speed", .Float)
-    gdblood.finish_method()
+    let _ = gdblood.finish_method()
 
     gdblood.begin_method(CLASS_NAME, "get_spin_speed", METHOD_GET_SPIN_SPEED, .Some(.Float))
-    gdblood.finish_method()
+    let _ = gdblood.finish_method()
 
     gdblood.begin_method(CLASS_NAME, "spin_burst", METHOD_SPIN_BURST, .Some(.Float))
     gdblood.add_method_arg("multiplier", .Float)
-    gdblood.finish_method()
+    let _ = gdblood.finish_method()
 
     gdblood.begin_method(CLASS_NAME, "get_burst_count", METHOD_GET_BURST_COUNT, .Some(.Int))
-    gdblood.finish_method()
+    let _ = gdblood.finish_method()
 
     gdblood.begin_method(CLASS_NAME, "was_ready_called", METHOD_WAS_READY_CALLED, .Some(.Bool))
-    gdblood.finish_method()
+    let _ = gdblood.finish_method()
 
     gdblood.begin_method(CLASS_NAME, "get_elapsed_seconds", METHOD_GET_ELAPSED_SECONDS, .Some(.Float))
-    gdblood.finish_method()
+    let _ = gdblood.finish_method()
 
     gdblood.register_exported_property(
         CLASS_NAME,
         "spin_speed",
         .Float,
-        gdblood_sys.PROPERTY_HINT_RANGE,
+        gdblood.PROPERTY_HINT_RANGE.to_u32(),
         "0.0,100.0,0.1",
         "set_spin_speed",
         "get_spin_speed",
@@ -98,7 +98,7 @@ pub fn register_hello_spinner() needs { gdblood_sys.GdExtensionDispatch } {
     gdblood.begin_signal(CLASS_NAME, "burst_triggered")
     gdblood.add_signal_arg("new_speed", .Float)
     gdblood.add_signal_arg("total_bursts", .Int)
-    gdblood.finish_signal()
+    let _ = gdblood.finish_signal()
 }
 
 pub fn unregister_hello_spinner() needs { gdblood_sys.GdExtensionDispatch } {

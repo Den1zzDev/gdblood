@@ -66,8 +66,62 @@ test "parse_extension_api reads all 10 top-level Godot 4.8 schema sections" {
   ],
   "classes": [
     {
+      "name": "Object",
+      "api_type": "core",
+      "is_refcounted": false,
+      "is_instantiable": true,
+      "methods": [],
+      "signals": [],
+      "properties": []
+    },
+    {
+      "name": "Node",
+      "inherits": "Object",
+      "api_type": "core",
+      "is_refcounted": false,
+      "is_instantiable": true,
+      "enums": [
+        {
+          "name": "ProcessMode",
+          "is_bitfield": false,
+          "values": [{"name": "PROCESS_MODE_INHERIT", "value": 0}]
+        }
+      ],
+      "methods": [
+        {
+          "name": "set_name",
+          "is_const": false,
+          "is_vararg": false,
+          "is_static": false,
+          "is_virtual": false,
+          "hash": 3304788590,
+          "arguments": [{"name": "name", "type": "StringName"}]
+        },
+        {
+          "name": "get_name",
+          "is_const": true,
+          "is_vararg": false,
+          "is_static": false,
+          "is_virtual": false,
+          "hash": 2002593661,
+          "return_value": {"type": "StringName"}
+        },
+        {
+          "name": "get_parent",
+          "is_const": true,
+          "is_vararg": false,
+          "is_static": false,
+          "is_virtual": false,
+          "hash": 3160264692,
+          "return_value": {"type": "Node"}
+        }
+      ],
+      "signals": [],
+      "properties": []
+    },
+    {
       "name": "Node2D",
-      "inherits": "CanvasItem",
+      "inherits": "Node",
       "api_type": "core",
       "is_refcounted": false,
       "is_instantiable": true,
@@ -80,6 +134,47 @@ test "parse_extension_api reads all 10 top-level Godot 4.8 schema sections" {
           "is_virtual": false,
           "hash": 373806689,
           "arguments": [{"name": "radians", "type": "float", "meta": "float"}]
+        },
+        {
+          "name": "get_position",
+          "is_const": true,
+          "is_vararg": false,
+          "is_static": false,
+          "is_virtual": false,
+          "hash": 3341600327,
+          "return_value": {"type": "Vector2"}
+        },
+        {
+          "name": "move_xy",
+          "is_const": false,
+          "is_vararg": false,
+          "is_static": false,
+          "is_virtual": false,
+          "hash": 123456,
+          "arguments": [
+            {"name": "obj", "type": "float", "meta": "float"},
+            {"name": "type", "type": "int", "meta": "int64"}
+          ]
+        }
+      ],
+      "signals": [],
+      "properties": []
+    },
+    {
+      "name": "Engine",
+      "inherits": "Object",
+      "api_type": "core",
+      "is_refcounted": false,
+      "is_instantiable": false,
+      "methods": [
+        {
+          "name": "get_version_label",
+          "is_const": true,
+          "is_vararg": false,
+          "is_static": true,
+          "is_virtual": false,
+          "hash": 999999,
+          "return_value": {"type": "String"}
         }
       ],
       "signals": [],
@@ -104,22 +199,66 @@ test "parse_extension_api reads all 10 top-level Godot 4.8 schema sections" {
     assert api.global_enums.len() == 1
     assert api.utility_functions.len() == 1
     assert api.builtin_classes.len() == 1
-    assert api.classes.len() == 1
+    assert api.classes.len() == 4
     assert api.singletons.len() == 1
     assert api.native_structures.len() == 1
     assert api.find_class_view("Node2D") is .Some(_)
     assert api.find_builtin_view("Vector2") is .Some(_)
 
     let allowlist = AllowlistConfig.default_v1()
+    assert verify_math_builtin_offsets(api, allowlist).is_empty()
+
     let enums_src = emit_global_enums(api, allowlist)
     assert enums_src.contains("pub const SIDE_LEFT: i64 = 0")
+    assert enums_src.contains("pub const GODOT_CONST_UINT8_MAX: i64 = 255")
+
     let math_src = emit_math_builtins(api, allowlist)
     assert math_src.contains("pub struct Vector2")
     assert math_src.contains("pub x: f32")
+
     let classes_src = emit_engine_classes(api, allowlist)
     assert classes_src.contains("pub struct Node2D")
+    assert classes_src.contains("pub fn Node2D.as_gd")
+    assert classes_src.contains("pub fn Node2D.as_node")
+    assert classes_src.contains("pub fn Node2D.as_object")
+    assert classes_src.contains("pub const NODE_PROCESS_MODE_INHERIT: i64 = 0")
+    assert classes_src.contains("pub fn Node.set_name")
+    assert classes_src.contains("pub fn Node.get_name")
+    assert classes_src.contains("pub fn Node.get_parent")
     assert classes_src.contains("pub fn Node2D.set_rotation")
+    assert classes_src.contains("pub fn Node2D.get_position")
+    assert classes_src.contains("pub fn Node2D.move_xy(obj: Node2D, arg_obj: f64, r#type: i64)")
+    assert classes_src.contains("pub fn Engine.singleton() -> Engine")
+    assert classes_src.contains("pub fn Engine.get_version_label() -> str")
     assert classes_src.contains("373806689")
+}
+
+test "verify_math_builtin_offsets catches offset mismatches" {
+    let bad = """
+{
+  "header": {"version_major": 4, "version_minor": 8, "version_patch": 0, "version_full_name": "test"},
+  "builtin_class_sizes": [
+    {"build_configuration": "float_64", "sizes": [{"name": "Vector2", "size": 8}]}
+  ],
+  "builtin_class_member_offsets": [
+    {
+      "build_configuration": "float_64",
+      "classes": [
+        {
+          "name": "Vector2",
+          "members": [
+            {"member": "x", "offset": 0, "meta": "float"},
+            {"member": "y", "offset": 8, "meta": "float"}
+          ]
+        }
+      ]
+    }
+  ]
+}
+"""
+    let api = parse_extension_api(std.bytes.of_str(bad).view_of())?
+    let errors = verify_math_builtin_offsets(api, AllowlistConfig.default_v1())
+    assert !errors.is_empty()
 }
 
 test "escape_blood_ident escapes Blood keywords and preserves normal names" {

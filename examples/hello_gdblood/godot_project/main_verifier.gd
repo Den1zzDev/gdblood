@@ -6,6 +6,7 @@ var _signal_speed: float = 0.0
 var _signal_bursts: int = 0
 var _frames_seen: int = 0
 var _failed: bool = false
+var _waiting_free: bool = false
 
 
 func _fail(message: String) -> void:
@@ -74,9 +75,18 @@ func _ready() -> void:
 		_fail("unexpected signal payload: (%s, %s)" % [_signal_speed, _signal_bursts])
 		return
 
+	if _spinner.get("does_not_exist") != null:
+		_fail("expected unknown property read to return null")
+		return
+
 
 func _process(_delta: float) -> void:
-	if _failed or _spinner == null:
+	if _failed:
+		return
+	if _waiting_free:
+		get_tree().quit(0)
+		return
+	if _spinner == null:
 		return
 	_frames_seen += 1
 	if _frames_seen >= 5:
@@ -87,10 +97,15 @@ func _process(_delta: float) -> void:
 		if _spinner.rotation <= 0.0:
 			_fail("expected Node2D.rotation > 0.0 from Blood _process, got %s" % _spinner.rotation)
 			return
+		var final_speed: float = _spinner.get("spin_speed")
+		var final_bursts: int = _spinner.call("get_burst_count")
+		var final_rotation: float = _spinner.rotation
+		_spinner.queue_free()
+		_spinner = null
+		_waiting_free = true
 		print("GDBLOOD_VERIFY_PASS: spin_speed=%s bursts=%d elapsed=%.4f rotation=%.4f" % [
-			_spinner.get("spin_speed"),
-			_spinner.call("get_burst_count"),
+			final_speed,
+			final_bursts,
 			elapsed,
-			_spinner.rotation,
+			final_rotation,
 		])
-		get_tree().quit(0)

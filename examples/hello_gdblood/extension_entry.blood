@@ -51,6 +51,15 @@ pub fn gdblood_hello_library_init(
 @export("gdblood_hello_on_init")
 pub fn gdblood_hello_on_init(level: i32) needs { gdblood_sys.GdExtensionDispatch } {
     if gdblood_sys.InitializationLevel.from_raw_tag(level) is .Some(.Scene) {
+        if !gdblood.is_single_precision_abi() {
+            gdblood.print_error(
+                "gdblood requires a single-precision (float_64) Godot build",
+                "gdblood_hello_on_init",
+                "extension_entry.blood",
+                55,
+            )
+            return
+        }
         register_hello_spinner()
         let v = gdblood.engine_version()
         gdblood.print_godot("gdblood: registered HelloSpinner on Godot ${v.major}.${v.minor}.${v.patch}")
@@ -61,11 +70,16 @@ pub fn gdblood_hello_on_init(level: i32) needs { gdblood_sys.GdExtensionDispatch
 @export("gdblood_hello_on_deinit")
 pub fn gdblood_hello_on_deinit(level: i32) needs { gdblood_sys.GdExtensionDispatch } {
     if gdblood_sys.InitializationLevel.from_raw_tag(level) is .Some(.Scene) {
-        unregister_hello_spinner()
+        if gdblood.is_single_precision_abi() {
+            unregister_hello_spinner()
+        }
     }
 }
 
-/// Instantiates the parent `Node2D` and attaches a Blood-owned `HelloSpinnerState`.
+/// Instantiates the parent `Node2D` and attaches a Godot-allocated `HelloSpinnerState`.
+///
+/// Extensions that prefer owning movable Blood values without byte offsets can
+/// use `gdblood.InstanceSlotTable<T>` and store its integer handle instead.
 @export("gdblood_hello_create_instance")
 pub fn gdblood_hello_create_instance(
     class_tag: i64,
@@ -78,7 +92,14 @@ pub fn gdblood_hello_create_instance(
     let owner = gdblood_sys.GdExtensionDispatch.construct_object(
         std.bytes.of_str(PARENT_CLASS_NAME).view_of(),
     )
+    if owner.is_null() {
+        return std.ffi.MutPtr.null()
+    }
     let state_raw = gdblood_sys.GdExtensionDispatch.mem_alloc(INSTANCE_BUFFER_BYTES)
+    if state_raw.is_null() {
+        gdblood_sys.GdExtensionDispatch.object_destroy(owner)
+        return std.ffi.MutPtr.null()
+    }
     gdblood_sys.GdExtensionDispatch.slot_write_ptr(state_raw, OFFSET_OWNER_PTR, owner)
     store_state(state_raw, HelloSpinnerState.new(owner.raw()))
     gdblood_sys.GdExtensionDispatch.object_set_instance(

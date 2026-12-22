@@ -3,6 +3,19 @@
 
 namespace gdblood
 
+/// Godot global constants.
+pub const GODOT_CONST_UINT8_MAX: i64 = 255
+pub const GODOT_CONST_UINT16_MAX: i64 = 65535
+pub const GODOT_CONST_UINT32_MAX: i64 = 4294967295
+pub const GODOT_CONST_INT8_MIN: i64 = -128
+pub const GODOT_CONST_INT8_MAX: i64 = 127
+pub const GODOT_CONST_INT16_MIN: i64 = -32768
+pub const GODOT_CONST_INT16_MAX: i64 = 32767
+pub const GODOT_CONST_INT32_MIN: i64 = -2147483648
+pub const GODOT_CONST_INT32_MAX: i64 = 2147483647
+pub const GODOT_CONST_INT64_MIN: i64 = -9223372036854775808
+pub const GODOT_CONST_INT64_MAX: i64 = 9223372036854775807
+
 /// Godot global enum `Side`.
 pub const SIDE_LEFT: i64 = 0
 pub const SIDE_TOP: i64 = 1

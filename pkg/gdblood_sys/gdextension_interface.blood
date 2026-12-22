@@ -14,9 +14,15 @@ pub extern service GdExtensionDispatch {
         on_deinit: std.ffi.Ptr<u8>,
     ) -> u8 = "gdblood_sys_init"
 
+    fn is_single_precision() -> u8 = "gdblood_sys_is_single_precision"
+
     fn godot_version_major() -> u32 = "gdblood_sys_godot_version_major"
     fn godot_version_minor() -> u32 = "gdblood_sys_godot_version_minor"
     fn godot_version_patch() -> u32 = "gdblood_sys_godot_version_patch"
+
+    fn method_bind_cache_size() -> u64 = "gdblood_sys_method_bind_cache_size"
+    fn method_bind_cache_hits() -> u64 = "gdblood_sys_method_bind_cache_hits"
+    fn reset_thread_caches() = "gdblood_sys_reset_thread_caches"
 
     fn print_utf8(utf8: [u8]) = "gdblood_sys_print"
     fn print_warning_utf8(desc: [u8], func_name: [u8], file_name: [u8], line: i32) = "gdblood_sys_print_warning"
@@ -48,10 +54,17 @@ pub extern service GdExtensionDispatch {
     fn variant_to_f64(var_ptr: std.ffi.Ptr<u8>) -> f64 = "gdblood_sys_variant_to_f64"
     fn variant_from_string(out_var: std.ffi.MutPtr<u8>, string_ptr: std.ffi.Ptr<u8>) = "gdblood_sys_variant_from_string"
     fn variant_to_string(var_ptr: std.ffi.Ptr<u8>, out_string: std.ffi.MutPtr<u8>) = "gdblood_sys_variant_to_string"
+    fn variant_to_utf8_len(var_ptr: std.ffi.Ptr<u8>) -> i64 = "gdblood_sys_variant_to_utf8_len"
+    fn variant_to_utf8_copy(var_ptr: std.ffi.Ptr<u8>, mut out_buf: [u8]) -> i64 = "gdblood_sys_variant_to_utf8_copy"
     fn variant_from_string_name(out_var: std.ffi.MutPtr<u8>, sn_ptr: std.ffi.Ptr<u8>) = "gdblood_sys_variant_from_string_name"
+    fn variant_from_string_name_utf8(out_var: std.ffi.MutPtr<u8>, utf8: [u8]) = "gdblood_sys_variant_from_string_name_utf8"
     fn variant_to_string_name(var_ptr: std.ffi.Ptr<u8>, out_sn: std.ffi.MutPtr<u8>) = "gdblood_sys_variant_to_string_name"
     fn variant_from_vector2(out_var: std.ffi.MutPtr<u8>, x: f32, y: f32) = "gdblood_sys_variant_from_vector2"
     fn variant_to_vector2(var_ptr: std.ffi.Ptr<u8>, out_x: std.ffi.MutPtr<f32>, out_y: std.ffi.MutPtr<f32>) = "gdblood_sys_variant_to_vector2"
+    fn variant_from_vector3(out_var: std.ffi.MutPtr<u8>, x: f32, y: f32, z: f32) = "gdblood_sys_variant_from_vector3"
+    fn variant_to_vector3(var_ptr: std.ffi.Ptr<u8>, out_x: std.ffi.MutPtr<f32>, out_y: std.ffi.MutPtr<f32>, out_z: std.ffi.MutPtr<f32>) = "gdblood_sys_variant_to_vector3"
+    fn variant_from_color(out_var: std.ffi.MutPtr<u8>, r: f32, g: f32, b: f32, a: f32) = "gdblood_sys_variant_from_color"
+    fn variant_to_color(var_ptr: std.ffi.Ptr<u8>, out_r: std.ffi.MutPtr<f32>, out_g: std.ffi.MutPtr<f32>, out_b: std.ffi.MutPtr<f32>, out_a: std.ffi.MutPtr<f32>) = "gdblood_sys_variant_to_color"
     fn variant_from_object(out_var: std.ffi.MutPtr<u8>, object_ptr: std.ffi.MutPtr<u8>) = "gdblood_sys_variant_from_object"
     fn variant_to_object(var_ptr: std.ffi.Ptr<u8>) -> std.ffi.MutPtr<u8> = "gdblood_sys_variant_to_object"
 
@@ -72,11 +85,47 @@ pub extern service GdExtensionDispatch {
     fn ptrcall_vec2_0(method_bind: std.ffi.MutPtr<u8>, object_ptr: std.ffi.MutPtr<u8>, out_x: std.ffi.MutPtr<f32>, out_y: std.ffi.MutPtr<f32>) = "gdblood_sys_ptrcall_vec2_0"
     fn ptrcall_void_vec3(method_bind: std.ffi.MutPtr<u8>, object_ptr: std.ffi.MutPtr<u8>, x: f32, y: f32, z: f32) = "gdblood_sys_ptrcall_void_vec3"
     fn ptrcall_vec3_0(method_bind: std.ffi.MutPtr<u8>, object_ptr: std.ffi.MutPtr<u8>, out_x: std.ffi.MutPtr<f32>, out_y: std.ffi.MutPtr<f32>, out_z: std.ffi.MutPtr<f32>) = "gdblood_sys_ptrcall_vec3_0"
+    fn ptrcall_void_color(method_bind: std.ffi.MutPtr<u8>, object_ptr: std.ffi.MutPtr<u8>, r: f32, g: f32, b: f32, a: f32) = "gdblood_sys_ptrcall_void_color"
+    fn ptrcall_color_0(method_bind: std.ffi.MutPtr<u8>, object_ptr: std.ffi.MutPtr<u8>, out_r: std.ffi.MutPtr<f32>, out_g: std.ffi.MutPtr<f32>, out_b: std.ffi.MutPtr<f32>, out_a: std.ffi.MutPtr<f32>) = "gdblood_sys_ptrcall_color_0"
     fn ptrcall_void_string_name(method_bind: std.ffi.MutPtr<u8>, object_ptr: std.ffi.MutPtr<u8>, sn_ptr: std.ffi.Ptr<u8>) = "gdblood_sys_ptrcall_void_string_name"
     fn ptrcall_string_name_0(method_bind: std.ffi.MutPtr<u8>, object_ptr: std.ffi.MutPtr<u8>, out_sn: std.ffi.MutPtr<u8>) = "gdblood_sys_ptrcall_string_name_0"
     fn ptrcall_string_0(method_bind: std.ffi.MutPtr<u8>, object_ptr: std.ffi.MutPtr<u8>, out_string: std.ffi.MutPtr<u8>) = "gdblood_sys_ptrcall_string_0"
     fn ptrcall_obj_0(method_bind: std.ffi.MutPtr<u8>, object_ptr: std.ffi.MutPtr<u8>) -> std.ffi.MutPtr<u8> = "gdblood_sys_ptrcall_obj_0"
     fn ptrcall_void_obj(method_bind: std.ffi.MutPtr<u8>, object_ptr: std.ffi.MutPtr<u8>, arg_object: std.ffi.MutPtr<u8>) = "gdblood_sys_ptrcall_void_obj"
+
+    fn ptrcall_begin(method_bind: std.ffi.MutPtr<u8>, object_ptr: std.ffi.MutPtr<u8>) = "gdblood_sys_ptrcall_begin"
+    fn ptrcall_push_bool(value: u8) = "gdblood_sys_ptrcall_push_bool"
+    fn ptrcall_push_i64(value: i64) = "gdblood_sys_ptrcall_push_i64"
+    fn ptrcall_push_f64(value: f64) = "gdblood_sys_ptrcall_push_f64"
+    fn ptrcall_push_vec2(x: f32, y: f32) = "gdblood_sys_ptrcall_push_vec2"
+    fn ptrcall_push_vec3(x: f32, y: f32, z: f32) = "gdblood_sys_ptrcall_push_vec3"
+    fn ptrcall_push_color(r: f32, g: f32, b: f32, a: f32) = "gdblood_sys_ptrcall_push_color"
+    fn ptrcall_push_obj(object_ptr: std.ffi.MutPtr<u8>) = "gdblood_sys_ptrcall_push_obj"
+    fn ptrcall_push_string_utf8(utf8: [u8]) = "gdblood_sys_ptrcall_push_string_utf8"
+    fn ptrcall_push_string_name_utf8(utf8: [u8]) = "gdblood_sys_ptrcall_push_string_name_utf8"
+    fn ptrcall_commit_void() -> u8 = "gdblood_sys_ptrcall_commit_void"
+    fn ptrcall_commit_f64() -> f64 = "gdblood_sys_ptrcall_commit_f64"
+    fn ptrcall_commit_i64() -> i64 = "gdblood_sys_ptrcall_commit_i64"
+    fn ptrcall_commit_bool() -> u8 = "gdblood_sys_ptrcall_commit_bool"
+    fn ptrcall_commit_vec2(out_x: std.ffi.MutPtr<f32>, out_y: std.ffi.MutPtr<f32>) = "gdblood_sys_ptrcall_commit_vec2"
+    fn ptrcall_commit_vec3(out_x: std.ffi.MutPtr<f32>, out_y: std.ffi.MutPtr<f32>, out_z: std.ffi.MutPtr<f32>) = "gdblood_sys_ptrcall_commit_vec3"
+    fn ptrcall_commit_color(out_r: std.ffi.MutPtr<f32>, out_g: std.ffi.MutPtr<f32>, out_b: std.ffi.MutPtr<f32>, out_a: std.ffi.MutPtr<f32>) = "gdblood_sys_ptrcall_commit_color"
+    fn ptrcall_commit_obj() -> std.ffi.MutPtr<u8> = "gdblood_sys_ptrcall_commit_obj"
+    fn ptrcall_commit_string_utf8(mut out_buf: [u8]) -> i64 = "gdblood_sys_ptrcall_commit_string_utf8"
+    fn last_f32(index: i32) -> f32 = "gdblood_sys_last_f32"
+    fn last_utf8_len() -> i64 = "gdblood_sys_last_utf8_len"
+    fn last_utf8_copy(mut out_buf: [u8]) -> i64 = "gdblood_sys_last_utf8_copy"
+    fn variant_read_utf8(var_ptr: std.ffi.Ptr<u8>) -> i64 = "gdblood_sys_variant_read_utf8"
+    fn variant_read_vec2(var_ptr: std.ffi.Ptr<u8>) = "gdblood_sys_variant_read_vec2"
+    fn variant_read_vec3(var_ptr: std.ffi.Ptr<u8>) = "gdblood_sys_variant_read_vec3"
+    fn variant_read_color(var_ptr: std.ffi.Ptr<u8>) = "gdblood_sys_variant_read_color"
+    fn ptrcall_commit_vec2_last() = "gdblood_sys_ptrcall_commit_vec2_last"
+    fn ptrcall_commit_vec3_last() = "gdblood_sys_ptrcall_commit_vec3_last"
+    fn ptrcall_commit_color_last() = "gdblood_sys_ptrcall_commit_color_last"
+    fn ptrcall_commit_string_last() -> i64 = "gdblood_sys_ptrcall_commit_string_last"
+    fn ptrcall_commit_string_name_last() -> i64 = "gdblood_sys_ptrcall_commit_string_name_last"
+    fn ptrcall_commit_string_raw(out_string: std.ffi.MutPtr<u8>) = "gdblood_sys_ptrcall_commit_string_raw"
+    fn ptrcall_commit_string_name_raw(out_sn: std.ffi.MutPtr<u8>) = "gdblood_sys_ptrcall_commit_string_name_raw"
 
     fn object_call(
         method_bind: std.ffi.MutPtr<u8>,
@@ -103,6 +152,15 @@ pub extern service GdExtensionDispatch {
         method_call_cb: std.ffi.Ptr<u8>,
     ) = "gdblood_sys_set_dispatch_callbacks"
 
+    fn set_extended_callbacks(
+        can_revert_cb: std.ffi.Ptr<u8>,
+        get_revert_cb: std.ffi.Ptr<u8>,
+        to_string_cb: std.ffi.Ptr<u8>,
+        reference_cb: std.ffi.Ptr<u8>,
+        unreference_cb: std.ffi.Ptr<u8>,
+        method_ptrcall_cb: std.ffi.Ptr<u8>,
+    ) = "gdblood_sys_set_extended_callbacks"
+
     fn register_class(
         class_name: [u8],
         parent_name: [u8],
@@ -124,8 +182,21 @@ pub extern service GdExtensionDispatch {
         return_variant_type: i32,
     ) = "gdblood_sys_method_spec_begin"
 
+    fn method_spec_set_return_class(class_name: [u8]) = "gdblood_sys_method_spec_set_return_class"
     fn method_spec_add_arg(arg_name: [u8], variant_type: i32) = "gdblood_sys_method_spec_add_arg"
-    fn method_spec_commit() = "gdblood_sys_method_spec_commit"
+    fn method_spec_add_arg_ex(
+        arg_name: [u8],
+        variant_type: i32,
+        class_name: [u8],
+        hint: u32,
+        hint_string: [u8],
+        usage: u32,
+    ) = "gdblood_sys_method_spec_add_arg_ex"
+    fn method_spec_add_default_bool(value: u8) = "gdblood_sys_method_spec_add_default_bool"
+    fn method_spec_add_default_i64(value: i64) = "gdblood_sys_method_spec_add_default_i64"
+    fn method_spec_add_default_f64(value: f64) = "gdblood_sys_method_spec_add_default_f64"
+    fn method_spec_add_default_utf8(utf8: [u8]) = "gdblood_sys_method_spec_add_default_utf8"
+    fn method_spec_commit() -> i32 = "gdblood_sys_method_spec_commit"
 
     fn register_property(
         class_name: [u8],
@@ -140,7 +211,7 @@ pub extern service GdExtensionDispatch {
 
     fn signal_spec_begin(class_name: [u8], signal_name: [u8]) = "gdblood_sys_signal_spec_begin"
     fn signal_spec_add_arg(arg_name: [u8], variant_type: i32) = "gdblood_sys_signal_spec_add_arg"
-    fn signal_spec_commit() = "gdblood_sys_signal_spec_commit"
+    fn signal_spec_commit() -> i32 = "gdblood_sys_signal_spec_commit"
 
     fn emit_signal_begin(object_ptr: std.ffi.MutPtr<u8>, signal_name: [u8]) = "gdblood_sys_emit_signal_begin"
     fn emit_signal_push_bool(value: u8) = "gdblood_sys_emit_signal_push_bool"
@@ -148,6 +219,9 @@ pub extern service GdExtensionDispatch {
     fn emit_signal_push_f64(value: f64) = "gdblood_sys_emit_signal_push_f64"
     fn emit_signal_push_utf8(utf8: [u8]) = "gdblood_sys_emit_signal_push_utf8"
     fn emit_signal_push_vector2(x: f32, y: f32) = "gdblood_sys_emit_signal_push_vector2"
+    fn emit_signal_push_vector3(x: f32, y: f32, z: f32) = "gdblood_sys_emit_signal_push_vector3"
+    fn emit_signal_push_color(r: f32, g: f32, b: f32, a: f32) = "gdblood_sys_emit_signal_push_color"
+    fn emit_signal_push_object(object_ptr: std.ffi.MutPtr<u8>) = "gdblood_sys_emit_signal_push_object"
     fn emit_signal_commit() -> i32 = "gdblood_sys_emit_signal_commit"
 
     fn string_set_variant(out_var: std.ffi.MutPtr<u8>, utf8: [u8]) = "gdblood_sys_string_set_variant"

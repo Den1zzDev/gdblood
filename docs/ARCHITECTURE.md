@@ -59,23 +59,70 @@ Blood forbids mutable globals and restricts `std.Unsafe` to `std`/compiler
 realms. Per-instance state for Godot nodes lives in memory allocated via
 Godot's `mem_alloc2` / `mem_free2`:
 
-- `gdblood_hello_create_instance` allocates a fixed-layout buffer, stores the
-  owning `Node2D` pointer, initializes `HelloSpinnerState`, and binds the
-  buffer via `object_set_instance`.
-- `gdblood_sys_slot_{read,write}_{ptr,f64,i64,u8}` perform alignment-safe
-  `memcpy` loads/stores so extension code stays free of `std.Unsafe`.
+- `gdblood_hello_create_instance` allocates a fixed-layout buffer, checks both
+  `owner` and `state_raw` for `NULL` (destroying `owner` if allocation fails),
+  stores the owning `Node2D` pointer, initializes `HelloSpinnerState`, and binds
+  the buffer via `object_set_instance`.
+- `gdblood_sys_slot_{read,write}_{ptr,f64,i64,u8}` and
+  `gdblood_sys_{deref,write}_{f64,i64,u8}` perform alignment-safe `memcpy`
+  loads/stores so extension code stays free of `std.Unsafe`.
 - `gdblood_hello_free_instance` releases the buffer with `mem_free2`.
 
-### Staged registration and signal emission
+Extensions that prefer owning movable Blood values without hand-computed byte
+offsets can use `gdblood.InstanceSlotTable<T>` and store its integer handle.
 
-To avoid constructing raw `const uint8_t **` and `const void **` arrays in
-Blood, `gdextension_dispatch.c` provides staged begin/add/commit APIs for:
+### Thread-local caching and interning
 
-- ClassDB method registration (`method_spec_begin`, `method_spec_add_arg`,
-  `method_spec_commit`)
+To avoid locking and eliminate per-call allocations on hot paths:
+
+- `gdblood_sys_get_method_bind` caches `(class_name, method_name, hash) ->
+  MethodBind*` in a `_Thread_local` open-addressed table (512 entries,
+  epoch-invalidated on re-init or `CORE` deinit).
+- `gdblood_sys_string_name_equals_utf8` interns queried names in a
+  `_Thread_local` cache (64 entries) so repeated comparisons check the 8-byte
+  opaque `StringName` handle directly, falling back to a 256-byte stack buffer
+  before `malloc`.
+
+### Staged registration, signal emission, and generic `ptrcall`
+
+To avoid constructing raw `const uint8_t **` and `const void **` arrays (or
+taking stack field addresses) in Blood, `gdextension_dispatch.c` provides
+`_Thread_local` staged begin/add/commit APIs for:
+
+- ClassDB method registration (`method_spec_begin`, `method_spec_set_return_class`,
+  `method_spec_add_arg[_ex]`, `method_spec_add_default_*`, `method_spec_commit`)
 - ClassDB signal registration (`signal_spec_begin`, `signal_spec_add_arg`,
   `signal_spec_commit`)
 - Signal emission (`emit_signal_begin`, `emit_signal_push_*`,
-  `emit_signal_commit`)
+  `emit_signal_commit`), freeing any uncommitted `Variant`s when a new `begin`
+  starts
+- Generic `ptrcall` dispatch (`ptrcall_begin`, `ptrcall_push_*`,
+  `ptrcall_commit_*`) plus `_Thread_local` return buffers (`last_f32`,
+  `last_utf8_len`, `last_utf8_copy`) for multi-arg, static, `Vector2`,
+  `Vector3`, `Color`, `String`, `StringName`, and `Object` methods
 
-All staged buffers are bounded by `GDBLOOD_MAX_STAGED_ARGS` (`16`).
+All staged buffers are bounded by `GDBLOOD_MAX_STAGED_ARGS` (`16`) and
+`GDBLOOD_MAX_NAME_BYTES` (`128`); overflows and truncations record an error and
+return `GDEXTENSION_CALL_ERROR_TOO_MANY_ARGUMENTS` from commit instead of
+silently dropping data.
+
+### Extended callbacks and ABI checks
+
+- `gdblood_sys_init` validates every required proc address plus string
+  destructors before returning `1`, and `_Static_assert` checks pin `float_64`
+  type sizes (`String`, `StringName`, `Variant`, `Vector2`, `Vector3`, `Color`).
+- `gdblood_sys_is_single_precision()` lets extensions verify the compiled ABI
+  precision at init time.
+- `gdblood_sys_register_class` leaves `create_instance_func` `NULL` for
+  `is_virtual` and `is_abstract` classes.
+- `gdblood_sys_set_extended_callbacks` wires optional `property_can_revert`,
+  `property_get_revert`, `to_string`, `reference`, `unreference`, and
+  `method_ptrcall` callbacks.
+
+### Standalone C mock tests
+
+`pkg/gdblood_sys/tests/dispatch_mock_test.c` mocks
+`GDExtensionInterfaceGetProcAddress` so the C11 dispatch shim is tested under
+ASan and UBSan without requiring a Godot binary. `scripts/check_invariants.py`
+also verifies callback typedef parity between `gdextension_dispatch.h` and
+`examples/hello_gdblood/hello_callbacks.c`.

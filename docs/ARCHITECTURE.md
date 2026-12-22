@@ -27,16 +27,36 @@ Godot exposes its GDExtension API as 179 runtime function pointers returned by
 In Blood `0.0.19`:
 
 1. `@export` functions may only list `extern service`s without `@indirect` in
-   their `needs` row.
-2. Blood cannot take raw function-pointer addresses of `@export` symbols inside
-   Blood code to populate C callback tables.
-3. Blood package manifests restrict `include_dirs` to files inside the
+   their `needs` row, and `std.ffi.CFn<F>` exposes no call operation.
+2. Blood cannot take raw function-pointer addresses of `@export` or `@c_fn`
+   symbols inside Blood code to populate C callback tables (`service_wiring`
+   rejects referencing them as function values).
+3. Blood has no mutable globals or user-facing thread-local storage for holding
+   the runtime function-pointer table returned by `get_proc_address`.
+4. `blood build <pkg> --emit cdylib` only emits `@export` symbols from `<pkg>`
+   itself (dependency `@export`s referenced through `extern service` fail at
+   link time with `undefined symbol`), and plain Blood `pub fn`s cannot
+   `provide { std.Unsafe }` outside `std`/compiler roots.
+5. Blood package manifests restrict `include_dirs` to files inside the
    declaring package directory, so `pkg/gdblood_sys/godot_headers/` carries a
    verbatim copy of `third_party/godot/4.8-stable/gdextension_interface.h`.
 
+Pure-Blood `@repr(C)` mirrors of Godot 4.8's core ABI structs live in
+`pkg/gdblood_sys/gdextension_abi.blood` (`GdExtensionCallError`,
+`GdExtensionInstanceBindingCallbacks`, `GdExtensionPropertyInfo`,
+`GdExtensionClassCreationInfo6`, `GdExtensionClassMethodInfo`,
+`GdExtensionMethodInfo`, `GdExtensionInitialization`,
+`GdExtensionGodotVersion2`, and `MethodArgumentMetadata`). Both Blood unit tests
+(`std.mem.size_of` / `align_of`) and C11 `_Static_assert`s in
+`pkg/gdblood_sys/gdextension_dispatch.c` lock those layouts against Godot's
+official header.
+
 Compiling `pkg/gdblood_sys/gdextension_dispatch.c` against Godot's official
 header guarantees exact struct layout, padding, and calling conventions while
-keeping zero C++, zero `godot-cpp`, and zero game logic in C.
+keeping zero C++, zero `godot-cpp`, and zero game logic in C. It also hosts
+the alignment-safe `memcpy` slot/deref accessors because Blood `0.0.19` does
+not yet emit dependency `@export`s in downstream `cdylib` builds or permit
+`provide { std.Unsafe }` inside ordinary library functions.
 
 ### Pointer aliasing and `cdylib` entry points
 

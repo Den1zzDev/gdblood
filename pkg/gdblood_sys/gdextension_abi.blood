@@ -1,0 +1,204 @@
+namespace gdblood_sys
+
+/// Godot 4.8 `GDExtensionCallError` (12 bytes, align 4).
+@repr(C) @derive(Copy)
+pub struct GdExtensionCallError {
+    pub error: i32 = 0
+    pub argument: i32 = 0
+    pub expected: i32 = 0
+}
+
+/// Godot 4.8 `GDExtensionInstanceBindingCallbacks` (24 bytes, align 8).
+@repr(C) @derive(Copy)
+pub struct GdExtensionInstanceBindingCallbacks {
+    pub create_callback: std.ffi.Ptr<u8>
+    pub free_callback: std.ffi.Ptr<u8>
+    pub reference_callback: std.ffi.Ptr<u8>
+}
+
+/// Godot 4.8 `GDExtensionPropertyInfo` (48 bytes, align 8).
+@repr(C) @derive(Copy)
+pub struct GdExtensionPropertyInfo {
+    pub variant_type: i32 = 0
+    pub name: std.ffi.MutPtr<u8>
+    pub class_name: std.ffi.MutPtr<u8>
+    pub hint: u32 = 0
+    pub hint_string: std.ffi.MutPtr<u8>
+    pub usage: u32 = 0
+}
+
+/// Godot 4.8 `GDExtensionClassCreationInfo6` (160 bytes, align 8).
+@repr(C)
+pub struct GdExtensionClassCreationInfo6 {
+    pub is_virtual: u8 = 0
+    pub is_abstract: u8 = 0
+    pub is_exposed: u8 = 0
+    pub is_runtime: u8 = 0
+    pub icon_path: std.ffi.Ptr<u8>
+    pub set_func: std.ffi.Ptr<u8>
+    pub get_func: std.ffi.Ptr<u8>
+    pub get_property_list_func: std.ffi.Ptr<u8>
+    pub free_property_list_func: std.ffi.Ptr<u8>
+    pub property_can_revert_func: std.ffi.Ptr<u8>
+    pub property_get_revert_func: std.ffi.Ptr<u8>
+    pub validate_property_func: std.ffi.Ptr<u8>
+    pub notification_func: std.ffi.Ptr<u8>
+    pub to_string_func: std.ffi.Ptr<u8>
+    pub reference_func: std.ffi.Ptr<u8>
+    pub unreference_func: std.ffi.Ptr<u8>
+    pub create_instance_func: std.ffi.Ptr<u8>
+    pub free_instance_func: std.ffi.Ptr<u8>
+    pub recreate_instance_func: std.ffi.Ptr<u8>
+    pub get_virtual_func: std.ffi.Ptr<u8>
+    pub get_virtual_call_data_func: std.ffi.Ptr<u8>
+    pub call_virtual_with_data_func: std.ffi.Ptr<u8>
+    pub class_userdata: std.ffi.MutPtr<u8>
+}
+
+/// Godot 4.8 `GDExtensionClassMethodInfo` (88 bytes, align 8).
+@repr(C)
+pub struct GdExtensionClassMethodInfo {
+    pub name: std.ffi.MutPtr<u8>
+    pub method_userdata: std.ffi.MutPtr<u8>
+    pub call_func: std.ffi.Ptr<u8>
+    pub ptrcall_func: std.ffi.Ptr<u8>
+    pub method_flags: u32 = 0
+    pub has_return_value: u8 = 0
+    pub return_value_info: std.ffi.MutPtr<GdExtensionPropertyInfo>
+    pub return_value_metadata: i32 = 0
+    pub argument_count: u32 = 0
+    pub arguments_info: std.ffi.MutPtr<GdExtensionPropertyInfo>
+    pub arguments_metadata: std.ffi.MutPtr<i32>
+    pub default_argument_count: u32 = 0
+    pub default_arguments: std.ffi.MutPtr<std.ffi.MutPtr<u8>>
+}
+
+/// Godot 4.8 `GDExtensionMethodInfo` (96 bytes, align 8).
+@repr(C)
+pub struct GdExtensionMethodInfo {
+    pub name: std.ffi.MutPtr<u8>
+    pub return_value: GdExtensionPropertyInfo
+    pub flags: u32 = 0
+    pub id: i32 = 0
+    pub argument_count: u32 = 0
+    pub arguments: std.ffi.MutPtr<GdExtensionPropertyInfo>
+    pub default_argument_count: u32 = 0
+    pub default_arguments: std.ffi.MutPtr<std.ffi.MutPtr<u8>>
+}
+
+/// Godot 4.8 `GDExtensionInitialization` (32 bytes, align 8).
+@repr(C) @derive(Copy)
+pub struct GdExtensionInitialization {
+    pub minimum_initialization_level: i32 = 0
+    pub userdata: std.ffi.MutPtr<u8>
+    pub initialize: std.ffi.Ptr<u8>
+    pub deinitialize: std.ffi.Ptr<u8>
+}
+
+/// Godot 4.8 `GDExtensionGodotVersion2` (56 bytes, align 8).
+@repr(C) @derive(Copy)
+pub struct GdExtensionGodotVersion2 {
+    pub major: u32 = 0
+    pub minor: u32 = 0
+    pub patch: u32 = 0
+    pub hex: u32 = 0
+    pub status: std.ffi.Ptr<u8>
+    pub build: std.ffi.Ptr<u8>
+    pub hash: std.ffi.Ptr<u8>
+    pub timestamp: u64 = 0
+    pub string: std.ffi.Ptr<u8>
+}
+
+/// Godot 4.8 `GDExtensionClassMethodArgumentMetadata` discriminants.
+@derive(Copy, Eq)
+pub enum MethodArgumentMetadata {
+    None
+    IntIsInt8
+    IntIsInt16
+    IntIsInt32
+    IntIsInt64
+    IntIsUint8
+    IntIsUint16
+    IntIsUint32
+    IntIsUint64
+    RealIsFloat
+    RealIsDouble
+    IntIsChar16
+    IntIsChar32
+    ObjectIsRequired
+}
+
+pub fn MethodArgumentMetadata.to_raw_tag(meta: MethodArgumentMetadata) -> i32 {
+    match meta {
+        .None => 0
+        .IntIsInt8 => 1
+        .IntIsInt16 => 2
+        .IntIsInt32 => 3
+        .IntIsInt64 => 4
+        .IntIsUint8 => 5
+        .IntIsUint16 => 6
+        .IntIsUint32 => 7
+        .IntIsUint64 => 8
+        .RealIsFloat => 9
+        .RealIsDouble => 10
+        .IntIsChar16 => 11
+        .IntIsChar32 => 12
+        .ObjectIsRequired => 13
+    }
+}
+
+pub fn MethodArgumentMetadata.from_raw_tag(tag: i32) -> Option<MethodArgumentMetadata> {
+    match tag {
+        0 => .Some(.None)
+        1 => .Some(.IntIsInt8)
+        2 => .Some(.IntIsInt16)
+        3 => .Some(.IntIsInt32)
+        4 => .Some(.IntIsInt64)
+        5 => .Some(.IntIsUint8)
+        6 => .Some(.IntIsUint16)
+        7 => .Some(.IntIsUint32)
+        8 => .Some(.IntIsUint64)
+        9 => .Some(.RealIsFloat)
+        10 => .Some(.RealIsDouble)
+        11 => .Some(.IntIsChar16)
+        12 => .Some(.IntIsChar32)
+        13 => .Some(.ObjectIsRequired)
+        _ => .None
+    }
+}
+
+test "Godot 4.8 @repr(C) ABI struct sizes and alignments match gdextension_interface.h" {
+    assert std.mem.size_of<RawGodotString>() == 8
+    assert std.mem.align_of<RawGodotString>() == 8
+    assert std.mem.size_of<RawStringName>() == 8
+    assert std.mem.align_of<RawStringName>() == 8
+    assert std.mem.size_of<RawVariant>() == 24
+    assert std.mem.align_of<RawVariant>() == 8
+
+    assert std.mem.size_of<GdExtensionCallError>() == 12
+    assert std.mem.align_of<GdExtensionCallError>() == 4
+    assert std.mem.size_of<GdExtensionInstanceBindingCallbacks>() == 24
+    assert std.mem.align_of<GdExtensionInstanceBindingCallbacks>() == 8
+    assert std.mem.size_of<GdExtensionPropertyInfo>() == 48
+    assert std.mem.align_of<GdExtensionPropertyInfo>() == 8
+    assert std.mem.size_of<GdExtensionClassCreationInfo6>() == 160
+    assert std.mem.align_of<GdExtensionClassCreationInfo6>() == 8
+    assert std.mem.size_of<GdExtensionClassMethodInfo>() == 88
+    assert std.mem.align_of<GdExtensionClassMethodInfo>() == 8
+    assert std.mem.size_of<GdExtensionMethodInfo>() == 96
+    assert std.mem.align_of<GdExtensionMethodInfo>() == 8
+    assert std.mem.size_of<GdExtensionInitialization>() == 32
+    assert std.mem.align_of<GdExtensionInitialization>() == 8
+    assert std.mem.size_of<GdExtensionGodotVersion2>() == 56
+    assert std.mem.align_of<GdExtensionGodotVersion2>() == 8
+}
+
+test "MethodArgumentMetadata raw tags round-trip" {
+    for i in 0..14 {
+        let tag = i.to_i32()
+        let parsed = MethodArgumentMetadata.from_raw_tag(tag)
+        assert parsed is .Some(m) && m.to_raw_tag() == tag
+    }
+    assert MethodArgumentMetadata.from_raw_tag(-1) is .None
+    assert MethodArgumentMetadata.from_raw_tag(14) is .None
+}

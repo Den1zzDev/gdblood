@@ -41,6 +41,24 @@ _Static_assert(sizeof(gdblood_vec2_t) == 8, "Vector2 size mismatch for float_64 
 _Static_assert(sizeof(gdblood_vec3_t) == 12, "Vector3 size mismatch for float_64 ABI");
 _Static_assert(sizeof(gdblood_color_t) == 16, "Color size mismatch for float_64 ABI");
 
+// Cross-check C header struct sizes/alignments against pkg/gdblood_sys/gdextension_abi.blood.
+_Static_assert(sizeof(GDExtensionCallError) == 12, "GDExtensionCallError size mismatch");
+_Static_assert(_Alignof(GDExtensionCallError) == 4, "GDExtensionCallError align mismatch");
+_Static_assert(sizeof(GDExtensionInstanceBindingCallbacks) == 24, "GDExtensionInstanceBindingCallbacks size mismatch");
+_Static_assert(_Alignof(GDExtensionInstanceBindingCallbacks) == 8, "GDExtensionInstanceBindingCallbacks align mismatch");
+_Static_assert(sizeof(GDExtensionPropertyInfo) == 48, "GDExtensionPropertyInfo size mismatch");
+_Static_assert(_Alignof(GDExtensionPropertyInfo) == 8, "GDExtensionPropertyInfo align mismatch");
+_Static_assert(sizeof(GDExtensionClassCreationInfo6) == 160, "GDExtensionClassCreationInfo6 size mismatch");
+_Static_assert(_Alignof(GDExtensionClassCreationInfo6) == 8, "GDExtensionClassCreationInfo6 align mismatch");
+_Static_assert(sizeof(GDExtensionClassMethodInfo) == 88, "GDExtensionClassMethodInfo size mismatch");
+_Static_assert(_Alignof(GDExtensionClassMethodInfo) == 8, "GDExtensionClassMethodInfo align mismatch");
+_Static_assert(sizeof(GDExtensionMethodInfo) == 96, "GDExtensionMethodInfo size mismatch");
+_Static_assert(_Alignof(GDExtensionMethodInfo) == 8, "GDExtensionMethodInfo align mismatch");
+_Static_assert(sizeof(GDExtensionInitialization) == 32, "GDExtensionInitialization size mismatch");
+_Static_assert(_Alignof(GDExtensionInitialization) == 8, "GDExtensionInitialization align mismatch");
+_Static_assert(sizeof(GDExtensionGodotVersion2) == 56, "GDExtensionGodotVersion2 size mismatch");
+_Static_assert(_Alignof(GDExtensionGodotVersion2) == 8, "GDExtensionGodotVersion2 align mismatch");
+
 typedef struct {
     GDExtensionInterfaceGetProcAddress get_proc_address;
     GDExtensionClassLibraryPtr library;

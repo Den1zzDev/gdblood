@@ -28,3 +28,24 @@ test "ClassRegistration defaults expose concrete classes" {
     assert !reg.is_abstract
     assert !reg.is_runtime
 }
+
+test "generated float_64 math builtins match expected C ABI sizes and alignments" {
+    assert std.mem.size_of<Vector2>() == 8
+    assert std.mem.align_of<Vector2>() == 4
+    assert std.mem.size_of<Vector2i>() == 8
+    assert std.mem.align_of<Vector2i>() == 4
+    assert std.mem.size_of<Rect2>() == 16
+    assert std.mem.align_of<Rect2>() == 4
+    assert std.mem.size_of<Rect2i>() == 16
+    assert std.mem.align_of<Rect2i>() == 4
+    assert std.mem.size_of<Vector3>() == 12
+    assert std.mem.align_of<Vector3>() == 4
+    assert std.mem.size_of<Vector3i>() == 12
+    assert std.mem.align_of<Vector3i>() == 4
+    assert std.mem.size_of<Vector4>() == 16
+    assert std.mem.align_of<Vector4>() == 4
+    assert std.mem.size_of<Vector4i>() == 16
+    assert std.mem.align_of<Vector4i>() == 4
+    assert std.mem.size_of<Color>() == 16
+    assert std.mem.align_of<Color>() == 4
+}

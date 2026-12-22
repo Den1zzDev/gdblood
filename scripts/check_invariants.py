@@ -29,7 +29,6 @@ REQUIRED_FILES = [
     "CODE_OF_CONDUCT.md",
     "CONTRIBUTING.md",
     "SECURITY.md",
-    "CHANGELOG.md",
     "AGENTS.md",
     "README.md",
     ".editorconfig",

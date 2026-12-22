@@ -59,7 +59,6 @@ GDBLOOD_VERIFY_PASS: spin_speed=10.0 bursts=1 elapsed=0.0182 rotation=0.1822
 - [Contributing](CONTRIBUTING.md): local checks, repository boundaries, and pull request workflow
 - [Security](SECURITY.md): reporting vulnerabilities and the C-ABI boundary model
 - [Agent Guide](AGENTS.md): concise repository map and invariants
-- [Changelog](CHANGELOG.md): release history
 - [Third-Party Licenses](THIRD_PARTY_LICENSES.md): Godot headers/API dumps and toolchain licensing
 - [Code of Conduct](CODE_OF_CONDUCT.md): community standards
 

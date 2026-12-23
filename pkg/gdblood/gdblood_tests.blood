@@ -1,23 +1,42 @@
 namespace gdblood
 
-test "InstanceSlotTable inserts, borrows, removes, and reuses slots without exposing Blood pointers" {
-    let table: InstanceSlotTable<i64> = InstanceSlotTable.new()
-    let h1 = table.insert(10)
-    let h2 = table.insert(20)
-    assert h1 == 1
-    assert h2 == 2
-    assert table.len() == 2
-    assert table.get_cloned(h1) is .Some(v) && v == 10
-    assert table.get_cloned(0) is .None
-    assert table.remove(h1)
-    assert table.len() == 1
-    assert table.get_cloned(h1) is .None
-    let h3 = table.insert(30)
-    assert h3 == 1
-    assert table.get_cloned(h3) is .Some(v3) && v3 == 30
+@budget(max_heap_allocs: 0)
+priv fn reuse_slot_zero_alloc(mut table: InstanceSlotTable<i64>, h: u64) -> u64 {
+    let _ = table.take(h)
+    table.insert(99)
 }
 
-test "ClassRegistration defaults expose concrete classes" {
+test "InstanceSlotTable inserts O(1), rejects stale handles, and reuses with zero allocs" {
+    let table: InstanceSlotTable<i64> = InstanceSlotTable.with_capacity(4)
+    let h1 = table.insert(10)
+    let h2 = table.insert(20)
+    assert h1 != 0 && h2 != 0 && h1 != h2
+    assert table.len() == 2
+    assert table.capacity() == 2
+    assert table.is_live(h1)
+    assert table.get_cloned(h1) is .Some(v) && v == 10
+    assert table.get_cloned(0) is .None
+    assert table.replace(h1, 15)
+    assert table.get_cloned(h1) is .Some(v15) && v15 == 15
+
+    // Free h1; its stale handle must fail forever even after slot reuse.
+    assert table.remove(h1)
+    assert table.len() == 1
+    assert !table.is_live(h1)
+    assert table.get_cloned(h1) is .None
+    let h3 = table.insert(30)
+    assert h3 != h1
+    assert table.get_cloned(h1) is .None
+    assert table.get_cloned(h3) is .Some(v3) && v3 == 30
+
+    // Steady-state take + insert performs zero heap allocations.
+    let h4 = reuse_slot_zero_alloc(mut table, h3)
+    assert h4 != h3
+    assert table.get_cloned(h3) is .None
+    assert table.get_cloned(h4) is .Some(v4) && v4 == 99
+}
+
+test "ClassRegistration defaults expose concrete classes with optional icon" {
     let reg = ClassRegistration {
         class_name: "HelloSpinner"
         parent_name: "Node2D"
@@ -27,6 +46,7 @@ test "ClassRegistration defaults expose concrete classes" {
     assert !reg.is_virtual
     assert !reg.is_abstract
     assert !reg.is_runtime
+    assert reg.icon_path == ""
 }
 
 test "generated float_64 math builtins match expected C ABI sizes and alignments" {
@@ -42,10 +62,64 @@ test "generated float_64 math builtins match expected C ABI sizes and alignments
     assert std.mem.align_of<Vector3>() == 4
     assert std.mem.size_of<Vector3i>() == 12
     assert std.mem.align_of<Vector3i>() == 4
+    assert std.mem.size_of<Transform2D>() == 24
+    assert std.mem.align_of<Transform2D>() == 4
     assert std.mem.size_of<Vector4>() == 16
     assert std.mem.align_of<Vector4>() == 4
     assert std.mem.size_of<Vector4i>() == 16
     assert std.mem.align_of<Vector4i>() == 4
+    assert std.mem.size_of<Plane>() == 16
+    assert std.mem.align_of<Plane>() == 4
+    assert std.mem.size_of<Quaternion>() == 16
+    assert std.mem.align_of<Quaternion>() == 4
+    assert std.mem.size_of<Aabb>() == 24
+    assert std.mem.align_of<Aabb>() == 4
+    assert std.mem.size_of<Basis>() == 36
+    assert std.mem.align_of<Basis>() == 4
+    assert std.mem.size_of<Transform3D>() == 48
+    assert std.mem.align_of<Transform3D>() == 4
+    assert std.mem.size_of<Projection>() == 64
+    assert std.mem.align_of<Projection>() == 4
     assert std.mem.size_of<Color>() == 16
     assert std.mem.align_of<Color>() == 4
+    assert std.mem.size_of<Rid>() == 8
+    assert std.mem.align_of<Rid>() == 8
+}
+
+test "math builtin byte codecs round-trip losslessly" {
+    let r = Rect2 { position: Vector2 { x: 1.5, y: -2.25 }, size: Vector2 { x: 100.0, y: 200.5 } }
+    let r2 = decode_rect2(encode_rect2(r).view_of())
+    assert r2.position.x == 1.5 && r2.position.y == -2.25 && r2.size.x == 100.0 && r2.size.y == 200.5
+
+    let t = Transform2D {
+        x: Vector2 { x: 1.0, y: 0.0 }
+        y: Vector2 { x: 0.0, y: 1.0 }
+        origin: Vector2 { x: 12.5, y: -4.75 }
+    }
+    let t2 = decode_transform2d(encode_transform2d(t).view_of())
+    assert t2.origin.x == 12.5 && t2.origin.y == -4.75
+
+    let q = Quaternion { x: 0.0, y: 0.5, z: 0.0, w: 0.8660254 }
+    let q2 = decode_quaternion(encode_quaternion(q).view_of())
+    assert q2.y == 0.5 && q2.w == 0.8660254
+
+    let t3 = Transform3D {
+        basis: Basis {
+            x: Vector3 { x: 1.0, y: 0.0, z: 0.0 }
+            y: Vector3 { x: 0.0, y: 2.0, z: 0.0 }
+            z: Vector3 { x: 0.0, y: 0.0, z: 3.0 }
+        }
+        origin: Vector3 { x: -5.0, y: 6.0, z: 7.0 }
+    }
+    let t3_out = decode_transform3d(encode_transform3d(t3).view_of())
+    assert t3_out.basis.y.y == 2.0 && t3_out.origin.z == 7.0
+
+    let p = Projection {
+        x: Vector4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 }
+        y: Vector4 { x: 5.0, y: 6.0, z: 7.0, w: 8.0 }
+        z: Vector4 { x: 9.0, y: 10.0, z: 11.0, w: 12.0 }
+        w: Vector4 { x: 13.0, y: 14.0, z: 15.0, w: 16.0 }
+    }
+    let p2 = decode_projection(encode_projection(p).view_of())
+    assert p2.x.x == 1.0 && p2.w.w == 16.0
 }

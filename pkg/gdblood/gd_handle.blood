@@ -1,78 +1,307 @@
 namespace gdblood
 
-/// Typed handle referencing a Godot engine object instance (`T` is a generated
+/// Borrowed typed handle referencing a Godot engine object instance (`T` is a generated
 /// class marker such as `Node2D` or `Node3D`).
+///
+/// For `RefCounted` classes that your Blood code owns, prefer `GdRef<T>`, which
+/// uses Blood's `linear` type system to guarantee reference release.
 @derive(Copy)
 pub struct Gd<T> {
     pub raw: std.ffi.MutPtr<u8>
 }
 
+@inline
 pub fn Gd.from_raw<T>(raw: std.ffi.MutPtr<u8>) -> Gd<T> {
     Gd { raw }
 }
 
+@inline
+pub fn Gd.null<T>() -> Gd<T> {
+    Gd { raw: std.ffi.MutPtr.null() }
+}
+
+@inline
 pub fn Gd.is_null<T>(handle: Gd<T>) -> bool {
     handle.raw.is_null()
 }
 
+/// Returns `true` when the handle is non-null and Godot reports a live instance ID.
+@inline
+pub fn Gd.is_valid<T>(handle: Gd<T>) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    if handle.raw.is_null() {
+        return false
+    }
+    gdblood_sys.GdExtensionDispatch.object_get_instance_id(std.ffi.Ptr.as_const(handle.raw)) != 0
+}
+
+/// Returns Godot's unique `Object` instance ID (`0` for null handles).
+@inline
+pub fn Gd.instance_id<T>(handle: Gd<T>) -> u64 needs { gdblood_sys.GdExtensionDispatch } {
+    if handle.raw.is_null() {
+        return 0
+    }
+    gdblood_sys.GdExtensionDispatch.object_get_instance_id(std.ffi.Ptr.as_const(handle.raw))
+}
+
+/// Resolves a Godot instance ID back into a typed handle (`None` if freed or `0`).
+pub fn Gd.from_instance_id<T>(instance_id: u64) -> Option<Gd<T>> needs { gdblood_sys.GdExtensionDispatch } {
+    if instance_id == 0 {
+        return .None
+    }
+    match gdblood_sys.GdExtensionDispatch.object_get_instance_from_id(instance_id) {
+        .Some(ptr) => if ptr.is_null() { .None } else { .Some(Gd.from_raw(ptr)) }
+        .None => .None
+    }
+}
+
+/// Returns the dynamic Godot class name of this instance.
+pub fn Gd.class_name<T>(handle: Gd<T>) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    if handle.raw.is_null() {
+        return ""
+    }
+    let len = gdblood_sys.GdExtensionDispatch.object_get_class_name_last(std.ffi.Ptr.as_const(handle.raw))
+    take_last_utf8(len)
+}
+
+/// Performs a checked Godot `object_cast_to` using a cached dense class-tag slot.
+@inline
+pub fn Gd.cast_to_class_slot<T, U>(handle: Gd<T>, slot: u32, target_class: str) -> Option<Gd<U>> needs { gdblood_sys.GdExtensionDispatch } {
+    if handle.raw.is_null() {
+        return .None
+    }
+    let cls_b: [u8] = target_class
+    match gdblood_sys.GdExtensionDispatch.object_cast_to_class_slot(handle.raw, slot, cls_b) {
+        .Some(cast) => if cast.is_null() { .None } else { .Some(Gd.from_raw(cast)) }
+        .None => .None
+    }
+}
+
+/// Performs a checked Godot `object_cast_to` using a pre-resolved class tag pointer.
+@inline
+pub fn Gd.cast_to_raw<T, U>(handle: Gd<T>, class_tag: std.ffi.MutPtr<u8>) -> Option<Gd<U>> needs { gdblood_sys.GdExtensionDispatch } {
+    if handle.raw.is_null() || class_tag.is_null() {
+        return .None
+    }
+    match gdblood_sys.GdExtensionDispatch.object_cast_to(handle.raw, class_tag) {
+        .Some(cast) => if cast.is_null() { .None } else { .Some(Gd.from_raw(cast)) }
+        .None => .None
+    }
+}
+
+/// Linear owning handle for Godot `RefCounted` objects (686 of 1,069 classes).
+///
+/// Because Blood has no implicit `Drop`, marking `GdRef<T>` as `linear` lets the
+/// compiler reject any code path that forgets to call `release(move r)` or
+/// `into_raw(move r)`. Zero hidden reference-counting overhead.
+pub linear struct GdRef<T> {
+    priv raw: std.ffi.MutPtr<u8>
+}
+
+/// Adopts ownership of an already-referenced `RefCounted` pointer without bumping its refcount.
+@inline
+pub fn GdRef.adopt<T>(raw: std.ffi.MutPtr<u8>) -> GdRef<T> {
+    GdRef { raw }
+}
+
+/// Constructs a new `RefCounted` subclass by name and owns its initial reference.
+///
+/// Godot 4.8's `classdb_construct_object3` initializes `RefCounted` objects with
+/// `ref_count() == 1` (so calling `init_ref()` afterwards would double-count).
+pub fn GdRef.construct<T>(class_name: str) -> Option<GdRef<T>> needs { gdblood_sys.GdExtensionDispatch } {
+    let cls_b: [u8] = class_name
+    let raw = gdblood_sys.GdExtensionDispatch.construct_object(cls_b)
+    if raw.is_null() {
+        return .None
+    }
+    if gdblood_sys.GdExtensionDispatch.refcounted_get_reference_count(raw) == 0 {
+        if gdblood_sys.GdExtensionDispatch.refcounted_init_ref(raw) == 0 {
+            gdblood_sys.GdExtensionDispatch.object_destroy(raw)
+            return .None
+        }
+    }
+    .Some(GdRef { raw })
+}
+
+/// Increments the reference count on `raw` and returns a linear owning `GdRef<T>`.
+pub fn GdRef.acquire<T>(raw: std.ffi.MutPtr<u8>) -> Option<GdRef<T>> needs { gdblood_sys.GdExtensionDispatch } {
+    if raw.is_null() {
+        return .None
+    }
+    if gdblood_sys.GdExtensionDispatch.refcounted_reference(raw) == 0 {
+        return .None
+    }
+    .Some(GdRef { raw })
+}
+
+/// Borrows a non-owning `Gd<T>` view without changing the reference count.
+@inline
+pub fn GdRef.borrow<T>(r: GdRef<T>) -> Gd<T> {
+    Gd.from_raw(r.raw)
+}
+
+@inline
+pub fn GdRef.is_null<T>(r: GdRef<T>) -> bool {
+    r.raw.is_null()
+}
+
+/// Returns Godot's current reference count for this `RefCounted`.
+@inline
+pub fn GdRef.ref_count<T>(r: GdRef<T>) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
+    if r.raw.is_null() {
+        return 0
+    }
+    gdblood_sys.GdExtensionDispatch.refcounted_get_reference_count(r.raw)
+}
+
+/// Increments the refcount and returns a second independent linear `GdRef<T>`.
+pub fn GdRef.share<T>(r: GdRef<T>) -> Option<GdRef<T>> needs { gdblood_sys.GdExtensionDispatch } {
+    GdRef.acquire(r.raw)
+}
+
+/// Releases ownership, destroying the underlying Godot object if the refcount hits 0.
+pub fn GdRef.release<T>(move r: GdRef<T>) needs { gdblood_sys.GdExtensionDispatch } {
+    let GdRef { raw } = move r
+    if !raw.is_null() {
+        let should_delete = gdblood_sys.GdExtensionDispatch.refcounted_unreference(raw) != 0
+        if should_delete {
+            gdblood_sys.GdExtensionDispatch.object_destroy(raw)
+        }
+    }
+}
+
+/// Transfers ownership out as a raw pointer without decrementing the refcount.
+@inline
+pub fn GdRef.into_raw<T>(move r: GdRef<T>) -> std.ffi.MutPtr<u8> {
+    let GdRef { raw } = move r
+    raw
+}
+
 /// One occupied or vacant entry in an `InstanceSlotTable<T>`.
 ///
-/// Godot stores only the integer handle `slot_id + 1` as
-/// `GDExtensionClassInstancePtr`, never a pointer into a movable Blood `Vec`.
+/// Godot stores only a generation-tagged integer handle (never a pointer into a
+/// movable Blood `Vec`).
 @derive(Copy)
 pub enum InstanceSlot<T> {
     Vacant
     Occupied { value: T }
 }
 
-/// Slot table mapping integer handles exchanged with Godot to owned Blood values.
+/// Generational slot table with O(1) free-list reuse.
+///
+/// Handles pack `(generation << 32) | (slot_index + 1)` so freed handles become
+/// permanently invalid (ABA-safe) and handle `0` is always vacant.
+/// Note: Blood `0.0.19` has no mutable globals or user-facing TLS, so extensions
+/// hold a table inside explicit owner state rather than a global static.
 pub struct InstanceSlotTable<T> {
     priv slots: Vec<InstanceSlot<T>> = []
+    priv generations: Vec<u32> = []
+    priv free_indices: Vec<u64> = []
     priv live_count: u64 = 0
 }
 
-pub fn InstanceSlotTable.new<T>() -> InstanceSlotTable<T> {
-    InstanceSlotTable { slots: [], live_count: 0 }
+@overflow(wrap)
+priv fn next_generation(gen: u32) -> u32 {
+    let next = gen + 1
+    if next == 0 { 1 } else { next }
 }
 
+@inline
+priv fn pack_slot_handle(index: u64, gen: u32) -> u64 {
+    (gen.to_u64() << 32) | (index + 1)
+}
+
+@inline
+priv fn unpack_slot_index(handle: u64) -> Option<u64> {
+    let raw_index = handle & 0xffffffff
+    if raw_index == 0 {
+        .None
+    } else {
+        .Some(raw_index - 1)
+    }
+}
+
+@inline
+priv fn unpack_slot_generation(handle: u64) -> u32 {
+    (handle >> 32).to_u32()
+}
+
+pub fn InstanceSlotTable.new<T>() -> InstanceSlotTable<T> {
+    InstanceSlotTable { slots: [], generations: [], free_indices: [], live_count: 0 }
+}
+
+pub fn InstanceSlotTable.with_capacity<T>(cap: u64) -> InstanceSlotTable<T> {
+    InstanceSlotTable {
+        slots: Vec.with_capacity(cap)
+        generations: Vec.with_capacity(cap)
+        free_indices: Vec.with_capacity(cap)
+        live_count: 0
+    }
+}
+
+@inline
 pub fn InstanceSlotTable.len<T>(table: InstanceSlotTable<T>) -> u64 {
     table.live_count
 }
 
-/// Inserts `value` and returns a non-zero Godot instance handle (`slot_index + 1`).
-pub fn InstanceSlotTable.insert<T: std.Storable>(mut table: InstanceSlotTable<T>, move value: T) -> u64 {
-    for i in 0..table.slots.len() {
-        if table.slots[i] is .Vacant {
-            let _ = std.mem.replace(mut table.slots[i], .Occupied { value: move value })
-            table.live_count += 1
-            return i + 1
-        }
-    }
-    let handle = table.slots.len() + 1
-    table.slots.push(.Occupied { value: move value })
-    table.live_count += 1
-    handle
+@inline
+pub fn InstanceSlotTable.capacity<T>(table: InstanceSlotTable<T>) -> u64 {
+    table.slots.len()
 }
 
-/// Borrows the slot stored under `handle` (`0` is always treated as vacant).
-pub fn InstanceSlotTable.get_slot_view<T>(table: InstanceSlotTable<T>, handle: u64) -> Option<view InstanceSlot<T>> {
+/// Inserts `value` in O(1) amortized time using the free-list and returns a
+/// generation-tagged non-zero handle.
+pub fn InstanceSlotTable.insert<T: std.Storable>(mut table: InstanceSlotTable<T>, move value: T) -> u64 {
+    if !table.free_indices.is_empty() {
+        let idx = table.free_indices.pop() ?? 0
+        let _ = std.mem.replace(mut table.slots[idx], .Occupied { value: move value })
+        table.live_count += 1
+        return pack_slot_handle(idx, table.generations[idx])
+    }
+    let idx = table.slots.len()
+    let gen: u32 = 1
+    table.slots.push(.Occupied { value: move value })
+    table.generations.push(gen)
+    table.live_count += 1
+    pack_slot_handle(idx, gen)
+}
+
+@inline
+priv fn InstanceSlotTable.resolve_index<T>(table: InstanceSlotTable<T>, handle: u64) -> Option<u64> {
     if handle == 0 {
         return .None
     }
-    let idx = handle - 1
+    let .Some(idx) = unpack_slot_index(handle) else {
+        return .None
+    }
     if idx >= table.slots.len() {
+        return .None
+    }
+    if table.generations[idx] != unpack_slot_generation(handle) {
+        return .None
+    }
+    .Some(idx)
+}
+
+/// Returns `true` when `handle` refers to a currently live generation.
+@inline
+pub fn InstanceSlotTable.is_live<T>(table: InstanceSlotTable<T>, handle: u64) -> bool {
+    let .Some(idx) = table.resolve_index(handle) else {
+        return false
+    }
+    table.slots[idx] is .Occupied { .. }
+}
+
+/// Borrows the slot stored under `handle` (`0` or stale generation returns `None`).
+pub fn InstanceSlotTable.get_slot_view<T>(table: InstanceSlotTable<T>, handle: u64) -> Option<view InstanceSlot<T>> {
+    let .Some(idx) = table.resolve_index(handle) else {
         return .None
     }
     table.slots.get_view(idx)
 }
 
-/// Clones the value stored under `handle` (`0` is always treated as vacant).
+/// Clones the value stored under `handle` (`0` or stale generation returns `None`).
 pub fn InstanceSlotTable.get_cloned<T: std.Clone>(table: InstanceSlotTable<T>, handle: u64) -> Option<T> {
-    if handle == 0 {
-        return .None
-    }
-    let idx = handle - 1
-    if idx >= table.slots.len() {
+    let .Some(idx) = table.resolve_index(handle) else {
         return .None
     }
     match table.slots[idx] {
@@ -81,19 +310,42 @@ pub fn InstanceSlotTable.get_cloned<T: std.Clone>(table: InstanceSlotTable<T>, h
     }
 }
 
-/// Removes the value stored under `handle` and frees its slot for reuse.
-pub fn InstanceSlotTable.remove<T: std.Storable>(mut table: InstanceSlotTable<T>, handle: u64) -> bool {
-    if handle == 0 {
-        return false
-    }
-    let idx = handle - 1
-    if idx >= table.slots.len() {
+/// Replaces the live value stored under `handle`, returning `true` on hit.
+pub fn InstanceSlotTable.replace<T: std.Storable>(
+    mut table: InstanceSlotTable<T>,
+    handle: u64,
+    move next_value: T,
+) -> bool {
+    let .Some(idx) = table.resolve_index(handle) else {
         return false
     }
     if table.slots[idx] is .Occupied { .. } {
-        let _ = std.mem.replace(mut table.slots[idx], .Vacant)
-        table.live_count -= 1
+        let _ = std.mem.replace(mut table.slots[idx], .Occupied { value: move next_value })
         return true
     }
     false
+}
+
+/// Removes and returns the value stored under `handle`, bumping its generation
+/// so stale handles are permanently rejected.
+pub fn InstanceSlotTable.take<T: std.Storable>(mut table: InstanceSlotTable<T>, handle: u64) -> Option<T> {
+    let .Some(idx) = table.resolve_index(handle) else {
+        return .None
+    }
+    if table.slots[idx] is .Occupied { .. } {
+        let prev = std.mem.replace(mut table.slots[idx], .Vacant)
+        table.generations[idx] = next_generation(table.generations[idx])
+        table.free_indices.push(idx)
+        table.live_count -= 1
+        return match move prev {
+            .Occupied { value } => .Some(move value)
+            .Vacant => .None
+        }
+    }
+    .None
+}
+
+/// Removes the value stored under `handle` and frees its slot for reuse.
+pub fn InstanceSlotTable.remove<T: std.Storable>(mut table: InstanceSlotTable<T>, handle: u64) -> bool {
+    table.take(handle) is .Some(_)
 }

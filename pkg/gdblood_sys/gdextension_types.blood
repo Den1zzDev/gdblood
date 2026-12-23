@@ -45,6 +45,7 @@ pub enum VariantType {
 }
 
 /// Converts a VariantType to the exact GDExtensionVariantType C integer tag.
+@inline
 pub fn VariantType.to_raw_tag(vt: VariantType) -> i32 {
     match vt {
         .Nil => 0
@@ -90,6 +91,7 @@ pub fn VariantType.to_raw_tag(vt: VariantType) -> i32 {
 }
 
 /// Converts a raw GDExtensionVariantType integer tag back into VariantType.
+@inline
 pub fn VariantType.from_raw_tag(tag: i32) -> Option<VariantType> {
     match tag {
         0 => .Some(.Nil)
@@ -135,6 +137,22 @@ pub fn VariantType.from_raw_tag(tag: i32) -> Option<VariantType> {
     }
 }
 
+/// Exact byte size in Godot 4.8's `float_64` ABI.
+pub fn VariantType.byte_size_float_64(vt: VariantType) -> u64 {
+    match vt {
+        .Nil => 0
+        .Bool => 1
+        .Int | .Float | .String | .Vector2 | .Vector2i | .StringName | .NodePath | .Rid | .Object | .Dictionary | .Array => 8
+        .Vector3 | .Vector3i => 12
+        .Rect2 | .Rect2i | .Vector4 | .Vector4i | .Plane | .Quaternion | .Color | .Callable | .Signal => 16
+        .Transform2D | .Aabb => 24
+        .Basis => 36
+        .Transform3D => 48
+        .Projection => 64
+        .PackedByteArray | .PackedInt32Array | .PackedInt64Array | .PackedFloat32Array | .PackedFloat64Array | .PackedStringArray | .PackedVector2Array | .PackedVector3Array | .PackedColorArray | .PackedVector4Array => 16
+    }
+}
+
 /// Godot 4.8 GDExtensionInitializationLevel discriminants.
 @derive(Copy, Eq)
 pub enum InitializationLevel {
@@ -144,6 +162,7 @@ pub enum InitializationLevel {
     Editor
 }
 
+@inline
 pub fn InitializationLevel.to_raw_tag(level: InitializationLevel) -> i32 {
     match level {
         .Core => 0
@@ -153,6 +172,7 @@ pub fn InitializationLevel.to_raw_tag(level: InitializationLevel) -> i32 {
     }
 }
 
+@inline
 pub fn InitializationLevel.from_raw_tag(tag: i32) -> Option<InitializationLevel> {
     match tag {
         0 => .Some(.Core)
@@ -175,6 +195,7 @@ pub enum CallErrorType {
     MethodNotConst
 }
 
+@inline
 pub fn CallErrorType.to_raw_tag(err: CallErrorType) -> i32 {
     match err {
         .Ok => 0
@@ -196,6 +217,39 @@ pub struct RawGodotString {
 @repr(C) @derive(Copy)
 pub struct RawStringName {
     pub opaque: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct RawNodePath {
+    pub opaque: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct RawArray {
+    pub opaque: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct RawDictionary {
+    pub opaque: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct RawCallable {
+    pub word0: u64 = 0
+    pub word1: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct RawSignal {
+    pub word0: u64 = 0
+    pub word1: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct RawPackedArray {
+    pub word0: u64 = 0
+    pub word1: u64 = 0
 }
 
 @repr(C) @derive(Copy)

@@ -1,22 +1,34 @@
 namespace gdblood_codegen
 
-/// Explicit allowlist governing which items `gdblood_codegen` emits in v1.
+/// Explicit allowlist governing which items `gdblood_codegen` emits.
 ///
 /// The parser always reads the complete `extension_api.json` schema; expanding
-/// coverage later only requires adding names here or passing CLI flags.
+/// coverage only requires adding names here or passing CLI flags (`--classes`,
+/// `--all-classes`).
 pub struct AllowlistConfig {
     pub build_configuration: str = "float_64"
+    pub emit_all_global_enums: bool = true
     pub global_enums: Vec<str> = []
     pub math_builtins: Vec<str> = []
+    pub builtin_method_types: Vec<str> = []
     pub engine_classes: Vec<str> = []
     pub emit_global_constants: bool = true
     pub emit_class_enums: bool = true
+    pub emit_class_signals: bool = true
+    pub emit_class_properties: bool = true
+    pub emit_vararg_methods: bool = true
+    pub emit_utility_functions: bool = true
+    pub emit_builtin_methods: bool = true
+    pub emit_native_structures: bool = true
+    pub close_class_parents: bool = true
 }
 
-/// Default v1 allowlist covering the core scene-node hierarchy and math types.
+/// Default allowlist covering core scene/UI/resource/RefCounted classes,
+/// all 16 math/layout builtins, all 22 global enums, 114 utilities, and 14 native structs.
 pub fn AllowlistConfig.default_v1() -> AllowlistConfig {
     AllowlistConfig {
         build_configuration: "float_64"
+        emit_all_global_enums: true
         global_enums: [
             "Side"
             "Corner"
@@ -33,25 +45,139 @@ pub fn AllowlistConfig.default_v1() -> AllowlistConfig {
             "Rect2i"
             "Vector3"
             "Vector3i"
+            "Transform2D"
             "Vector4"
             "Vector4i"
+            "Plane"
+            "Quaternion"
+            "AABB"
+            "Basis"
+            "Transform3D"
+            "Projection"
+            "Color"
+        ]
+        builtin_method_types: [
+            "Vector2"
+            "Vector3"
+            "Rect2"
+            "Transform2D"
+            "Quaternion"
             "Color"
         ]
         engine_classes: [
             "Object"
+            "RefCounted"
+            "Resource"
             "Node"
             "CanvasItem"
             "Node2D"
             "Node3D"
+            "Control"
+            "Sprite2D"
+            "Viewport"
+            "SceneTree"
             "Engine"
         ]
         emit_global_constants: true
         emit_class_enums: true
+        emit_class_signals: true
+        emit_class_properties: true
+        emit_vararg_methods: true
+        emit_utility_functions: true
+        emit_builtin_methods: true
+        emit_native_structures: true
+        close_class_parents: true
     }
 }
 
+/// O(1) indexed view over an `AllowlistConfig` for fast emission at full-API scale.
+pub struct AllowlistIndex {
+    pub global_enums: Set<str>
+    pub math_builtins: Set<str>
+    pub builtin_method_types: Set<str>
+    pub engine_classes: Set<str>
+    pub emit_all_global_enums: bool
+}
+
+pub fn AllowlistIndex.build(config: AllowlistConfig) -> AllowlistIndex {
+    let ge: Set<str> = Set.new()
+    for n in config.global_enums {
+        let _ = ge.insert(n.clone())
+    }
+    let mb: Set<str> = Set.new()
+    for n in config.math_builtins {
+        let _ = mb.insert(n.clone())
+    }
+    let bmt: Set<str> = Set.new()
+    for n in config.builtin_method_types {
+        let _ = bmt.insert(n.clone())
+    }
+    let ec: Set<str> = Set.new()
+    for n in config.engine_classes {
+        let _ = ec.insert(n.clone())
+    }
+    AllowlistIndex {
+        global_enums: move ge
+        math_builtins: move mb
+        builtin_method_types: move bmt
+        engine_classes: move ec
+        emit_all_global_enums: config.emit_all_global_enums
+    }
+}
+
+@inline
+pub fn AllowlistIndex.includes_global_enum(idx: AllowlistIndex, name: str) -> bool {
+    idx.emit_all_global_enums || idx.global_enums.contains(name)
+}
+
+@inline
+pub fn AllowlistIndex.includes_math_builtin(idx: AllowlistIndex, name: str) -> bool {
+    idx.math_builtins.contains(name)
+}
+
+@inline
+pub fn AllowlistIndex.includes_builtin_method_type(idx: AllowlistIndex, name: str) -> bool {
+    idx.builtin_method_types.contains(name)
+}
+
+@inline
+pub fn AllowlistIndex.includes_engine_class(idx: AllowlistIndex, name: str) -> bool {
+    idx.engine_classes.contains(name)
+}
+
+/// Expands `config.engine_classes` with transitive `inherits` parent classes so
+/// `--classes Node2D` automatically pulls in `CanvasItem`, `Node`, and `Object`.
+pub fn close_engine_class_parents(api: ExtensionApi, index: ExtensionApiIndex, mut config: AllowlistConfig) {
+    if !config.close_class_parents {
+        return
+    }
+    let seen: Set<str> = Set.new()
+    let expanded: Vec<str> = []
+    let queue: Vec<str> = []
+    for name in config.engine_classes {
+        queue.push(name.clone())
+    }
+    while !queue.is_empty() {
+        let current = queue.pop() ?? ""
+        if current == "" || seen.contains(current) {
+            continue
+        }
+        let .Some(spec) = api.find_class_indexed(index, current) else {
+            continue
+        }
+        let _ = seen.insert(current.clone())
+        expanded.push(current)
+        if spec.inherits != "" && !seen.contains(spec.inherits) {
+            queue.push(spec.inherits.clone())
+        }
+    }
+    // Emit parents before children (reverse DFS order ensures base classes lead).
+    expanded.reverse()
+    config.engine_classes = move expanded
+}
+
 pub fn AllowlistConfig.includes_global_enum(config: AllowlistConfig, name: str) -> bool {
-    config.global_enums.contains(name)
+    config.emit_all_global_enums || config.global_enums.contains(name)
 }
 
 pub fn AllowlistConfig.includes_math_builtin(config: AllowlistConfig, name: str) -> bool {

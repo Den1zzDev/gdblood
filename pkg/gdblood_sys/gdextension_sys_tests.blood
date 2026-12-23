@@ -28,3 +28,27 @@ test "CallErrorType raw tags match GDExtension enum" {
     assert CallErrorType.InstanceIsNull.to_raw_tag() == 5
     assert CallErrorType.MethodNotConst.to_raw_tag() == 6
 }
+
+test "VariantType float_64 byte sizes match Godot 4.8 extension_api.json" {
+    assert VariantType.Nil.byte_size_float_64() == 0
+    assert VariantType.Bool.byte_size_float_64() == 1
+    assert VariantType.Int.byte_size_float_64() == 8
+    assert VariantType.Float.byte_size_float_64() == 8
+    assert VariantType.String.byte_size_float_64() == 8
+    assert VariantType.Vector2.byte_size_float_64() == 8
+    assert VariantType.Vector3.byte_size_float_64() == 12
+    assert VariantType.Transform2D.byte_size_float_64() == 24
+    assert VariantType.Aabb.byte_size_float_64() == 24
+    assert VariantType.Basis.byte_size_float_64() == 36
+    assert VariantType.Transform3D.byte_size_float_64() == 48
+    assert VariantType.Projection.byte_size_float_64() == 64
+    assert VariantType.Color.byte_size_float_64() == 16
+    assert VariantType.NodePath.byte_size_float_64() == 8
+    assert VariantType.Rid.byte_size_float_64() == 8
+    assert VariantType.Callable.byte_size_float_64() == 16
+    assert VariantType.Signal.byte_size_float_64() == 16
+    assert VariantType.Dictionary.byte_size_float_64() == 8
+    assert VariantType.Array.byte_size_float_64() == 8
+    assert VariantType.PackedByteArray.byte_size_float_64() == 16
+    assert VariantType.PackedVector4Array.byte_size_float_64() == 16
+}

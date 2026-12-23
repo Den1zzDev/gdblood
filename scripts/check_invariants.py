@@ -101,6 +101,9 @@ def check_generated_banners(errors: list[str]) -> None:
         "godot_global_enums.blood",
         "godot_builtin_math.blood",
         "godot_engine_classes.blood",
+        "godot_utility_functions.blood",
+        "godot_builtin_methods.blood",
+        "godot_native_structures.blood",
     ]
     for name in expected:
         path = gen_dir / name
@@ -131,6 +134,15 @@ def check_callback_typedef_parity(errors: list[str]) -> None:
     forwarder_defs = {m.group(0) for m in typedef_re.finditer(forwarder)}
     for d in sorted(forwarder_defs - header_defs):
         errors.append(f"callback typedef drift in hello_callbacks.c: {d}")
+
+    norm = lambda s: re.sub(r"\s+", " ", s.strip())
+    extern_re = re.compile(r"^extern\s+([a-zA-Z0-9_\s\*]+gdblood_sys_[a-zA-Z0-9_]+\([^;]*\));", re.MULTILINE)
+    decl_re = re.compile(r"^((?:uint8_t|void)\s+gdblood_sys_(?:init|set_dispatch_callbacks|set_extended_callbacks|set_lifecycle_callbacks)\([^;]*\));", re.MULTILINE)
+    header_externs = {norm(m.group(1)) for m in decl_re.finditer(header)}
+    for m in extern_re.finditer(forwarder):
+        sig = norm(m.group(1))
+        if sig not in header_externs:
+            errors.append(f"extern declaration drift in hello_callbacks.c: {sig}")
 
 
 def check_tracked_artifacts(errors: list[str]) -> None:

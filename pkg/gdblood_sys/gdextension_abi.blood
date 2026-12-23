@@ -172,6 +172,18 @@ test "Godot 4.8 @repr(C) ABI struct sizes and alignments match gdextension_inter
     assert std.mem.align_of<RawGodotString>() == 8
     assert std.mem.size_of<RawStringName>() == 8
     assert std.mem.align_of<RawStringName>() == 8
+    assert std.mem.size_of<RawNodePath>() == 8
+    assert std.mem.align_of<RawNodePath>() == 8
+    assert std.mem.size_of<RawArray>() == 8
+    assert std.mem.align_of<RawArray>() == 8
+    assert std.mem.size_of<RawDictionary>() == 8
+    assert std.mem.align_of<RawDictionary>() == 8
+    assert std.mem.size_of<RawCallable>() == 16
+    assert std.mem.align_of<RawCallable>() == 8
+    assert std.mem.size_of<RawSignal>() == 16
+    assert std.mem.align_of<RawSignal>() == 8
+    assert std.mem.size_of<RawPackedArray>() == 16
+    assert std.mem.align_of<RawPackedArray>() == 8
     assert std.mem.size_of<RawVariant>() == 24
     assert std.mem.align_of<RawVariant>() == 8
 

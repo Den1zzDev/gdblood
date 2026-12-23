@@ -1,6 +1,6 @@
 namespace gdblood_codegen
 
-/// Escapes identifiers that collide with Blood keywords.
+/// Escapes identifiers that collide with Blood `0.0.19` keywords.
 pub fn escape_blood_ident(name: str) -> str {
     match name {
         "type" => "r#type"
@@ -32,13 +32,55 @@ pub fn escape_blood_ident(name: str) -> str {
         "where" => "r#where"
         "is" => "r#is"
         "fail" => "r#fail"
+        "fails" => "r#fails"
+        "needs" => "r#needs"
+        "provide" => "r#provide"
         "try" => "r#try"
         "catch" => "r#catch"
         "defer" => "r#defer"
         "errdefer" => "r#errdefer"
         "true" => "r#true"
         "false" => "r#false"
+        "for" => "r#for"
+        "while" => "r#while"
+        "linear" => "r#linear"
+        "requires" => "r#requires"
+        "ensures" => "r#ensures"
+        "assert" => "r#assert"
+        "test" => "r#test"
+        "namespace" => "r#namespace"
+        "extern" => "r#extern"
+        "from" => "r#from"
+        "as" => "r#as"
+        "of" => "r#of"
+        "with" => "r#with"
+        "mod" => "r#mod"
+        "use" => "r#use"
         _ => name.clone()
+    }
+}
+
+/// Normalizes a Godot builtin type name to UpperCamel Blood naming (`AABB` -> `Aabb`).
+pub fn godot_struct_name(godot_name: str) -> str {
+    if godot_name == "AABB" {
+        "Aabb"
+    } else if godot_name == "RID" {
+        "Rid"
+    } else {
+        godot_name.clone()
+    }
+}
+
+/// Sanitizes parameter names that collide with wrapper receiver or local names.
+pub fn sanitize_param_name(name: str) -> str {
+    if name == "obj" {
+        "arg_obj"
+    } else if name == "self" {
+        "arg_self"
+    } else if name == "args" {
+        "arg_args"
+    } else {
+        escape_blood_ident(name)
     }
 }
 
@@ -47,10 +89,11 @@ pub fn escape_blood_ident(name: str) -> str {
 /// Digits stay attached to a trailing dimension letter so `Node2D` becomes
 /// `NODE2D` and `Transform3D` becomes `TRANSFORM3D` rather than `NODE2_D`.
 pub fn to_upper_snake_case(input: str) -> str {
-    let out = std.bytes.Bytes.new()
+    let raw: [u8] = input
+    let out = std.bytes.Bytes.with_capacity(raw.len() + 8)
     let prev_lower = false
-    for i in 0..input.len() {
-        let b = input.byte(i)
+    for i in 0..raw.len() {
+        let b = raw[i]
         let is_upper = b >= 'A' && b <= 'Z'
         let is_lower = b >= 'a' && b <= 'z'
         let is_digit = b >= '0' && b <= '9'
@@ -76,10 +119,11 @@ pub fn to_upper_snake_case(input: str) -> str {
 
 /// Converts a `PascalCase` or `snake_case` Godot name into `snake_case`.
 pub fn to_lower_snake_case(input: str) -> str {
-    let out = std.bytes.Bytes.new()
+    let raw: [u8] = input
+    let out = std.bytes.Bytes.with_capacity(raw.len() + 8)
     let prev_lower = false
-    for i in 0..input.len() {
-        let b = input.byte(i)
+    for i in 0..raw.len() {
+        let b = raw[i]
         let is_upper = b >= 'A' && b <= 'Z'
         let is_lower = b >= 'a' && b <= 'z'
         let is_digit = b >= '0' && b <= '9'
@@ -128,8 +172,9 @@ pub fn format_enum_constant_name(enum_name: str, value_name: str) -> str {
 
 /// Strips leading underscores so generated `VIRTUAL_HASH_<CLASS>_<METHOD>` names stay clean.
 pub fn strip_leading_underscores(name: str) -> str {
+    let raw: [u8] = name
     let idx: u64 = 0
-    while idx < name.len() && name.byte(idx) == '_' {
+    while idx < raw.len() && raw[idx] == '_' {
         idx += 1
     }
     let tail: view str = name[idx..]

@@ -14,6 +14,25 @@ pub const METHOD_SPIN_BURST: i64 = 3
 pub const METHOD_GET_BURST_COUNT: i64 = 4
 pub const METHOD_WAS_READY_CALLED: i64 = 5
 pub const METHOD_GET_ELAPSED_SECONDS: i64 = 6
+pub const METHOD_SET_TARGET_NODE: i64 = 7
+pub const METHOD_GET_TARGET_NODE: i64 = 8
+pub const METHOD_GET_NOTIFICATION_COUNT: i64 = 9
+pub const METHOD_RUN_RUNTIME_SELF_TEST: i64 = 10
+
+pub const DEFAULT_SPIN_SPEED: f64 = 2.0
+
+// Exact @repr(C) byte layout matching HelloSpinnerState (verified by unit test).
+pub const OFFSET_OWNER_PTR: u64 = 0
+pub const OFFSET_SPIN_SPEED: u64 = 8
+pub const OFFSET_BURST_COUNT: u64 = 16
+pub const OFFSET_ELAPSED_SECONDS: u64 = 24
+pub const OFFSET_ROTATION_RAD: u64 = 32
+pub const OFFSET_READY_CALLED: u64 = 40
+pub const OFFSET_ENTER_TREE_CALLED: u64 = 41
+pub const OFFSET_EXIT_TREE_CALLED: u64 = 42
+pub const OFFSET_NOTIFICATION_COUNT: u64 = 44
+pub const INSTANCE_BUFFER_BYTES: u64 = 56
+pub const OFFSET_TARGET_NODE_PTR: u64 = 48
 
 /// Fixed-layout state owned per `HelloSpinner` instance inside Godot's allocator.
 @repr(C) @derive(Copy)
@@ -22,18 +41,59 @@ pub struct HelloSpinnerState {
     pub spin_speed: f64 = 2.0
     pub burst_count: i64 = 0
     pub elapsed_seconds: f64 = 0.0
-    pub ready_called: u8 = 0
     pub rotation_rad: f64 = 0.0
+    pub ready_called: u8 = 0
+    pub enter_tree_called: u8 = 0
+    pub exit_tree_called: u8 = 0
+    pub pad0: u8 = 0
+    pub notification_count: u32 = 0
+    pub target_node_raw_addr: u64 = 0
 }
 
 pub fn HelloSpinnerState.new(owner_raw_addr: u64) -> HelloSpinnerState {
     HelloSpinnerState {
         owner_raw_addr
-        spin_speed: 2.0
+        spin_speed: DEFAULT_SPIN_SPEED
         burst_count: 0
         elapsed_seconds: 0.0
-        ready_called: 0
         rotation_rad: 0.0
+        ready_called: 0
+        enter_tree_called: 0
+        exit_tree_called: 0
+        pad0: 0
+        notification_count: 0
+        target_node_raw_addr: 0
+    }
+}
+
+pub fn HelloSpinnerState.encode(state: HelloSpinnerState) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.zeroed(INSTANCE_BUFFER_BYTES)
+    b.put_u64_le(OFFSET_OWNER_PTR, state.owner_raw_addr)
+    b.put_u64_le(OFFSET_SPIN_SPEED, std.f64.to_bits(state.spin_speed))
+    b.put_u64_le(OFFSET_BURST_COUNT, state.burst_count.to_u64())
+    b.put_u64_le(OFFSET_ELAPSED_SECONDS, std.f64.to_bits(state.elapsed_seconds))
+    b.put_u64_le(OFFSET_ROTATION_RAD, std.f64.to_bits(state.rotation_rad))
+    b.set(OFFSET_READY_CALLED, state.ready_called)
+    b.set(OFFSET_ENTER_TREE_CALLED, state.enter_tree_called)
+    b.set(OFFSET_EXIT_TREE_CALLED, state.exit_tree_called)
+    b.put_u32_le(OFFSET_NOTIFICATION_COUNT, state.notification_count)
+    b.put_u64_le(OFFSET_TARGET_NODE_PTR, state.target_node_raw_addr)
+    b
+}
+
+pub fn HelloSpinnerState.decode(data: [u8]) -> HelloSpinnerState {
+    HelloSpinnerState {
+        owner_raw_addr: std.bytes.load_u64_le(data, OFFSET_OWNER_PTR)
+        spin_speed: std.f64.from_bits(std.bytes.load_u64_le(data, OFFSET_SPIN_SPEED))
+        burst_count: std.bytes.load_u64_le(data, OFFSET_BURST_COUNT).to_i64()
+        elapsed_seconds: std.f64.from_bits(std.bytes.load_u64_le(data, OFFSET_ELAPSED_SECONDS))
+        rotation_rad: std.f64.from_bits(std.bytes.load_u64_le(data, OFFSET_ROTATION_RAD))
+        ready_called: data[OFFSET_READY_CALLED]
+        enter_tree_called: data[OFFSET_ENTER_TREE_CALLED]
+        exit_tree_called: data[OFFSET_EXIT_TREE_CALLED]
+        pad0: 0
+        notification_count: std.bytes.load_u32_le(data, OFFSET_NOTIFICATION_COUNT)
+        target_node_raw_addr: std.bytes.load_u64_le(data, OFFSET_TARGET_NODE_PTR)
     }
 }
 
@@ -57,7 +117,8 @@ pub fn HelloSpinnerState.is_ready_called(state: HelloSpinnerState) -> bool {
     state.ready_called != 0
 }
 
-/// Registers `HelloSpinner`, its methods, exported property, and signal with Godot.
+/// Registers `HelloSpinner`, its methods, exported properties (including an `Object`-typed
+/// `Node2D` property), `MethodArgumentMetadata`, and signal with Godot.
 pub fn register_hello_spinner() needs { gdblood_sys.GdExtensionDispatch } {
     gdblood.register_class(gdblood.ClassRegistration {
         class_name: CLASS_NAME
@@ -67,22 +128,40 @@ pub fn register_hello_spinner() needs { gdblood_sys.GdExtensionDispatch } {
 
     gdblood.begin_method(CLASS_NAME, "set_spin_speed", METHOD_SET_SPIN_SPEED, .None)
     gdblood.add_method_arg("speed", .Float)
+    gdblood.set_last_method_arg_metadata(.RealIsDouble)
     let _ = gdblood.finish_method()
 
     gdblood.begin_method(CLASS_NAME, "get_spin_speed", METHOD_GET_SPIN_SPEED, .Some(.Float))
+    gdblood.set_method_return_metadata(.RealIsDouble)
     let _ = gdblood.finish_method()
 
     gdblood.begin_method(CLASS_NAME, "spin_burst", METHOD_SPIN_BURST, .Some(.Float))
     gdblood.add_method_arg("multiplier", .Float)
+    gdblood.add_method_default_f64(2.0)
     let _ = gdblood.finish_method()
 
     gdblood.begin_method(CLASS_NAME, "get_burst_count", METHOD_GET_BURST_COUNT, .Some(.Int))
+    gdblood.set_method_return_metadata(.IntIsInt64)
     let _ = gdblood.finish_method()
 
     gdblood.begin_method(CLASS_NAME, "was_ready_called", METHOD_WAS_READY_CALLED, .Some(.Bool))
     let _ = gdblood.finish_method()
 
     gdblood.begin_method(CLASS_NAME, "get_elapsed_seconds", METHOD_GET_ELAPSED_SECONDS, .Some(.Float))
+    let _ = gdblood.finish_method()
+
+    gdblood.begin_method(CLASS_NAME, "set_target_node", METHOD_SET_TARGET_NODE, .None)
+    gdblood.add_method_arg_ex("node", .Object, "Node2D", 0, "", 0)
+    let _ = gdblood.finish_method()
+
+    gdblood.begin_method(CLASS_NAME, "get_target_node", METHOD_GET_TARGET_NODE, .Some(.Object))
+    gdblood.set_method_return_class("Node2D")
+    let _ = gdblood.finish_method()
+
+    gdblood.begin_method(CLASS_NAME, "get_notification_count", METHOD_GET_NOTIFICATION_COUNT, .Some(.Int))
+    let _ = gdblood.finish_method()
+
+    gdblood.begin_method(CLASS_NAME, "run_runtime_self_test", METHOD_RUN_RUNTIME_SELF_TEST, .Some(.Bool))
     let _ = gdblood.finish_method()
 
     gdblood.register_exported_property(
@@ -95,6 +174,15 @@ pub fn register_hello_spinner() needs { gdblood_sys.GdExtensionDispatch } {
         "get_spin_speed",
     )
 
+    gdblood.register_exported_object_property(
+        CLASS_NAME,
+        "target_node",
+        "Node2D",
+        gdblood.PROPERTY_HINT_NODE_TYPE.to_u32(),
+        "set_target_node",
+        "get_target_node",
+    )
+
     gdblood.begin_signal(CLASS_NAME, "burst_triggered")
     gdblood.add_signal_arg("new_speed", .Float)
     gdblood.add_signal_arg("total_bursts", .Int)
@@ -105,17 +193,28 @@ pub fn unregister_hello_spinner() needs { gdblood_sys.GdExtensionDispatch } {
     gdblood.unregister_class(CLASS_NAME)
 }
 
-test "HelloSpinnerState tracks _ready, _process rotation, and spin_burst" {
-    let s = HelloSpinnerState.new(0)
+test "HelloSpinnerState byte layout matches @repr(C) size and round-trips cleanly" {
+    assert std.mem.size_of<HelloSpinnerState>() == INSTANCE_BUFFER_BYTES
+    assert std.mem.align_of<HelloSpinnerState>() == 8
+    let s = HelloSpinnerState.new(0x12345678)
     assert !s.is_ready_called()
-    assert s.spin_speed == 2.0
+    assert s.spin_speed == DEFAULT_SPIN_SPEED
     s.on_ready()
-    assert s.is_ready_called()
+    s.enter_tree_called = 1
+    s.notification_count = 7
     let rot = s.on_process(0.5)
     assert rot == 1.0
     let boosted = s.apply_spin_burst(3.0)
     assert boosted == 6.0
-    assert s.burst_count == 1
     let rot2 = s.on_process(0.25)
     assert rot2 == 2.5
+    let decoded = HelloSpinnerState.decode(s.encode().view_of())
+    assert decoded.owner_raw_addr == 0x12345678
+    assert decoded.spin_speed == 6.0
+    assert decoded.burst_count == 1
+    assert decoded.elapsed_seconds == 0.75
+    assert decoded.rotation_rad == 2.5
+    assert decoded.ready_called == 1
+    assert decoded.enter_tree_called == 1
+    assert decoded.notification_count == 7
 }

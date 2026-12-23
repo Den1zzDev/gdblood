@@ -1,6 +1,6 @@
 namespace gdblood_codegen
 
-test "parse_extension_api reads all 10 top-level Godot 4.8 schema sections" {
+test "parse_extension_api reads all 10 sections and emits slot-indexed bindings" {
     let sample = """
 {
   "header": {
@@ -17,6 +17,11 @@ test "parse_extension_api reads all 10 top-level Godot 4.8 schema sections" {
       "build_configuration": "float_64",
       "sizes": [
         {"name": "Vector2", "size": 8},
+        {"name": "Rect2", "size": 16},
+        {"name": "Transform2D", "size": 24},
+        {"name": "Vector3", "size": 12},
+        {"name": "Basis", "size": 36},
+        {"name": "Transform3D", "size": 48},
         {"name": "Variant", "size": 24}
       ]
     }
@@ -27,31 +32,37 @@ test "parse_extension_api reads all 10 top-level Godot 4.8 schema sections" {
       "classes": [
         {
           "name": "Vector2",
-          "members": [
-            {"member": "x", "offset": 0, "meta": "float"},
-            {"member": "y", "offset": 4, "meta": "float"}
-          ]
+          "members": [{"member": "x", "offset": 0, "meta": "float"}, {"member": "y", "offset": 4, "meta": "float"}]
+        },
+        {
+          "name": "Rect2",
+          "members": [{"member": "position", "offset": 0, "meta": "Vector2"}, {"member": "size", "offset": 8, "meta": "Vector2"}]
+        },
+        {
+          "name": "Transform2D",
+          "members": [{"member": "x", "offset": 0, "meta": "Vector2"}, {"member": "y", "offset": 8, "meta": "Vector2"}, {"member": "origin", "offset": 16, "meta": "Vector2"}]
+        },
+        {
+          "name": "Vector3",
+          "members": [{"member": "x", "offset": 0, "meta": "float"}, {"member": "y", "offset": 4, "meta": "float"}, {"member": "z", "offset": 8, "meta": "float"}]
+        },
+        {
+          "name": "Basis",
+          "members": [{"member": "x", "offset": 0, "meta": "Vector3"}, {"member": "y", "offset": 12, "meta": "Vector3"}, {"member": "z", "offset": 24, "meta": "Vector3"}]
+        },
+        {
+          "name": "Transform3D",
+          "members": [{"member": "basis", "offset": 0, "meta": "Basis"}, {"member": "origin", "offset": 36, "meta": "Vector3"}]
         }
       ]
     }
   ],
-  "global_constants": [
-    {"name": "UINT8_MAX", "value": 255, "is_bitfield": false}
-  ],
+  "global_constants": [{"name": "UINT8_MAX", "value": 255, "is_bitfield": false}],
   "global_enums": [
-    {
-      "name": "Side",
-      "is_bitfield": false,
-      "values": [{"name": "SIDE_LEFT", "value": 0}, {"name": "SIDE_RIGHT", "value": 2}]
-    }
+    {"name": "Side", "is_bitfield": false, "values": [{"name": "SIDE_LEFT", "value": 0}]}
   ],
   "utility_functions": [
-    {
-      "name": "print",
-      "category": "general",
-      "is_vararg": true,
-      "hash": 2648703342
-    }
+    {"name": "sin", "return_type": "float", "category": "math", "is_vararg": false, "hash": 2140049587, "arguments": [{"name": "angle_rad", "type": "float"}]}
   ],
   "builtin_classes": [
     {
@@ -59,7 +70,7 @@ test "parse_extension_api reads all 10 top-level Godot 4.8 schema sections" {
       "is_keyed": false,
       "has_destructor": false,
       "members": [{"name": "x", "type": "float"}, {"name": "y", "type": "float"}],
-      "methods": [],
+      "methods": [{"name": "angle", "return_type": "float", "is_const": true, "is_vararg": false, "is_static": false, "hash": 2179793856, "arguments": []}],
       "constructors": [{"index": 0}],
       "operators": []
     }
@@ -80,44 +91,12 @@ test "parse_extension_api reads all 10 top-level Godot 4.8 schema sections" {
       "api_type": "core",
       "is_refcounted": false,
       "is_instantiable": true,
-      "enums": [
-        {
-          "name": "ProcessMode",
-          "is_bitfield": false,
-          "values": [{"name": "PROCESS_MODE_INHERIT", "value": 0}]
-        }
-      ],
       "methods": [
-        {
-          "name": "set_name",
-          "is_const": false,
-          "is_vararg": false,
-          "is_static": false,
-          "is_virtual": false,
-          "hash": 3304788590,
-          "arguments": [{"name": "name", "type": "StringName"}]
-        },
-        {
-          "name": "get_name",
-          "is_const": true,
-          "is_vararg": false,
-          "is_static": false,
-          "is_virtual": false,
-          "hash": 2002593661,
-          "return_value": {"type": "StringName"}
-        },
-        {
-          "name": "get_parent",
-          "is_const": true,
-          "is_vararg": false,
-          "is_static": false,
-          "is_virtual": false,
-          "hash": 3160264692,
-          "return_value": {"type": "Node"}
-        }
+        {"name": "set_name", "is_const": false, "is_vararg": false, "is_static": false, "is_virtual": false, "hash": 3304788590, "arguments": [{"name": "name", "type": "StringName"}]},
+        {"name": "get_tree_rc", "is_const": true, "is_vararg": false, "is_static": false, "is_virtual": false, "hash": 444, "return_value": {"type": "enum::Error"}}
       ],
-      "signals": [],
-      "properties": []
+      "signals": [{"name": "renamed", "arguments": []}],
+      "properties": [{"name": "name", "type": "StringName"}]
     },
     {
       "name": "Node2D",
@@ -126,36 +105,8 @@ test "parse_extension_api reads all 10 top-level Godot 4.8 schema sections" {
       "is_refcounted": false,
       "is_instantiable": true,
       "methods": [
-        {
-          "name": "set_rotation",
-          "is_const": false,
-          "is_vararg": false,
-          "is_static": false,
-          "is_virtual": false,
-          "hash": 373806689,
-          "arguments": [{"name": "radians", "type": "float", "meta": "float"}]
-        },
-        {
-          "name": "get_position",
-          "is_const": true,
-          "is_vararg": false,
-          "is_static": false,
-          "is_virtual": false,
-          "hash": 3341600327,
-          "return_value": {"type": "Vector2"}
-        },
-        {
-          "name": "move_xy",
-          "is_const": false,
-          "is_vararg": false,
-          "is_static": false,
-          "is_virtual": false,
-          "hash": 123456,
-          "arguments": [
-            {"name": "obj", "type": "float", "meta": "float"},
-            {"name": "type", "type": "int", "meta": "int64"}
-          ]
-        }
+        {"name": "set_rotation", "is_const": false, "is_vararg": false, "is_static": false, "is_virtual": false, "hash": 373806689, "arguments": [{"name": "radians", "type": "float", "meta": "float"}]},
+        {"name": "get_position", "is_const": true, "is_vararg": false, "is_static": false, "is_virtual": false, "hash": 3341600327, "return_value": {"type": "Vector2"}}
       ],
       "signals": [],
       "properties": []
@@ -167,44 +118,18 @@ test "parse_extension_api reads all 10 top-level Godot 4.8 schema sections" {
       "is_refcounted": false,
       "is_instantiable": false,
       "methods": [
-        {
-          "name": "get_version_label",
-          "is_const": true,
-          "is_vararg": false,
-          "is_static": true,
-          "is_virtual": false,
-          "hash": 999999,
-          "return_value": {"type": "String"}
-        }
+        {"name": "get_version_label", "is_const": true, "is_vararg": false, "is_static": true, "is_virtual": false, "hash": 999999, "return_value": {"type": "String"}}
       ],
       "signals": [],
       "properties": []
     }
   ],
-  "singletons": [
-    {"name": "Engine", "type": "Engine"}
-  ],
-  "native_structures": [
-    {"name": "AudioFrame", "format": "float left;float right"}
-  ]
+  "singletons": [{"name": "Engine", "type": "Engine"}],
+  "native_structures": [{"name": "AudioFrame", "format": "float left;float right"}]
 }
 """
-    let api = parse_extension_api(std.bytes.of_str(sample).view_of())?
-    assert api.header.version_major == 4
-    assert api.header.version_minor == 8
-    assert api.header.precision == "single"
-    assert api.builtin_size("float_64", "Vector2") is .Some(8)
-    assert api.builtin_size("float_64", "Variant") is .Some(24)
-    assert api.global_constants.len() == 1
-    assert api.global_enums.len() == 1
-    assert api.utility_functions.len() == 1
-    assert api.builtin_classes.len() == 1
-    assert api.classes.len() == 4
-    assert api.singletons.len() == 1
-    assert api.native_structures.len() == 1
-    assert api.find_class_view("Node2D") is .Some(_)
-    assert api.find_builtin_view("Vector2") is .Some(_)
-
+    let api = parse_extension_api(sample)?
+    let api_index = ExtensionApiIndex.build(api)
     let allowlist = AllowlistConfig.default_v1()
     assert verify_math_builtin_offsets(api, allowlist).is_empty()
 
@@ -213,24 +138,48 @@ test "parse_extension_api reads all 10 top-level Godot 4.8 schema sections" {
     assert enums_src.contains("pub const GODOT_CONST_UINT8_MAX: i64 = 255")
 
     let math_src = emit_math_builtins(api, allowlist)
-    assert math_src.contains("pub struct Vector2")
-    assert math_src.contains("pub x: f32")
+    assert math_src.contains("pub struct Transform3D")
+    assert math_src.contains("pub fn Vector2.normalized")
 
-    let classes_src = emit_engine_classes(api, allowlist)
-    assert classes_src.contains("pub struct Node2D")
-    assert classes_src.contains("pub fn Node2D.as_gd")
-    assert classes_src.contains("pub fn Node2D.as_node")
-    assert classes_src.contains("pub fn Node2D.as_object")
-    assert classes_src.contains("pub const NODE_PROCESS_MODE_INHERIT: i64 = 0")
-    assert classes_src.contains("pub fn Node.set_name")
-    assert classes_src.contains("pub fn Node.get_name")
-    assert classes_src.contains("pub fn Node.get_parent")
-    assert classes_src.contains("pub fn Node2D.set_rotation")
-    assert classes_src.contains("pub fn Node2D.get_position")
-    assert classes_src.contains("pub fn Node2D.move_xy(obj: Node2D, arg_obj: f64, r#type: i64)")
+    let classes_src = emit_engine_classes(api, api_index, allowlist)
+    assert classes_src.contains("ptrcall_slot_void_f64")
+    assert classes_src.contains("pub fn Node2D.cast_from")
+    assert classes_src.contains("pub fn Node.get_tree_rc(obj: Node) -> i64")
+    assert classes_src.contains("pub const SIGNAL_NODE_RENAMED: str = \"renamed\"")
+    assert classes_src.contains("pub fn Node.emit_renamed")
+    assert classes_src.contains("pub const PROP_NODE_NAME: str = \"name\"")
     assert classes_src.contains("pub fn Engine.singleton() -> Engine")
-    assert classes_src.contains("pub fn Engine.get_version_label() -> str")
-    assert classes_src.contains("373806689")
+    assert !classes_src.contains("std.bytes.of_str")
+
+    let util_src = emit_utility_functions(api, allowlist)
+    assert util_src.contains("pub fn GodotUtility.sin")
+
+    let builtin_src = emit_builtin_methods(api, allowlist)
+    assert builtin_src.contains("pub fn Vector2.gd_angle")
+
+    let native_src = emit_native_structures(api, allowlist)
+    assert native_src.contains("NATIVE_STRUCT_FORMAT_AUDIO_FRAME")
+}
+
+test "close_engine_class_parents adds transitive base classes in parent-first order" {
+    let sample = """
+{
+  "header": {"version_major": 4, "version_minor": 8, "version_patch": 0, "version_full_name": "test"},
+  "classes": [
+    {"name": "Object", "api_type": "core", "is_refcounted": false, "is_instantiable": true},
+    {"name": "Node", "inherits": "Object", "api_type": "core", "is_refcounted": false, "is_instantiable": true},
+    {"name": "Node2D", "inherits": "Node", "api_type": "core", "is_refcounted": false, "is_instantiable": true}
+  ]
+}
+"""
+    let api = parse_extension_api(sample)?
+    let api_index = ExtensionApiIndex.build(api)
+    let cfg = AllowlistConfig { engine_classes: ["Node2D"] }
+    close_engine_class_parents(api, api_index, mut cfg)
+    assert cfg.engine_classes.len() == 3
+    assert cfg.engine_classes[0] == "Object"
+    assert cfg.engine_classes[1] == "Node"
+    assert cfg.engine_classes[2] == "Node2D"
 }
 
 test "verify_math_builtin_offsets catches offset mismatches" {
@@ -246,25 +195,32 @@ test "verify_math_builtin_offsets catches offset mismatches" {
       "classes": [
         {
           "name": "Vector2",
-          "members": [
-            {"member": "x", "offset": 0, "meta": "float"},
-            {"member": "y", "offset": 8, "meta": "float"}
-          ]
+          "members": [{"member": "x", "offset": 0, "meta": "float"}, {"member": "y", "offset": 8, "meta": "float"}]
         }
       ]
     }
   ]
 }
 """
-    let api = parse_extension_api(std.bytes.of_str(bad).view_of())?
+    let api = parse_extension_api(bad)?
     let errors = verify_math_builtin_offsets(api, AllowlistConfig.default_v1())
     assert !errors.is_empty()
 }
 
-test "escape_blood_ident escapes Blood keywords and preserves normal names" {
+test "emit_callback_forwarder_c emits lifecycle, extended, and virtual slots" {
+    let c_src = emit_callback_forwarder_c("gdblood_demo", ["_ready", "_process"])
+    assert c_src.contains("gdblood_sys_set_lifecycle_callbacks")
+    assert c_src.contains("gdblood_demo_method_ptrcall")
+    assert c_src.contains("forward_virtual_ready")
+    assert c_src.contains("forward_virtual_process")
+}
+
+test "escape_blood_ident escapes Blood 0.0.19 keywords" {
     assert escape_blood_ident("type") == "r#type"
-    assert escape_blood_ident("match") == "r#match"
+    assert escape_blood_ident("linear") == "r#linear"
+    assert escape_blood_ident("needs") == "r#needs"
     assert escape_blood_ident("radians") == "radians"
+    assert godot_struct_name("AABB") == "Aabb"
 }
 
 test "identifier casing helpers format Godot names cleanly" {

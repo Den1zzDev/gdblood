@@ -205,6 +205,35 @@ pub struct ExtensionApi {
     pub native_structures: Vec<NativeStructureSpec> = []
 }
 
+/// O(1) lookup index over `ExtensionApi` so codegen stays linear even for all 1,069 classes.
+pub struct ExtensionApiIndex {
+    pub class_by_name: Map<str, u64>
+    pub builtin_by_name: Map<str, u64>
+    pub singleton_classes: Set<str>
+}
+
+pub fn ExtensionApiIndex.build(api: ExtensionApi) -> ExtensionApiIndex {
+    let classes: Map<str, u64> = Map.new()
+    for i in 0..api.classes.len() {
+        classes.insert(api.classes[i].name.clone(), i)
+    }
+    let builtins: Map<str, u64> = Map.new()
+    for i in 0..api.builtin_classes.len() {
+        builtins.insert(api.builtin_classes[i].name.clone(), i)
+    }
+    let singletons: Set<str> = Set.new()
+    for s in api.singletons {
+        if s.name == s.godot_type {
+            let _ = singletons.insert(s.name.clone())
+        }
+    }
+    ExtensionApiIndex {
+        class_by_name: move classes
+        builtin_by_name: move builtins
+        singleton_classes: move singletons
+    }
+}
+
 /// Looks up a builtin size in the requested build configuration (e.g. `"float_64"`).
 pub fn ExtensionApi.builtin_size(api: ExtensionApi, build_config: str, type_name: str) -> Option<u64> {
     for cfg in api.builtin_class_sizes {
@@ -217,6 +246,15 @@ pub fn ExtensionApi.builtin_size(api: ExtensionApi, build_config: str, type_name
         }
     }
     .None
+}
+
+/// Looks up a parsed `ClassSpec` in O(1) using `ExtensionApiIndex`.
+@inline
+pub fn ExtensionApi.find_class_indexed(api: ExtensionApi, index: ExtensionApiIndex, class_name: str) -> Option<view ClassSpec> {
+    let .Some(i) = index.class_by_name.lookup(class_name) else {
+        return .None
+    }
+    api.classes.get_view(i)
 }
 
 /// Looks up a parsed `ClassSpec` by its Godot class name.

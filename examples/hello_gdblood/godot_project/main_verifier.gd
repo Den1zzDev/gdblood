@@ -34,18 +34,30 @@ func _ready() -> void:
 		_fail("ClassDB.instantiate('HelloSpinner') returned null")
 		return
 
+	# Check default property & revert callbacks.
 	var initial_speed: float = _spinner.get("spin_speed")
 	if not is_equal_approx(initial_speed, 2.0):
 		_fail("expected default spin_speed=2.0, got %s" % initial_speed)
 		return
+	if not _spinner.property_can_revert("spin_speed"):
+		_fail("expected property_can_revert('spin_speed') == true")
+		return
+	if not is_equal_approx(_spinner.property_get_revert("spin_speed"), 2.0):
+		_fail("expected property_get_revert('spin_speed') == 2.0")
+		return
 
 	var found_export := false
+	var found_target := false
 	for prop in _spinner.get_property_list():
 		if prop.name == "spin_speed" and (prop.usage & PROPERTY_USAGE_EDITOR) != 0 and (prop.usage & PROPERTY_USAGE_STORAGE) != 0:
 			found_export = true
-			break
+		if prop.name == "target_node" and prop.type == TYPE_OBJECT and prop.class_name == "Node2D":
+			found_target = true
 	if not found_export:
 		_fail("spin_speed is not exposed as an exported property")
+		return
+	if not found_target:
+		_fail("target_node is not exposed as a typed Node2D Object property")
 		return
 
 	_spinner.set("spin_speed", 4.0)
@@ -54,11 +66,26 @@ func _ready() -> void:
 		_fail("expected updated spin_speed=4.0, got %s" % updated_speed)
 		return
 
+	# Check Object-typed property round-trip.
+	_spinner.set("target_node", self)
+	if _spinner.get("target_node") != self:
+		_fail("expected target_node round-trip to return self")
+		return
+
+	# Check to_string override.
+	var s := str(_spinner)
+	if not s.begins_with("HelloSpinner(speed="):
+		_fail("unexpected to_string(): %s" % s)
+		return
+
 	_spinner.connect("burst_triggered", _on_burst_triggered)
 	add_child(_spinner)
 
 	if not _spinner.call("was_ready_called"):
 		_fail("HelloSpinner._ready was not invoked")
+		return
+	if _spinner.call("get_notification_count") <= 0:
+		_fail("expected notification callback count > 0")
 		return
 
 	var burst_result: float = _spinner.call("spin_burst", 2.5)
@@ -77,6 +104,16 @@ func _ready() -> void:
 
 	if _spinner.get("does_not_exist") != null:
 		_fail("expected unknown property read to return null")
+		return
+
+	# Exercise full live runtime self-test (RefCounted GdRef, cast_from, Array, Dict, Packed, utility, builtin, slots).
+	if not _spinner.call("run_runtime_self_test"):
+		_fail("HelloSpinner.run_runtime_self_test() returned false")
+		return
+
+	# Restore spin_speed after self-test and confirm direct ptrcall works.
+	if not is_equal_approx(_spinner.call("get_spin_speed"), 10.0):
+		_fail("expected spin_speed to remain 10.0 after self-test")
 		return
 
 
@@ -100,12 +137,14 @@ func _process(_delta: float) -> void:
 		var final_speed: float = _spinner.get("spin_speed")
 		var final_bursts: int = _spinner.call("get_burst_count")
 		var final_rotation: float = _spinner.rotation
+		var notif_count: int = _spinner.call("get_notification_count")
 		_spinner.queue_free()
 		_spinner = null
 		_waiting_free = true
-		print("GDBLOOD_VERIFY_PASS: spin_speed=%s bursts=%d elapsed=%.4f rotation=%.4f" % [
+		print("GDBLOOD_VERIFY_PASS: spin_speed=%s bursts=%d elapsed=%.4f rotation=%.4f notifs=%d" % [
 			final_speed,
 			final_bursts,
 			elapsed,
 			final_rotation,
+			notif_count,
 		])

@@ -16,20 +16,22 @@ priv fn check_file_matches(path: str, expected: str) -> bool needs { std.sys.Fs 
         return false
     }
     let existing = std.sys.Fs.read_regular_bounded(path, 64 * 1024 * 1024)?
-    existing.view_of() == std.bytes.of_str(expected).view_of()
+    let exp_b: [u8] = expected
+    existing.view_of() == exp_b
 }
 
-/// CLI entry point: parses Godot's `extension_api.json` and emits allowlisted
-/// Blood binding files into the requested output directory.
-///
-/// Usage:
-///   blood run gdblood_codegen.main -- [--check] [--build-config <cfg>] [--classes <a,b>] [<extension_api.json> [<output_dir>]]
+/// CLI entry point: parses Godot's `extension_api.json` and emits Blood binding
+/// files (and optional C11 callback forwarders) into the output directory.
 pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     let args = std.os.args()
     let api_path = "third_party/godot/4.8-stable/extension_api.json"
     let out_dir = "pkg/gdblood/generated"
     let allowlist = AllowlistConfig.default_v1()
     let check_only = false
+    let all_classes = false
+    let emit_callbacks_path = ""
+    let callback_prefix = "gdblood_ext"
+    let callback_virtuals: Vec<str> = ["_ready", "_process"]
     let positionals: Vec<str> = []
 
     let i: u64 = 0
@@ -38,18 +40,42 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
         if a == "--check" {
             check_only = true
             i += 1
+        } else if a == "--all-classes" {
+            all_classes = true
+            i += 1
         } else if a == "--build-config" && i + 1 < args.len() {
             allowlist.build_configuration = args[i + 1].clone()
             i += 2
         } else if a == "--classes" && i + 1 < args.len() {
             allowlist.engine_classes = parse_csv_list(args[i + 1])
             i += 2
+        } else if a == "--no-parent-closure" {
+            allowlist.close_class_parents = false
+            i += 1
         } else if a == "--no-global-constants" {
             allowlist.emit_global_constants = false
             i += 1
         } else if a == "--no-class-enums" {
             allowlist.emit_class_enums = false
             i += 1
+        } else if a == "--no-utilities" {
+            allowlist.emit_utility_functions = false
+            i += 1
+        } else if a == "--no-builtins" {
+            allowlist.emit_builtin_methods = false
+            i += 1
+        } else if a == "--no-native-structures" {
+            allowlist.emit_native_structures = false
+            i += 1
+        } else if a == "--emit-callbacks" && i + 1 < args.len() {
+            emit_callbacks_path = args[i + 1].clone()
+            i += 2
+        } else if a == "--prefix" && i + 1 < args.len() {
+            callback_prefix = args[i + 1].clone()
+            i += 2
+        } else if a == "--virtuals" && i + 1 < args.len() {
+            callback_virtuals = parse_csv_list(args[i + 1])
+            i += 2
         } else if a.starts_with("--") {
             std.sys.Stdio.eprintln("gdblood_codegen: unknown or incomplete flag: ${a}")
             return 2
@@ -67,9 +93,37 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     }
 
     try {
+        if emit_callbacks_path != "" {
+            let cb_src = emit_callback_forwarder_c(callback_prefix, callback_virtuals)
+            if check_only {
+                if !check_file_matches(emit_callbacks_path, cb_src)? {
+                    std.sys.Stdio.eprintln("gdblood_codegen drift: ${emit_callbacks_path}")
+                    return 1
+                }
+                let cb_ok: [u8] = "gdblood_codegen: ${emit_callbacks_path} is up to date\n"
+                std.sys.Stdio.write_out(cb_ok)?
+                return 0
+            }
+            std.sys.Fs.write_atomic(emit_callbacks_path, cb_src)?
+            let cb_msg: [u8] = "gdblood_codegen: wrote callback forwarder -> ${emit_callbacks_path}\n"
+            std.sys.Stdio.write_out(cb_msg)?
+            return 0
+        }
+
         let max_api_bytes: u64 = 64 * 1024 * 1024
         let raw_bytes = std.sys.Fs.read_regular_bounded(api_path, max_api_bytes)?
         let api = parse_extension_api(raw_bytes.view_of())?
+        let api_index = ExtensionApiIndex.build(api)
+
+        if all_classes {
+            let all_names: Vec<str> = []
+            for c in api.classes {
+                all_names.push(c.name.clone())
+            }
+            allowlist.engine_classes = move all_names
+        } else {
+            close_engine_class_parents(api, api_index, mut allowlist)
+        }
 
         let layout_errors = verify_math_builtin_offsets(api, allowlist)
         if !layout_errors.is_empty() {
@@ -81,11 +135,17 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
 
         let enums_src = emit_global_enums(api, allowlist)
         let math_src = emit_math_builtins(api, allowlist)
-        let classes_src = emit_engine_classes(api, allowlist)
+        let classes_src = emit_engine_classes(api, api_index, allowlist)
+        let utilities_src = emit_utility_functions(api, allowlist)
+        let builtins_src = emit_builtin_methods(api, allowlist)
+        let native_src = emit_native_structures(api, allowlist)
 
         let enums_path = std.path.join(out_dir, "godot_global_enums.blood")
         let math_path = std.path.join(out_dir, "godot_builtin_math.blood")
         let classes_path = std.path.join(out_dir, "godot_engine_classes.blood")
+        let utilities_path = std.path.join(out_dir, "godot_utility_functions.blood")
+        let builtins_path = std.path.join(out_dir, "godot_builtin_methods.blood")
+        let native_path = std.path.join(out_dir, "godot_native_structures.blood")
 
         if check_only {
             let drifted = false
@@ -101,22 +161,45 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
                 std.sys.Stdio.eprintln("gdblood_codegen drift: ${classes_path}")
                 drifted = true
             }
+            if !check_file_matches(utilities_path, utilities_src)? {
+                std.sys.Stdio.eprintln("gdblood_codegen drift: ${utilities_path}")
+                drifted = true
+            }
+            if !check_file_matches(builtins_path, builtins_src)? {
+                std.sys.Stdio.eprintln("gdblood_codegen drift: ${builtins_path}")
+                drifted = true
+            }
+            if !check_file_matches(native_path, native_src)? {
+                std.sys.Stdio.eprintln("gdblood_codegen drift: ${native_path}")
+                drifted = true
+            }
             if drifted {
                 return 1
             }
             let ok_msg = "gdblood_codegen: ${out_dir} is up to date (${api.header.version_full_name})\n"
-            std.sys.Stdio.write_out(std.bytes.of_str(ok_msg).view_of())?
+            let ok_b: [u8] = ok_msg
+            std.sys.Stdio.write_out(ok_b)?
             return 0
         }
 
         std.sys.Fs.make_dir_all(out_dir)?
 
-        std.sys.Fs.write_atomic(enums_path, std.bytes.of_str(enums_src).view_of())?
-        std.sys.Fs.write_atomic(math_path, std.bytes.of_str(math_src).view_of())?
-        std.sys.Fs.write_atomic(classes_path, std.bytes.of_str(classes_src).view_of())?
+        let enums_b: [u8] = enums_src
+        let math_b: [u8] = math_src
+        let classes_b: [u8] = classes_src
+        let utilities_b: [u8] = utilities_src
+        let builtins_b: [u8] = builtins_src
+        let native_b: [u8] = native_src
+        std.sys.Fs.write_atomic(enums_path, enums_b)?
+        std.sys.Fs.write_atomic(math_path, math_b)?
+        std.sys.Fs.write_atomic(classes_path, classes_b)?
+        std.sys.Fs.write_atomic(utilities_path, utilities_b)?
+        std.sys.Fs.write_atomic(builtins_path, builtins_b)?
+        std.sys.Fs.write_atomic(native_path, native_b)?
 
-        let summary = "gdblood_codegen: parsed ${api.header.version_full_name} (${api.classes.len()} classes, ${api.builtin_classes.len()} builtins, ${api.global_enums.len()} global enums, ${api.singletons.len()} singletons, ${api.utility_functions.len()} utility functions) -> ${out_dir}\n"
-        std.sys.Stdio.write_out(std.bytes.of_str(summary).view_of())?
+        let summary = "gdblood_codegen: parsed ${api.header.version_full_name} (${api.classes.len()} classes, emitted ${allowlist.engine_classes.len()}; ${api.builtin_classes.len()} builtins; ${api.global_enums.len()} global enums; ${api.utility_functions.len()} utility functions; ${api.native_structures.len()} native structs) -> ${out_dir}\n"
+        let sum_b: [u8] = summary
+        std.sys.Stdio.write_out(sum_b)?
         0
     } catch {
         std.sys.IoError { path, .. } => {

@@ -35,16 +35,22 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Clang
         run: sudo apt-get update && sudo apt-get install -y clang
-      - name: Compile gdextension_dispatch.c with -Werror
+      - name: Compile gdextension_dispatch.c (float_64 & double_64) with -Werror
         run: |
-          clang -std=c11 -Wall -Wextra -Werror -fPIC \
+          clang -std=c11 -O2 -Wall -Wextra -Werror -fPIC \
             -Ipkg/gdblood_sys \
             -Ipkg/gdblood_sys/godot_headers \
             -c pkg/gdblood_sys/gdextension_dispatch.c \
             -o /tmp/gdextension_dispatch.o
+          clang -std=c11 -O2 -Wall -Wextra -Werror -fPIC \
+            -DREAL_T_IS_DOUBLE \
+            -Ipkg/gdblood_sys \
+            -Ipkg/gdblood_sys/godot_headers \
+            -c pkg/gdblood_sys/gdextension_dispatch.c \
+            -o /tmp/gdextension_dispatch_double.o
       - name: Compile hello_callbacks.c with -Werror
         run: |
-          clang -std=c11 -Wall -Wextra -Werror -fPIC \
+          clang -std=c11 -O2 -Wall -Wextra -Werror -fPIC \
             -c examples/hello_gdblood/hello_callbacks.c \
             -o /tmp/hello_callbacks.o
       - name: Run C11 dispatch mock tests (ASan + UBSan)
@@ -59,4 +65,5 @@ jobs:
           /tmp/gdblood_dispatch_mock_test
       # Note: Blood prebuilt v0.0.19 release archives are still pending public
       # publication. Add the `blood check && blood lint && blood test && blood build`
-      # job here once public release artifacts are available for Linux x86_64.
+      # and Godot 4.8 headless verifier jobs here once public release artifacts
+      # are available for Linux x86_64.

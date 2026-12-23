@@ -25,15 +25,20 @@ boundary), report it privately:
 ### C-ABI boundary (`pkg/gdblood_sys`)
 
 - `pkg/gdblood_sys/gdextension_dispatch.c` compiles with
-  `-std=c11 -Wall -Wextra -Werror -fPIC` directly against Godot's official
+  `-std=c11 -O2 -Wall -Wextra -Werror -fPIC` (both `float_64` and
+  `-DREAL_T_IS_DOUBLE`) directly against Godot's official
   `gdextension_interface.h` so `GDExtensionClassCreationInfo6`,
   `GDExtensionClassMethodInfo`, and `GDExtensionPropertyInfo` match the
-  engine's ABI layout.
+  engine's ABI layout, locked by `sizeof`, `_Alignof`, and `offsetof`
+  `_Static_assert`s.
 - Staged registration and signal-emission buffers are fixed-size and
   bounds-checked against `GDBLOOD_MAX_STAGED_ARGS` (`16`).
 - String copies into staged buffers are bounded and always NUL-terminated.
-- Instance slot accessors (`gdblood_sys_slot_{read,write}_{ptr,f64,i64,u8}`)
-  use `memcpy` to avoid unaligned accesses and undefined behavior.
+- Growable `_Thread_local` caches and interned `StringName`s are freed
+  automatically on worker-thread exit via C11 `<threads.h>` `tss_create`.
+- Instance slot accessors (`gdblood_sys_slot_{read,write}_{ptr,f64,i64,u8}` and
+  `gdblood_sys_slot_copy_{in,out}`) use `memcpy` to avoid unaligned accesses
+  and undefined behavior.
 - Extension Blood code (`examples/hello_gdblood/`) and `pkg/gdblood/` avoid
   `std.Unsafe` (enforced by `scripts/check_invariants.py`).
 
@@ -45,7 +50,11 @@ boundary), report it privately:
 - Non-optional pointer parameters on `@export` functions are checked by Blood's
   entry wrappers for non-null and non-aliasing invariants; nullable Godot
   callback parameters are omitted or replaced with a non-null sentinel pointer
-  in the C forwarder before entering Blood.
+  in the generated C forwarder before entering Blood.
+- Nullable C pointer returns from `extern service` functions (such as
+  `object_cast_to*` and `object_get_instance_from_id`) use
+  `Option<std.ffi.MutPtr<u8>>` because returning `NULL` as plain `MutPtr<u8>`
+  traps inside Blood `0.0.19` `cdylib`s.
 
 ### Current gaps and caveats
 

@@ -33,40 +33,25 @@ The only requirement is honesty:
 - **Python 3** for `scripts/check_invariants.py`
 - **Godot** `4.8.stable` (`linux.x86_64`) for running the end-to-end verification scene
 
-### Regenerating bindings
+### Regenerating bindings and callback forwarder
 
-Never hand-edit files in `pkg/gdblood/generated/`. To expand coverage, edit
-`pkg/gdblood_codegen/allowlist_config.blood` or
-`pkg/gdblood_codegen/blood_binding_emitter.blood` and re-run codegen:
+Never hand-edit files in `pkg/gdblood/generated/` or the generated
+`examples/hello_gdblood/hello_callbacks.c`. Edit `pkg/gdblood_codegen/` and
+re-run codegen:
 
 ```sh
 blood run gdblood_codegen.main -- third_party/godot/4.8-stable/extension_api.json pkg/gdblood/generated
+blood run gdblood_codegen.main -- --emit-callbacks examples/hello_gdblood/hello_callbacks.c --prefix gdblood_hello --virtuals _ready,_process
 ```
 
 ## Checks to run before opening a PR
 
-```sh
-python3 scripts/check_invariants.py
-clang -std=c11 -Wall -Wextra -Werror -fPIC \
-  -Ipkg/gdblood_sys \
-  -Ipkg/gdblood_sys/godot_headers \
-  -c pkg/gdblood_sys/gdextension_dispatch.c \
-  -o /tmp/gdextension_dispatch.o
-
-blood check
-blood lint
-blood test
-
-mkdir -p examples/hello_gdblood/godot_project/bin
-blood build hello_gdblood \
-  --emit cdylib \
-  --emit-header examples/hello_gdblood/godot_project/bin/hello_gdblood.h \
-  -o examples/hello_gdblood/godot_project/bin/libhello_gdblood.so
-
-GODOT=/path/to/Godot_v4.8-stable_linux.x86_64
-"$GODOT" --headless --import --path examples/hello_gdblood/godot_project
-"$GODOT" --headless --path examples/hello_gdblood/godot_project --quit-after 30
-```
+Run `./scripts/verify.sh` (with `GODOT=/path/to/Godot_v4.8-stable_linux.x86_64`
+when available), which executes all 8 gates: invariants, C11 `float_64` +
+`-DREAL_T_IS_DOUBLE` + forwarder builds (`-O2 -Wall -Wextra -Werror`),
+ASan/UBSan mock tests, codegen and callback `--check`, `blood check`/`lint`/`test`,
+optimized `blood build hello_gdblood --release --opt 3 --lto thin --emit cdylib`,
+debug alias copy, and headless Godot `4.8` verification.
 
 ## Project boundaries to protect
 

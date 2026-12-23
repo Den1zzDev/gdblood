@@ -23,47 +23,74 @@ Godot 4.8's `extension_api.json`:
 ## Allowlist policy
 
 `pkg/gdblood_codegen/allowlist_config.blood` controls emitted output via
-`AllowlistConfig`:
+`AllowlistConfig` (indexed into `AllowlistIndex` sets and paired with
+`ExtensionApiIndex` for O(1) lookup at full-API scale):
 
-- `build_configuration`: `"float_64"` (standard 64-bit pointer, single-precision
-  vector/color layout)
-- `global_enums`: `Side`, `Corner`, `Orientation`, `Error`, `PropertyHint`,
-  `PropertyUsageFlags`, `MethodFlags`
-- `math_builtins`: `Vector2`, `Vector2i`, `Rect2`, `Rect2i`, `Vector3`,
-  `Vector3i`, `Vector4`, `Vector4i`, `Color`
-- `engine_classes`: `Object`, `Node`, `CanvasItem`, `Node2D`, `Node3D`, `Engine`
-- `emit_global_constants`: `true`
-- `emit_class_enums`: `true`
+- `build_configuration`: `"float_64"` (also supports `"double_64"`)
+- `emit_all_global_enums`: `true` (emits all 22 global enums; `global_enums`
+  holds the fallback subset when `false`)
+- `math_builtins`: all 16 math/layout structs (`Vector2`, `Vector2i`, `Rect2`,
+  `Rect2i`, `Vector3`, `Vector3i`, `Transform2D`, `Vector4`, `Vector4i`,
+  `Plane`, `Quaternion`, `AABB`, `Basis`, `Transform3D`, `Projection`, `Color`)
+- `builtin_method_types`: `Vector2`, `Vector3`, `Rect2`, `Transform2D`,
+  `Quaternion`, `Color`
+- `engine_classes`: `Object`, `RefCounted`, `Resource`, `Node`, `CanvasItem`,
+  `Node2D`, `Node3D`, `Control`, `Sprite2D`, `Viewport`, `SceneTree`, `Engine`
+  (plus transitive parent closure adding `MainLoop` -> 13 emitted classes)
+- `emit_global_constants`, `emit_class_enums`, `emit_class_signals`,
+  `emit_class_properties`, `emit_vararg_methods`, `emit_utility_functions`,
+  `emit_builtin_methods`, `emit_native_structures`, `close_class_parents`: all
+  `true`
 
 ## CLI flags
 
 ```sh
 blood run gdblood_codegen.main -- \
   [--check] \
+  [--all-classes] \
   [--build-config <cfg>] \
   [--classes <ClassA,ClassB>] \
+  [--no-parent-closure] \
   [--no-global-constants] \
   [--no-class-enums] \
+  [--no-utilities] \
+  [--no-builtins] \
+  [--no-native-structures] \
+  [--emit-callbacks <path>] \
+  [--prefix <symbol_prefix>] \
+  [--virtuals <_ready,_process,...>] \
   [<extension_api.json> [<output_dir>]]
 ```
 
-- `--check` generates bindings in memory and fails with exit code `1` if any
-  file in `<output_dir>` differs byte-for-byte.
+- `--check` generates bindings (or the callback forwarder) in memory and fails
+  with exit code `1` if any file differs byte-for-byte.
+- `--all-classes` emits all 1,069 classes from `extension_api.json`.
 - `--build-config` selects the `builtin_class_sizes` /
   `builtin_class_member_offsets` configuration (defaults to `float_64`).
-- `--classes` overrides the emitted `engine_classes` allowlist.
+- `--classes` overrides the emitted `engine_classes` allowlist; transitive base
+  classes are added automatically unless `--no-parent-closure` is passed.
+- `--emit-callbacks` writes a C11 callback forwarder (`callback_forwarder_emitter.blood`)
+  using `--prefix` and `--virtuals`, matching `gdextension_dispatch.h`.
 
-Before emitting files, `verify_math_builtin_offsets` checks every computed
-`@repr(C)` member offset and total struct size against `extension_api.json` and
-aborts if any mismatch is found.
+Before emitting files, `verify_math_builtin_offsets` recursively checks every
+computed `@repr(C)` member offset (including nested structs such as `Basis`,
+`Transform2D`, `Transform3D`, `Projection`, `AABB`, `Plane`, `Quaternion`, and
+`Rect2*`) and total struct size against `extension_api.json` for the selected
+build configuration, aborting on any mismatch.
 
 ## Generated files
 
-| File | Contents |
-|---|---|
-| `pkg/gdblood/generated/godot_global_enums.blood` | `pub const` global constants and enum/bitfield integer constants (safe for duplicate alias values) |
-| `pkg/gdblood/generated/godot_builtin_math.blood` | `@repr(C) @derive(Copy)` math structs matching `builtin_class_member_offsets` for `float_64` |
-| `pkg/gdblood/generated/godot_engine_classes.blood` | Class handle structs, `as_gd`/`from_gd` bridges to `Gd<T>`, transitive `as_<parent>` upcasts, `<Singleton>.singleton()` accessors, class constants/enums, `VIRTUAL_HASH_*` constants, and typed `ptrcall` bindings (direct fast path for common 0/1-arg scalars; staged generic `ptrcall` for multi-arg, static, `Vector2`/`Vector3`/`Color`/`String`/`StringName`/`Object` methods) |
+| File | Default output | Contents |
+|---|---|---|
+| `pkg/gdblood/generated/godot_global_enums.blood` | 580 lines | 529 `pub const` global constants and all 22 global enum/bitfield values |
+| `pkg/gdblood/generated/godot_builtin_math.blood` | 178 lines | 16 `@repr(C) @derive(Copy)` math/layout structs matching `builtin_class_member_offsets` |
+| `pkg/gdblood/generated/godot_builtin_methods.blood` | 1,360 lines | 167 typed builtin methods and 5 constants across `Vector2`, `Vector3`, `Rect2`, `Transform2D`, `Quaternion`, `Color` (pure-Blood fast paths where applicable) |
+| `pkg/gdblood/generated/godot_engine_classes.blood` | 5,928 lines | 13 classes, 794 `Type.method` declarations (dense `ptrcall_slot_*` fast paths, `enum::*`/`bitfield::*`, `cast_from`, `acquire_ref`, `emit_<sig>`, `begin_<vararg>_varcall`), `IS_REFCOUNTED_*`, `PROP_*`, `SIGNAL_*`, `VIRTUAL_HASH_*` |
+| `pkg/gdblood/generated/godot_utility_functions.blood` | 762 lines | 102 wrapped utility functions plus 12 vararg hash constants |
+| `pkg/gdblood/generated/godot_native_structures.blood` | 33 lines | 14 `NATIVE_STRUCT_FORMAT_*` C layout descriptor constants |
+
+Total default generated output: **8,841 lines** across 6 files (all using
+zero-copy `str -> [u8]` slicing with zero `std.bytes.of_str` calls).
 
 ## Upgrading to a new Godot version
 
@@ -74,9 +101,12 @@ aborts if any mismatch is found.
    ```
 2. Copy the new `gdextension_interface.h` into
    `pkg/gdblood_sys/godot_headers/gdextension_interface.h`.
-3. Re-run codegen and verification:
+3. Re-run codegen (bindings + callback forwarder) and verification:
    ```sh
    blood run gdblood_codegen.main -- \
      third_party/godot/<version>/extension_api.json pkg/gdblood/generated
-   blood check && blood lint && blood test
+   blood run gdblood_codegen.main -- \
+     --emit-callbacks examples/hello_gdblood/hello_callbacks.c \
+     --prefix gdblood_hello --virtuals _ready,_process
+   ./scripts/verify.sh
    ```

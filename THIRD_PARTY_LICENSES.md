@@ -1,6 +1,13 @@
 # Third-party licenses
 
-`gdblood` uses the MIT License (see [LICENSE](LICENSE)). It builds against third-party files that remain under their own licenses.
+`gdblood` uses the MIT License (see [LICENSE](LICENSE)) for its source code and documentation. It also includes project artwork and builds against third-party files with their own terms.
+
+## Mascot artwork
+
+- `assets/gdblood.svg`
+- `examples/hello_gdblood/godot_project/icon.svg` (verbatim copy)
+
+Copyright (c) 2026 **Elül (Eylül)**, licensed under **CC BY-NC-ND 4.0** (not MIT). See [assets/LICENSE.md](assets/LICENSE.md) for full license terms, attribution to the upstream **Godot Engine logo** by **Andrea Calabró** (`CC BY 4.0`), modification notes, and the Godot Foundation Trademark Policy notice.
 
 ## Godot Engine headers and API dumps
 

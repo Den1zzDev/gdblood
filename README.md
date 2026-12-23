@@ -1,4 +1,12 @@
-# gdblood
+<p align="center">
+  <img src="assets/gdblood.svg" alt="gdblood mascot by Elül (Eylül)" width="260" />
+</p>
+
+<h1 align="center">gdblood</h1>
+
+<p align="center">
+  Mascot and logo crafted by <strong>Elül (Eylül)</strong> — huge shoutout and thank you! ❤️
+</p>
 
 Write Godot `4.8` gameplay logic in [Blood](https://github.com/anomalyco/blood) (`0.0.20` or later) and keep your scenes, UI, and wiring in GDScript. `gdblood` talks directly to Godot's C GDExtension interface without `godot-cpp` or any C++ code.
 
@@ -124,8 +132,12 @@ If you want to contribute, extend the bindings, or inspect the C Application Bin
 - [Third-party licenses](THIRD_PARTY_LICENSES.md): Godot API dump and Blood licensing notes.
 - [Code of conduct](CODE_OF_CONDUCT.md): Contributor Covenant v2.1 community standards.
 
-## Transparency and license
+## Credits, transparency, and license
+
+Huge shoutout to **Elül (Eylül)** for designing and drawing the `gdblood` mascot ([`assets/gdblood.svg`](assets/gdblood.svg))! Seriously, thank you for giving the project a face with that crimson gear-head bat design.
+
+The mascot artwork (including the verbatim demo icon at [`examples/hello_gdblood/godot_project/icon.svg`](examples/hello_gdblood/godot_project/icon.svg)) is Copyright (c) 2026 **Elül (Eylül)** under [`CC BY-NC-ND 4.0`](assets/LICENSE.md) — non-commercial sharing with attribution, no unauthorized modifications or commercial use. It adapts motifs from the Godot Engine logo by Andrea Calabró (`CC BY 4.0`); see [`assets/LICENSE.md`](assets/LICENSE.md) for full attribution and Godot Foundation trademark notes.
 
 Most of the initial code and documentation came from AI coding agents working under maintainer direction. You can contribute code written by hand, with AI assistance, or a mix of both. State which tool or model you used in each pull request per [CONTRIBUTING.md](CONTRIBUTING.md).
 
-`gdblood` uses the MIT License. See [LICENSE](LICENSE), [NOTICE](NOTICE), and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for terms.
+`gdblood` uses the MIT License for its source code and documentation. See [LICENSE](LICENSE), [NOTICE](NOTICE), [assets/LICENSE.md](assets/LICENSE.md), and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for terms.

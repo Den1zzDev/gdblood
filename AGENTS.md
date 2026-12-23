@@ -5,6 +5,7 @@
 ## Repository map
 
 - `workspace.blood`: Blood workspace listing `pkg/gdblood_sys`, `pkg/gdblood_codegen`, `pkg/gdblood`, and `examples/hello_gdblood`.
+- `assets/gdblood.svg`: Official `gdblood` mascot artwork created by Elül (Eylül) (`CC BY-NC-ND 4.0`, see `assets/LICENSE.md`). Kept byte-identical to `examples/hello_gdblood/godot_project/icon.svg`.
 - `pkg/gdblood_sys/`: C11 dispatch shim (`gdextension_dispatch.h` and `gdextension_dispatch.c`), vendored `godot_headers/gdextension_interface.h`, `extern service GdExtensionDispatch`, Godot Application Binary Interface (ABI) enum and struct mirrors, and mock tests under `tests/dispatch_mock_test.c`.
 - `pkg/gdblood_codegen/`: Blood-native `extension_api.json` parser covering all 10 top-level schema sections, O(1) indexes, allowlisted binding emitter (6 files), and C11 callback forwarder emitter (`callback_forwarder_emitter.blood`).
 - `pkg/gdblood/`: Runtime wrappers (`Gd<T>`, `linear struct GdRef<T>`, `GdString`, `GdVariant`, `GdArray`, `GdDictionary`, `GdPackedArray`, `Rid`, O(1) generational `InstanceSlotTable<T>`, `Variant` and math byte codecs, class registration, logging) and 6 generated files under `pkg/gdblood/generated/`.

@@ -31,6 +31,9 @@ REQUIRED_FILES = [
     "SECURITY.md",
     "AGENTS.md",
     "README.md",
+    "assets/gdblood.svg",
+    "assets/LICENSE.md",
+    "examples/hello_gdblood/godot_project/icon.svg",
     ".editorconfig",
     ".github/ISSUE_TEMPLATE/config.yml",
     ".github/ISSUE_TEMPLATE/bug_report.yml",
@@ -83,6 +86,18 @@ def check_vendored_header(errors: list[str]) -> None:
         errors.append(
             "pkg/gdblood_sys/godot_headers/gdextension_interface.h differs from "
             "third_party/godot/4.8-stable/gdextension_interface.h"
+        )
+
+
+def check_mascot_icon_parity(errors: list[str]) -> None:
+    canonical = ROOT / "assets/gdblood.svg"
+    icon = ROOT / "examples/hello_gdblood/godot_project/icon.svg"
+    if not canonical.is_file() or not icon.is_file():
+        errors.append("missing assets/gdblood.svg or examples/hello_gdblood/godot_project/icon.svg")
+        return
+    if sha256(canonical) != sha256(icon):
+        errors.append(
+            "examples/hello_gdblood/godot_project/icon.svg differs from assets/gdblood.svg"
         )
 
 
@@ -166,6 +181,7 @@ def main() -> int:
     errors: list[str] = []
     check_required_files(errors)
     check_vendored_header(errors)
+    check_mascot_icon_parity(errors)
     check_no_unsafe_in_runtime_or_examples(errors)
     check_generated_banners(errors)
     check_callback_typedef_parity(errors)

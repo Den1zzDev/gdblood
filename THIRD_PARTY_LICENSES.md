@@ -1,29 +1,23 @@
 # Third-party licenses
 
-`gdblood` is MIT licensed (see [LICENSE](LICENSE)). It includes and builds
-against third-party files under their own terms. This file summarizes those
-licenses for redistribution.
+`gdblood` uses the MIT License (see [LICENSE](LICENSE)). It builds against third-party files that remain under their own licenses.
 
-## Godot Engine GDExtension headers and API dumps
+## Godot Engine headers and API dumps
 
-The following files were dumped unmodified from Godot `4.8.stable.official.6b1d9928d`:
+These files come unmodified from Godot `4.8.stable.official.6b1d9928d`:
 
 - `third_party/godot/4.8-stable/extension_api.json`
 - `third_party/godot/4.8-stable/gdextension_interface.h`
 - `third_party/godot/4.8-stable/gdextension_interface.json`
-- `pkg/gdblood_sys/godot_headers/gdextension_interface.h` (verbatim copy kept
-  inside `pkg/gdblood_sys` to satisfy Blood's package-scoped `include_dirs` rule)
+- `pkg/gdblood_sys/godot_headers/gdextension_interface.h` (verbatim copy required because Blood restricts `include_dirs` to files inside the declaring package)
 
-These files are distributed by the Godot Engine project under the **MIT License**:
-Copyright (c) 2014-present Godot Engine contributors (see `AUTHORS.md` in Godot);
-Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
+The Godot Engine project distributes these files under the MIT License.
+
+- Copyright (c) 2014-present Godot Engine contributors (listed in Godot's `AUTHORS.md`)
+- Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur
 
 ## Blood compiler and standard library
 
-`gdblood` targets the Blood toolchain (`0.0.19`+) and links only against Blood's
-standard library (`std`) when building packages or `cdylib` extensions. No
-external third-party Blood packages (`pkg/*`) are currently required.
+`gdblood` targets Blood `0.0.19` and later and links only against Blood's standard library (`std`). It requires no external Blood packages (`pkg/*`).
 
-This summary is not legal advice. Review the copyright headers in
-`third_party/godot/4.8-stable/` and your installed Blood toolchain before
-distributing builds.
+This summary is not legal advice. Check the copyright headers in `third_party/godot/4.8-stable/` and your installed Blood toolchain before redistributing builds.

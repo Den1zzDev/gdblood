@@ -1,71 +1,37 @@
-# Security Policy
+# Security policy
 
-## Supported versions
-
-Both Blood (`0.0.19`) and `gdblood` (`0.1.0`) are **highly experimental,
-pre-1.0 proof-of-concept** software. Do not rely on `gdblood` in
-security-sensitive production builds. Fixes land on `main` only; older
-snapshots do not receive backports.
+Both Blood (`0.0.19`) and `gdblood` (`0.1.0`) are experimental pre-1.0 software. Do not use `gdblood` in security-sensitive production builds. Fixes land on `main` only, without backports to older snapshots.
 
 ## Reporting a vulnerability
 
-If you discover a security vulnerability in `gdblood` (for example, memory
-safety issues, buffer/bounds bugs, or ABI confusion across the GDExtension
-boundary), report it privately:
+Report memory safety issues, bounds bugs, or Application Binary Interface (ABI) confusion bugs privately:
 
 1. Do not open a public issue or pull request.
-2. Report it privately through GitHub Security Advisories or by emailing
-   `deniz@den1zz.dev`.
-3. Include a clear description, reproduction steps, affected package or file,
-   and a minimal proof of concept where possible.
-4. Allow time for review and a coordinated fix before public disclosure.
+2. Submit the report through GitHub Security Advisories or email `deniz@den1zz.dev`.
+3. Include a description, reproduction steps, affected file paths, and a minimal proof of concept if you have one.
+4. Wait for review and a coordinated fix before disclosing publicly.
 
-## Security model
+## Security boundaries
 
-### C-ABI boundary (`pkg/gdblood_sys`)
+### C ABI layer in `pkg/gdblood_sys`
 
-- `pkg/gdblood_sys/gdextension_dispatch.c` compiles with
-  `-std=c11 -O2 -Wall -Wextra -Werror -fPIC` (both `float_64` and
-  `-DREAL_T_IS_DOUBLE`) directly against Godot's official
-  `gdextension_interface.h` so `GDExtensionClassCreationInfo6`,
-  `GDExtensionClassMethodInfo`, and `GDExtensionPropertyInfo` match the
-  engine's ABI layout, locked by `sizeof`, `_Alignof`, and `offsetof`
-  `_Static_assert`s.
-- Staged registration and signal-emission buffers are fixed-size and
-  bounds-checked against `GDBLOOD_MAX_STAGED_ARGS` (`16`).
-- String copies into staged buffers are bounded and always NUL-terminated.
-- Growable `_Thread_local` caches and interned `StringName`s are freed
-  automatically on worker-thread exit via C11 `<threads.h>` `tss_create`.
-- Instance slot accessors (`gdblood_sys_slot_{read,write}_{ptr,f64,i64,u8}` and
-  `gdblood_sys_slot_copy_{in,out}`) use `memcpy` to avoid unaligned accesses
-  and undefined behavior.
-- Extension Blood code (`examples/hello_gdblood/`) and `pkg/gdblood/` avoid
-  `std.Unsafe` (enforced by `scripts/check_invariants.py`).
+`pkg/gdblood_sys/gdextension_dispatch.c` compiles with `-std=c11 -O2 -Wall -Wextra -Werror -fPIC` in both `float_64` and `-DREAL_T_IS_DOUBLE` modes directly against Godot's official `gdextension_interface.h`. A set of 118 `_Static_assert` checks locks `sizeof`, `_Alignof`, and field `offsetof` values against `pkg/gdblood_sys/gdextension_abi.blood` and Godot's header.
+
+- Staged registration and signal-emission buffers enforce the fixed limit `GDBLOOD_MAX_STAGED_ARGS` (`16`).
+- String copies into staged buffers enforce `GDBLOOD_MAX_NAME_BYTES` (`128`) and always NUL-terminate.
+- C11 `<threads.h>` `tss_create` frees per-thread caches and interned `StringName` entries on worker-thread exit.
+- Slot accessors (`gdblood_sys_slot_read_*`, `gdblood_sys_slot_write_*`, `gdblood_sys_slot_copy_in`, `gdblood_sys_slot_copy_out`) copy via `memcpy` to prevent unaligned accesses.
+- `scripts/check_invariants.py` forbids `std.Unsafe` across `pkg/gdblood/` and `examples/`.
 
 ### Blood `cdylib` boundary contracts
 
-- Linker version scripts in `blood build --emit cdylib` hide all non-`@export`
-  symbols so internal runtime symbols do not collide with the host engine or
-  other extensions.
-- Non-optional pointer parameters on `@export` functions are checked by Blood's
-  entry wrappers for non-null and non-aliasing invariants; nullable Godot
-  callback parameters are omitted or replaced with a non-null sentinel pointer
-  in the generated C forwarder before entering Blood.
-- Nullable C pointer returns from `extern service` functions (such as
-  `object_cast_to*` and `object_get_instance_from_id`) use
-  `Option<std.ffi.MutPtr<u8>>` because returning `NULL` as plain `MutPtr<u8>`
-  traps inside Blood `0.0.19` `cdylib`s.
+- Linker version scripts in `blood build --emit cdylib` hide all non-`@export` symbols to avoid symbol collisions with Godot or other extensions.
+- Generated `@export` entry wrappers check non-optional pointer parameters for `NULL` and aliasing. The generated C11 forwarder omits nullable unused Godot callback parameters or replaces them with a non-null sentinel pointer before calling Blood.
+- `extern service` functions that can return `NULL` (such as `object_cast_to` and `object_get_instance_from_id`) return `Option<std.ffi.MutPtr<u8>>` because returning `NULL` as plain `MutPtr<u8>` traps inside Blood `0.0.19` `cdylib` builds.
 
-### Current gaps and caveats
+## Known security gaps
 
-- Per-instance raw byte buffers (`gdblood_sys_mem_alloc`) rely on the extension
-  keeping field byte offsets synchronized between `load_state`/`store_state`
-  and `INSTANCE_BUFFER_BYTES`.
-- Blood's cryptographic, TLS, and pre-alpha compiler runtime components are
-  explicitly unaudited upstream; treat the entire toolchain as experimental.
-- Calling into Blood from foreign Godot worker threads requires wrapping entry
-  with `blood_thread_enter` / `blood_thread_leave` (not yet exercised by
-  `examples/hello_gdblood`).
-- Traps across the C boundary should be checked via `blood_cdylib_last_trap` /
-  `blood_last_trap_code` / `blood_last_trap_msg`; Blood traps do not unwind
-  through C++.
+- Per-instance raw byte buffers returned by `gdblood_sys_mem_alloc` depend on the extension keeping field offsets in `load_state` and `store_state` aligned with `INSTANCE_BUFFER_BYTES`.
+- Upstream Blood `0.0.19` marks its cryptography (`std.crypto`, `std.hash` BLAKE3, `pkg/bls`, `pkg/jwt`, `pkg/kzg`, `pkg/merkle`, `pkg/secp256k1`) and Transport Layer Security (TLS) packages as unaudited and not for production. Treat the entire toolchain as experimental.
+- Calling Blood from foreign Godot worker threads requires wrapping entry with `blood_thread_enter` and `blood_thread_leave`. `examples/hello_gdblood` does not exercise foreign-thread calls yet.
+- Blood traps do not unwind through C++. Inspect `blood_cdylib_last_trap`, `blood_last_trap_code`, and `blood_last_trap_msg` when checking trap state across the C boundary.

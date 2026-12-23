@@ -1,6 +1,6 @@
 # gdblood
 
-Write Godot `4.8` gameplay logic in [Blood](https://github.com/anomalyco/blood) (`0.0.19` or later) and keep your scenes, UI, and wiring in GDScript. `gdblood` talks directly to Godot's C GDExtension interface without `godot-cpp` or any C++ code.
+Write Godot `4.8` gameplay logic in [Blood](https://github.com/anomalyco/blood) (`0.0.20` or later) and keep your scenes, UI, and wiring in GDScript. `gdblood` talks directly to Godot's C GDExtension interface without `godot-cpp` or any C++ code.
 
 Both Blood and `gdblood` are experimental pre-1.0 projects. We aim to get better every day, though today it fits prototypes, learning Blood, and testing hot simulation code rather than shipping a commercial game.
 
@@ -79,7 +79,7 @@ From GDScript, the registered `HelloSpinner` behaves like any `Node2D`. You can 
 
 Install these tools first:
 
-- Blood `0.0.19` or later (tested on `blood 0.0.19`)
+- Blood `0.0.20` or later (tested on `blood 0.0.20`)
 - Clang `16` or later (tested on `clang 23.1.7`)
 - Python 3
 - Godot `4.8.stable` for Linux `x86_64`
@@ -110,13 +110,13 @@ You can also open `examples/hello_gdblood/godot_project/project.godot` directly 
 - **Small default class set**: Default codegen emits 13 common classes (`Object`, `RefCounted`, `Resource`, `Node`, `CanvasItem`, `Node2D`, `Node3D`, `Control`, `Sprite2D`, `Viewport`, `SceneTree`, `Engine`, and `MainLoop`), all 16 math types, 22 global enums, 102 utility functions, and 14 native struct descriptors. Pass `--all-classes` to `gdblood_codegen` to emit all 1,069 Godot `4.8` classes.
 - **Single-precision (`float_64`) codecs only**: The C layer and codegen accept `double_64`, but `pkg/gdblood/variant.blood` only encodes `f32` math values right now.
 - **One tested platform**: Tests currently cover only Linux `x86_64`. `hello_gdblood.gdextension` declares paths for Linux `arm64`, macOS, and Windows `x86_64`, none of which have test runs yet.
-- **Small generated C file per extension**: Because of Blood `0.0.19` Foreign Function Interface (FFI) limits, each extension compiles a generated C11 callback forwarder (`hello_callbacks.c`). `gdblood_codegen --emit-callbacks` writes it for you.
+- **Small generated C file per extension**: Because of Blood `0.0.20` Foreign Function Interface (FFI) limits, each extension compiles a generated C11 callback forwarder (`hello_callbacks.c`). `gdblood_codegen --emit-callbacks` writes it for you.
 
 ## Go deeper
 
 If you want to contribute, extend the bindings, or inspect the C Application Binary Interface (ABI) internals, read these docs:
 
-- [Architecture](docs/ARCHITECTURE.md): Layer split, Blood `0.0.19` FFI limits, thread-local caches, and internal C11 microbenchmarks.
+- [Architecture](docs/ARCHITECTURE.md): Layer split, Blood `0.0.20` FFI limits, thread-local caches, and internal C11 microbenchmarks.
 - [Code generation](docs/CODEGEN.md): `extension_api.json` sections, CLI flags, generated file counts, and Godot upgrade steps.
 - [Contributing](CONTRIBUTING.md): Setup, verification commands, repository rules, and pull request workflow.
 - [Security](SECURITY.md): Private vulnerability reporting, C-ABI protections, and experimental toolchain warnings.

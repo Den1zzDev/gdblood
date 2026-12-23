@@ -1,6 +1,6 @@
 # Security policy
 
-Both Blood (`0.0.19`) and `gdblood` (`0.1.0`) are experimental pre-1.0 software. Do not use `gdblood` in security-sensitive production builds. Fixes land on `main` only, without backports to older snapshots.
+Both Blood (`0.0.20`) and `gdblood` (`0.1.0`) are experimental pre-1.0 software. Do not use `gdblood` in security-sensitive production builds. Fixes land on `main` only, without backports to older snapshots.
 
 ## Reporting a vulnerability
 
@@ -27,11 +27,11 @@ Report memory safety issues, bounds bugs, or Application Binary Interface (ABI) 
 
 - Linker version scripts in `blood build --emit cdylib` hide all non-`@export` symbols to avoid symbol collisions with Godot or other extensions.
 - Generated `@export` entry wrappers check non-optional pointer parameters for `NULL` and aliasing. The generated C11 forwarder omits nullable unused Godot callback parameters or replaces them with a non-null sentinel pointer before calling Blood.
-- `extern service` functions that can return `NULL` (such as `object_cast_to` and `object_get_instance_from_id`) return `Option<std.ffi.MutPtr<u8>>` because returning `NULL` as plain `MutPtr<u8>` traps inside Blood `0.0.19` `cdylib` builds.
+- `extern service` functions that can return `NULL` (such as `object_cast_to` and `object_get_instance_from_id`) return `Option<std.ffi.MutPtr<u8>>` because returning `NULL` as plain `MutPtr<u8>` traps inside Blood `0.0.20` `cdylib` builds.
 
 ## Known security gaps
 
 - Per-instance raw byte buffers returned by `gdblood_sys_mem_alloc` depend on the extension keeping field offsets in `load_state` and `store_state` aligned with `INSTANCE_BUFFER_BYTES`.
-- Upstream Blood `0.0.19` marks its cryptography (`std.crypto`, `std.hash` BLAKE3, `pkg/bls`, `pkg/jwt`, `pkg/kzg`, `pkg/merkle`, `pkg/secp256k1`) and Transport Layer Security (TLS) packages as unaudited and not for production. Treat the entire toolchain as experimental.
+- Upstream Blood `0.0.20` marks its cryptography (`std.crypto`, `std.hash` BLAKE3, `pkg/bls`, `pkg/jwt`, `pkg/kzg`, `pkg/merkle`, `pkg/secp256k1`) and Transport Layer Security (TLS) packages as unaudited and not for production. Treat the entire toolchain as experimental.
 - Calling Blood from foreign Godot worker threads requires wrapping entry with `blood_thread_enter` and `blood_thread_leave`. `examples/hello_gdblood` does not exercise foreign-thread calls yet.
 - Blood traps do not unwind through C++. Inspect `blood_cdylib_last_trap`, `blood_last_trap_code`, and `blood_last_trap_msg` when checking trap state across the C boundary.

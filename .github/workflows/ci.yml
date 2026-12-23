@@ -63,7 +63,46 @@ jobs:
             -lm \
             -o /tmp/gdblood_dispatch_mock_test
           /tmp/gdblood_dispatch_mock_test
-      # Note: Blood prebuilt v0.0.19 release archives are still pending public
-      # publication. Add the `blood check && blood lint && blood test && blood build`
-      # and Godot 4.8 headless verifier jobs here once public release artifacts
-      # are available for Linux x86_64.
+
+  blood:
+    name: Blood Check, Lint, Test, and Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BLOOD_VERSION: "0.0.20"
+      BLOOD_ARCHIVE: "blood-0.0.20-linux-x86_64.tar.gz"
+      BLOOD_SHA256: "84c56ebaf9043debfb346ecb1e1463bfe58f95ad533884f2b26b890d7d7d91c7"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Clang
+        run: sudo apt-get update && sudo apt-get install -y clang
+      - name: Install Blood 0.0.20
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          base="https://github.com/anomalyco/blood/releases/download/v${BLOOD_VERSION}"
+          curl -fsSL "${base}/${BLOOD_ARCHIVE}" -o "${tmp}/${BLOOD_ARCHIVE}"
+          echo "${BLOOD_SHA256}  ${tmp}/${BLOOD_ARCHIVE}" | sha256sum -c -
+          install_dir="${HOME}/.local/blood"
+          mkdir -p "${install_dir}"
+          tar -xzf "${tmp}/${BLOOD_ARCHIVE}" -C "${install_dir}"
+          test -x "${install_dir}/blood"
+          test -s "${install_dir}/std-store/sysroot.k2"
+          echo "${install_dir}" >> "${GITHUB_PATH}"
+      - name: Verify Blood version
+        run: blood --version
+      - name: Check generated bindings and callback forwarder for drift
+        run: |
+          blood run gdblood_codegen.main -- --check third_party/godot/4.8-stable/extension_api.json pkg/gdblood/generated
+          blood run gdblood_codegen.main -- --check --emit-callbacks examples/hello_gdblood/hello_callbacks.c --prefix gdblood_hello --virtuals _ready,_process
+      - name: Run blood check, lint, and test
+        run: |
+          blood check
+          blood lint
+          blood test
+      - name: Build release hello_gdblood cdylib
+        run: |
+          mkdir -p examples/hello_gdblood/godot_project/bin
+          blood build hello_gdblood --release --opt 3 --lto thin --emit cdylib \
+            -o examples/hello_gdblood/godot_project/bin/libhello_gdblood.so

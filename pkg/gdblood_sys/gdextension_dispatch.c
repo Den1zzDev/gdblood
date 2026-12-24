@@ -4900,7 +4900,89 @@ int32_t gdblood_sys_string_name_equals_utf8(const void *sn_ptr, const uint8_t *u
     return eq;
 }
 
-// --- Alignment-safe memory accessors live in pkg/gdblood_sys/gdextension_memory.blood ---
+// --- Alignment-safe memory accessors ---
+// Kept in C11 because Blood 0.0.22 rejects `std.Unsafe` in external dependencies.
+
+const void *gdblood_sys_ptr_array_get(const void *const *arr, int64_t index) {
+    return (arr && index >= 0) ? arr[index] : NULL;
+}
+double gdblood_sys_deref_f64(const void *ptr) {
+    double v = 0.0;
+    if (ptr) { memcpy(&v, ptr, sizeof(v)); }
+    return v;
+}
+int64_t gdblood_sys_deref_i64(const void *ptr) {
+    int64_t v = 0;
+    if (ptr) { memcpy(&v, ptr, sizeof(v)); }
+    return v;
+}
+uint8_t gdblood_sys_deref_u8(const void *ptr) {
+    uint8_t v = 0;
+    if (ptr) { memcpy(&v, ptr, sizeof(v)); }
+    return v;
+}
+void gdblood_sys_write_f64(void *ptr, double value) {
+    if (ptr) { memcpy(ptr, &value, sizeof(value)); }
+}
+void gdblood_sys_write_i64(void *ptr, int64_t value) {
+    if (ptr) { memcpy(ptr, &value, sizeof(value)); }
+}
+void gdblood_sys_write_u8(void *ptr, uint8_t value) {
+    if (ptr) { memcpy(ptr, &value, sizeof(value)); }
+}
+
+void *gdblood_sys_slot_read_ptr(const void *base, size_t byte_offset) {
+    void *v = NULL;
+    if (base) { memcpy(&v, (const uint8_t *)base + byte_offset, sizeof(v)); }
+    return v;
+}
+void gdblood_sys_slot_write_ptr(void *base, size_t byte_offset, void *value) {
+    if (base) { memcpy((uint8_t *)base + byte_offset, &value, sizeof(value)); }
+}
+double gdblood_sys_slot_read_f64(const void *base, size_t byte_offset) {
+    double v = 0.0;
+    if (base) { memcpy(&v, (const uint8_t *)base + byte_offset, sizeof(v)); }
+    return v;
+}
+void gdblood_sys_slot_write_f64(void *base, size_t byte_offset, double value) {
+    if (base) { memcpy((uint8_t *)base + byte_offset, &value, sizeof(value)); }
+}
+int64_t gdblood_sys_slot_read_i64(const void *base, size_t byte_offset) {
+    int64_t v = 0;
+    if (base) { memcpy(&v, (const uint8_t *)base + byte_offset, sizeof(v)); }
+    return v;
+}
+void gdblood_sys_slot_write_i64(void *base, size_t byte_offset, int64_t value) {
+    if (base) { memcpy((uint8_t *)base + byte_offset, &value, sizeof(value)); }
+}
+uint8_t gdblood_sys_slot_read_u8(const void *base, size_t byte_offset) {
+    uint8_t v = 0;
+    if (base) { memcpy(&v, (const uint8_t *)base + byte_offset, sizeof(v)); }
+    return v;
+}
+void gdblood_sys_slot_write_u8(void *base, size_t byte_offset, uint8_t value) {
+    if (base) { memcpy((uint8_t *)base + byte_offset, &value, sizeof(value)); }
+}
+uint32_t gdblood_sys_slot_read_u32(const void *base, size_t byte_offset) {
+    uint32_t v = 0;
+    if (base) { memcpy(&v, (const uint8_t *)base + byte_offset, sizeof(v)); }
+    return v;
+}
+void gdblood_sys_slot_write_u32(void *base, size_t byte_offset, uint32_t value) {
+    if (base) { memcpy((uint8_t *)base + byte_offset, &value, sizeof(value)); }
+}
+void gdblood_sys_slot_copy_out(
+    const void *base, size_t byte_offset, uint8_t *out_buf, size_t len) {
+    if (base && out_buf && len > 0) {
+        memcpy(out_buf, (const uint8_t *)base + byte_offset, len);
+    }
+}
+void gdblood_sys_slot_copy_in(
+    void *base, size_t byte_offset, const uint8_t *src_buf, size_t len) {
+    if (base && src_buf && len > 0) {
+        memcpy((uint8_t *)base + byte_offset, src_buf, len);
+    }
+}
 
 static inline GDExtensionPtrBuiltInMethod gdblood_resolve_builtin_fast(
     uint32_t slot, int32_t variant_type,

@@ -1,12 +1,12 @@
 # Agent and contributor guide
 
-`gdblood` is an experimental proof-of-concept binding connecting Blood (`0.0.21` and later) to Godot `4.8` via GDExtension. Read this map and the rules below before editing the repository.
+`gdblood` is an experimental proof-of-concept binding connecting Blood (`0.0.22` and later) to Godot `4.8` via GDExtension. Read this map and the rules below before editing the repository.
 
 ## Repository map
 
 - `workspace.blood`: Blood workspace listing `pkg/gdblood_sys`, `pkg/gdblood_codegen`, `pkg/gdblood`, and `examples/hello_gdblood`.
 - `assets/gdblood.svg`: Official `gdblood` mascot artwork created by Elül (Eylül) (`CC BY-NC-ND 4.0`, see `assets/LICENSE.md`). Kept byte-identical to `examples/hello_gdblood/godot_project/icon.svg`.
-- `pkg/gdblood_sys/`: C11 dispatch shim (`gdextension_dispatch.h` and `gdextension_dispatch.c`), pure-Blood alignment-safe memory/slot accessors (`gdextension_memory.blood`, linked via Blood `0.0.21` / PR `#549`), vendored `godot_headers/gdextension_interface.h`, `extern service GdExtensionDispatch`, Godot Application Binary Interface (ABI) enum and struct mirrors (`gdextension_abi.blood`), and mock tests under `tests/dispatch_mock_test.c`.
+- `pkg/gdblood_sys/`: C11 dispatch shim (`gdextension_dispatch.h` and `gdextension_dispatch.c`, including alignment-safe memory/slot accessors), vendored `godot_headers/gdextension_interface.h`, `extern service GdExtensionDispatch`, Godot Application Binary Interface (ABI) enum and struct mirrors (`gdextension_abi.blood`), and mock tests under `tests/dispatch_mock_test.c`.
 - `pkg/gdblood_codegen/`: Blood-native `extension_api.json` parser covering all 10 top-level schema sections, O(1) indexes, allowlisted binding emitter (6 files), and C11 callback forwarder emitter (`callback_forwarder_emitter.blood`).
 - `pkg/gdblood/`: Runtime wrappers (`Gd<T>`, `linear struct GdRef<T>`, `GdString`, `GdVariant`, `GdArray`, `GdDictionary`, `GdPackedArray`, `Rid`, O(1) generational `InstanceSlotTable<T>`, `Variant` and math byte codecs, class registration, logging) and 6 generated files under `pkg/gdblood/generated/`.
 - `examples/hello_gdblood/`: Reloadable Godot `4.8` GDExtension defining `HelloSpinner` (`Node2D`) with generated `hello_callbacks.c` and headless verifier `godot_project/main_verifier.gd`.

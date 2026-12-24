@@ -964,8 +964,19 @@ int main(void) {
     assert(gdblood_sys_packed_size(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, &pba) == 0);
     gdblood_sys_packed_destroy(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY, &pba);
 
-    // Alignment-safe slot/deref/write/copy helpers moved to pure Blood
-    // (pkg/gdblood_sys/gdextension_memory.blood) via Blood 0.0.21 (PR #549).
+    // Alignment-safe bulk slot_copy_out / slot_copy_in & unaligned scalar access.
+    uint8_t raw_buf[32] = {0};
+    gdblood_sys_slot_write_f64(raw_buf, 3, 42.5);
+    assert(gdblood_sys_slot_read_f64(raw_buf, 3) == 42.5);
+    gdblood_sys_write_i64(raw_buf + 11, -987654321LL);
+    assert(gdblood_sys_deref_i64(raw_buf + 11) == -987654321LL);
+    gdblood_sys_slot_write_u32(raw_buf, 19, 0xdeadbeefU);
+    assert(gdblood_sys_slot_read_u32(raw_buf, 19) == 0xdeadbeefU);
+    uint8_t copy_in[6] = {1, 2, 3, 4, 5, 6};
+    uint8_t copy_out[6] = {0};
+    gdblood_sys_slot_copy_in(raw_buf, 5, copy_in, 6);
+    gdblood_sys_slot_copy_out(raw_buf, 5, copy_out, 6);
+    assert(memcmp(copy_in, copy_out, 6) == 0);
 
     // Recent-name cache serves repeated and alternating StringName comparisons.
     gdblood_string_name_t speed_sn = {{0}}, target_sn = {{0}};

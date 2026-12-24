@@ -18,7 +18,7 @@ Be honest about origin in every pull request:
 
 Install these tools before running checks:
 
-- Blood `0.0.21` or later with its precompiled `std-store`
+- Blood `0.0.22` or later with its precompiled `std-store`
 - Clang `16` or later (tested with `clang 23.1.7`)
 - Python 3 for `scripts/check_invariants.py`
 - Godot `4.8.stable` for Linux `x86_64` to run the headless scene verifier

@@ -5,7 +5,7 @@
 <h1 align="center">gdblood</h1>
 
 <p align="center">
-  Mascot and logo crafted by <strong>Elül (Eylül)</strong> — huge shoutout and thank you! ❤️
+  Mascot and logo crafted by my IRL friend <strong>Elül (Eylül)</strong> — huge shoutout and thank you! ❤️
 </p>
 
 Write Godot `4.8` gameplay logic in [Blood](https://github.com/anomalyco/blood) (`0.0.20` or later) and keep your scenes, UI, and wiring in GDScript. `gdblood` talks directly to Godot's C GDExtension interface without `godot-cpp` or any C++ code.

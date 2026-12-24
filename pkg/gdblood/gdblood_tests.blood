@@ -123,3 +123,40 @@ test "math builtin byte codecs round-trip losslessly" {
     let p2 = decode_projection(encode_projection(p).view_of())
     assert p2.x.x == 1.0 && p2.w.w == 16.0
 }
+
+test "inline opaque handles are fixed-size aligned storage without heap headers" {
+    assert std.mem.size_of<GdString>() == 8
+    assert std.mem.align_of<GdString>() == 8
+    assert std.mem.size_of<GdVariant>() == 40
+    assert std.mem.align_of<GdVariant>() == 8
+    assert std.mem.size_of<GdArray>() == 8
+    assert std.mem.align_of<GdArray>() == 8
+    assert std.mem.size_of<GdDictionary>() == 8
+    assert std.mem.align_of<GdDictionary>() == 8
+    assert std.mem.size_of<GdPackedArray>() == 24
+    assert std.mem.align_of<GdPackedArray>() == 8
+}
+
+@budget(max_heap_allocs: 0)
+priv fn stack_math_roundtrip_zero_alloc() -> f64 {
+    let buf: [u8; 128] = [0u8; 128]
+    let t = Transform3D {
+        basis: Basis {
+            x: Vector3 { x: 1.0, y: 0.0, z: 0.0 }
+            y: Vector3 { x: 0.0, y: 2.0, z: 0.0 }
+            z: Vector3 { x: 0.0, y: 0.0, z: 3.0 }
+        }
+        origin: Vector3 { x: -5.0, y: 6.0, z: 7.5 }
+    }
+    encode_transform3d_into(mut buf, t)
+    decode_transform3d(buf).origin.z.to_f64()
+}
+
+test "fixed-buffer math encoders round-trip with zero heap allocations" {
+    assert stack_math_roundtrip_zero_alloc() == 7.5
+    let buf: [u8; 128] = [0u8; 128]
+    let c = Color { r: 1.0, g: 0.5, b: 0.25, a: 1.0 }
+    encode_color_into(mut buf, c)
+    let out = decode_color(buf)
+    assert out.r == 1.0 && out.g == 0.5 && out.b == 0.25 && out.a == 1.0
+}

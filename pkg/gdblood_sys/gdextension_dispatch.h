@@ -18,8 +18,19 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC visibility push(hidden)
+#endif
+
 #ifdef __cplusplus
 extern "C" {
+#endif
+
+// Internal C-ABI symbols are resolved at link time inside the same shared library.
+#if defined(__GNUC__) || defined(__clang__)
+#define GDBLOOD_SYS_VIS __attribute__((visibility("hidden")))
+#else
+#define GDBLOOD_SYS_VIS
 #endif
 
 #ifdef REAL_T_IS_DOUBLE
@@ -304,6 +315,169 @@ void gdblood_sys_ptrcall_string_0(void *method_bind, void *object_ptr, void *out
 void *gdblood_sys_ptrcall_obj_0(void *method_bind, void *object_ptr);
 void gdblood_sys_ptrcall_void_obj(void *method_bind, void *object_ptr, void *arg_object);
 
+// Direct single-call fast paths for common generated bindings.
+uint64_t gdblood_sys_ptrcall_slot_rid_0_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr);
+uint8_t gdblood_sys_ptrcall_slot_return_0_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t ret_kind,
+    uint8_t *out_buf, size_t out_cap);
+int64_t gdblood_sys_ptrcall_slot_string_0_into_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t string_kind,
+    uint8_t *out_buf, size_t out_cap);
+void gdblood_sys_ptrcall_slot_void_string_utf8_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t string_kind,
+    const uint8_t *utf8, size_t utf8_len);
+uint8_t gdblood_sys_ptrcall_slot_bool_string_utf8_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t string_kind,
+    const uint8_t *utf8, size_t utf8_len);
+int64_t gdblood_sys_ptrcall_slot_i64_string_utf8_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t string_kind,
+    const uint8_t *utf8, size_t utf8_len);
+double gdblood_sys_ptrcall_slot_f64_string_utf8_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t string_kind,
+    const uint8_t *utf8, size_t utf8_len);
+void *gdblood_sys_ptrcall_slot_obj_string_utf8_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t string_kind,
+    const uint8_t *utf8, size_t utf8_len);
+uint8_t gdblood_sys_ptrcall_slot_bool_string2_utf8_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t string_kind,
+    const uint8_t *a, size_t a_len, const uint8_t *b, size_t b_len);
+void gdblood_sys_ptrcall_slot_void_raw1_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t arg_kind, const uint8_t *arg_bytes);
+uint8_t gdblood_sys_ptrcall_slot_return_raw1_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t arg_kind, const uint8_t *arg_bytes,
+    int32_t ret_kind, uint8_t *out_buf, size_t out_cap);
+void gdblood_sys_ptrcall_slot_void_i64_bool_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int64_t a, uint8_t b);
+void gdblood_sys_ptrcall_slot_void_f64_bool_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, double a, uint8_t b);
+void gdblood_sys_ptrcall_slot_void_i64_i64_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int64_t a, int64_t b);
+void gdblood_sys_ptrcall_slot_void_i64_i64_i64_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int64_t a, int64_t b, int64_t c);
+void gdblood_sys_ptrcall_slot_void_obj_bool_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, void *arg_object, uint8_t flag);
+void gdblood_sys_ptrcall_slot_void_vec2_bool_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, float x, float y, uint8_t flag);
+void gdblood_sys_ptrcall_slot_void_obj_bool_i64_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, void *arg_object, uint8_t flag, int64_t value);
+void *gdblood_sys_ptrcall_slot_obj_i64_bool_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int64_t value, uint8_t flag);
+void gdblood_sys_ptrcall_slot_void_i64_f64_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int64_t a, double b);
+void *gdblood_sys_ptrcall_slot_return_raw1_obj_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t arg_kind, const uint8_t *arg_bytes);
+void gdblood_sys_ptrcall_slot_void_vec3_f64_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, float x, float y, float z, double angle);
+
+// Direct container operations (avoid temporary Variant handles in Blood).
+void gdblood_sys_array_push_i64(void *array_ptr, int64_t value);
+void gdblood_sys_array_push_f64(void *array_ptr, double value);
+void gdblood_sys_array_push_string_utf8(void *array_ptr, const uint8_t *utf8, size_t len);
+uint8_t gdblood_sys_dictionary_set_str_i64(
+    void *dict_ptr, const uint8_t *key, size_t key_len, int64_t value);
+uint8_t gdblood_sys_dictionary_set_str_utf8(
+    void *dict_ptr, const uint8_t *key, size_t key_len, const uint8_t *value, size_t value_len);
+uint8_t gdblood_sys_dictionary_get_str_variant(
+    const void *dict_ptr, const uint8_t *key, size_t key_len, void *out_var);
+
+// Fused slot <-> Variant conversions (one C-ABI crossing per property read/write).
+void gdblood_sys_variant_store_slot_f64(void *base, size_t offset, const void *var_ptr);
+void gdblood_sys_variant_store_slot_i64(void *base, size_t offset, const void *var_ptr);
+void gdblood_sys_variant_store_slot_bool(void *base, size_t offset, const void *var_ptr);
+void gdblood_sys_variant_store_slot_object(void *base, size_t offset, const void *var_ptr);
+void gdblood_sys_variant_load_slot_f64(const void *base, size_t offset, void *out_var);
+void gdblood_sys_variant_load_slot_i64(const void *base, size_t offset, void *out_var);
+void gdblood_sys_variant_load_slot_bool(const void *base, size_t offset, void *out_var);
+void gdblood_sys_variant_load_slot_object(const void *base, size_t offset, void *out_var);
+
+// Direct single-call builtin-method fast paths (raw math/scalar self, args, and return).
+uint8_t gdblood_sys_builtin_call_raw0_fast(
+    uint32_t slot, int32_t variant_type,
+    const uint8_t *name, size_t name_len, int64_t hash,
+    const uint8_t *self_bytes, int32_t ret_kind,
+    uint8_t *out_buf, size_t out_cap);
+uint8_t gdblood_sys_builtin_call_raw1_fast(
+    uint32_t slot, int32_t variant_type,
+    const uint8_t *name, size_t name_len, int64_t hash,
+    const uint8_t *self_bytes,
+    int32_t arg0_kind, const uint8_t *arg0_bytes,
+    int32_t ret_kind, uint8_t *out_buf, size_t out_cap);
+uint8_t gdblood_sys_builtin_call_raw2_fast(
+    uint32_t slot, int32_t variant_type,
+    const uint8_t *name, size_t name_len, int64_t hash,
+    const uint8_t *self_bytes,
+    int32_t arg0_kind, const uint8_t *arg0_bytes,
+    int32_t arg1_kind, const uint8_t *arg1_bytes,
+    int32_t ret_kind, uint8_t *out_buf, size_t out_cap);
+
+// Direct single-call utility-function fast paths for common scalar signatures.
+void gdblood_sys_utility_void_0_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash);
+double gdblood_sys_utility_f64_0_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash);
+int64_t gdblood_sys_utility_i64_0_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash);
+double gdblood_sys_utility_f64_1_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, double a);
+int64_t gdblood_sys_utility_f64_return_i64_1_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, double a);
+uint8_t gdblood_sys_utility_f64_return_bool_1_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, double a);
+double gdblood_sys_utility_f64_2_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, double a, double b);
+uint8_t gdblood_sys_utility_f64_bool_2_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, double a, double b);
+double gdblood_sys_utility_f64_3_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash,
+    double a, double b, double c);
+double gdblood_sys_utility_f64_5_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash,
+    double a, double b, double c, double d, double e);
+int64_t gdblood_sys_utility_i64_1_i64_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, int64_t a);
+uint8_t gdblood_sys_utility_i64_bool_1_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, int64_t a);
+void gdblood_sys_utility_void_i64_1_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, int64_t a);
+int64_t gdblood_sys_utility_i64_i64_2_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, int64_t a, int64_t b);
+int64_t gdblood_sys_utility_i64_i64_i64_3_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash,
+    int64_t a, int64_t b, int64_t c);
+int64_t gdblood_sys_utility_f64_i64_2_i64_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, double a, int64_t b);
+
+// Single-call signal emission for common exact payloads.
+int32_t gdblood_sys_emit_signal_0_fast(
+    void *object_ptr, const uint8_t *signal_name, size_t signal_len);
+int32_t gdblood_sys_emit_signal_f64_fast(
+    void *object_ptr, const uint8_t *signal_name, size_t signal_len, double value);
+int32_t gdblood_sys_emit_signal_f64_i64_fast(
+    void *object_ptr, const uint8_t *signal_name, size_t signal_len, double a, int64_t b);
+
 // Single-call slot-indexed ptrcall fast paths (1 FFI crossing, O(1) array lookup).
 void gdblood_sys_ptrcall_slot_void_0(
     uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
@@ -583,34 +757,16 @@ int32_t gdblood_sys_emit_signal_commit(void);
 void gdblood_sys_string_set_variant(void *out_var, const uint8_t *utf8, size_t len);
 int32_t gdblood_sys_string_name_equals_utf8(const void *sn_ptr, const uint8_t *utf8, size_t len);
 
-// Alignment-safe helpers for reading/writing raw arguments inside Blood callbacks.
-const void *gdblood_sys_ptr_array_get(const void *const *arr, int64_t index);
-double gdblood_sys_deref_f64(const void *ptr);
-int64_t gdblood_sys_deref_i64(const void *ptr);
-uint8_t gdblood_sys_deref_u8(const void *ptr);
-void gdblood_sys_write_f64(void *ptr, double value);
-void gdblood_sys_write_i64(void *ptr, int64_t value);
-void gdblood_sys_write_u8(void *ptr, uint8_t value);
-void gdblood_sys_bytes_copy_out(const void *src, uint8_t *out_buf, size_t len);
-void gdblood_sys_bytes_copy_in(void *dst, const uint8_t *src_buf, size_t len);
-
-// Alignment-safe typed & bulk slot accessors for instance state buffers allocated via
-// gdblood_sys_mem_alloc (avoids `std.Unsafe` in extension Blood code).
-void *gdblood_sys_slot_read_ptr(const void *base, size_t byte_offset);
-void gdblood_sys_slot_write_ptr(void *base, size_t byte_offset, void *value);
-double gdblood_sys_slot_read_f64(const void *base, size_t byte_offset);
-void gdblood_sys_slot_write_f64(void *base, size_t byte_offset, double value);
-int64_t gdblood_sys_slot_read_i64(const void *base, size_t byte_offset);
-void gdblood_sys_slot_write_i64(void *base, size_t byte_offset, int64_t value);
-uint8_t gdblood_sys_slot_read_u8(const void *base, size_t byte_offset);
-void gdblood_sys_slot_write_u8(void *base, size_t byte_offset, uint8_t value);
-void gdblood_sys_slot_copy_out(
-    const void *base, size_t byte_offset, uint8_t *out_buf, size_t len);
-void gdblood_sys_slot_copy_in(
-    void *base, size_t byte_offset, const uint8_t *src_buf, size_t len);
+// Alignment-safe helpers (`ptr_array_get`, `deref_*`, `write_*`, and `slot_*`)
+// are implemented in pure Blood in `pkg/gdblood_sys/gdextension_memory.blood`
+// using `std.Unsafe` inside `@export` roots, linked via Blood 0.0.21 (PR #549).
 
 #ifdef __cplusplus
 }
+#endif
+
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC visibility pop
 #endif
 
 #endif  // GDBLOOD_SYS_GDEXTENSION_DISPATCH_H_

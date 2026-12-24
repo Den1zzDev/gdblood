@@ -1,6 +1,6 @@
 # Architecture
 
-`gdblood` uses the same three-layer design as `godot-rust` (`gdext`), adapted to Blood `0.0.20` package, Foreign Function Interface (FFI), and ownership rules. Each layer keeps Godot's C Application Binary Interface (ABI) isolated from game code.
+`gdblood` uses the same three-layer design as `godot-rust` (`gdext`), adapted to Blood `0.0.21` package, Foreign Function Interface (FFI), and ownership rules. Each layer keeps Godot's C Application Binary Interface (ABI) isolated from game code.
 
 ## Layer boundaries
 
@@ -21,17 +21,16 @@ Godot 4.8 C ABI (gdextension_interface.h and GDExtensionClassCreationInfo6)
 
 ## Why `gdblood_sys` keeps a C11 dispatch file
 
-Godot `4.8` exposes 179 `GDExtensionInterface*` typedefs in `gdextension_interface.h` (the `GetProcAddress` loader plus 178 runtime function pointers) and passes C structs up to 160 B across the ABI. Five Blood `0.0.20` limits prevent implementing `gdblood_sys` in pure Blood today (tracked upstream in [`anomalyco/blood#346`](https://github.com/anomalyco/blood/issues/346) — fixed on `dev` by PR [`#549`](https://github.com/anomalyco/blood/pull/549), scheduled after `v0.0.20` — and [`anomalyco/blood#347`](https://github.com/anomalyco/blood/issues/347)):
+Godot `4.8` exposes 179 `GDExtensionInterface*` typedefs in `gdextension_interface.h` (the `GetProcAddress` loader plus 178 runtime function pointers) and passes C structs up to 160 B across the ABI. Four Blood `0.0.21` limits prevent implementing all of `gdblood_sys` in pure Blood today (upstream [`anomalyco/blood#346`](https://github.com/anomalyco/blood/issues/346) is fixed in Blood `0.0.21` by PR [`#549`](https://github.com/anomalyco/blood/pull/549), while [`anomalyco/blood#347`](https://github.com/anomalyco/blood/issues/347) remains open):
 
 1. `@export` functions can only list `extern service` items without `@indirect` in their `needs` row, and `std.ffi.CFn<F>` exposes no call operation.
 2. Blood cannot take raw function-pointer addresses of `@export` or `@c_fn` symbols to fill C callback tables, because `service_wiring` rejects them as values.
 3. Blood provides no mutable global variables or user thread-local storage to hold the function pointers returned by `get_proc_address`.
-4. `blood build <pkg> --emit cdylib` emits `@export` symbols from `<pkg>` only, so dependency `@export` symbols referenced via `extern service` fail to link, and ordinary library `pub fn` items cannot `provide { std.Unsafe }`.
-5. Package manifests restrict `include_dirs` to paths inside the declaring package, so `pkg/gdblood_sys/godot_headers/gdextension_interface.h` stores a verbatim copy of `third_party/godot/4.8-stable/gdextension_interface.h`.
+4. Package manifests restrict `include_dirs` to paths inside the declaring package, so `pkg/gdblood_sys/godot_headers/gdextension_interface.h` stores a verbatim copy of `third_party/godot/4.8-stable/gdextension_interface.h`.
 
-To match Godot's exact layout and calling conventions, `pkg/gdblood_sys/gdextension_dispatch.c` compiles against the official header with `-std=c11 -O2 -Wall -Wextra -Werror -fPIC`. It loads 84 of the 178 runtime procs (64 named `gdblood_load_symbol` calls and 20 `packed_*` operator-index procs). It exports 285 `gdblood_sys_*` C symbols, which `pkg/gdblood_sys/gdextension_interface.blood` wraps in 297 Blood declarations because some C symbols have extra `@ptr` slice aliases.
+*(Ordinary library `pub fn` items still cannot `provide { std.Unsafe }`, so `gdblood_sys` hosts its 19 alignment-safe memory, pointer-array, and slot accessors inside `@export` roots in `pkg/gdblood_sys/gdextension_memory.blood`. With PR `#549` in Blood `0.0.21`, `blood build hello_gdblood --emit cdylib` links those dependency `@export`s internally without publishing them in the extension's dynamic symbol table, keeping `pkg/gdblood` and `examples/` completely free of `std.Unsafe`.)*
 
-It also hosts bulk `slot_copy_in` and `slot_copy_out` functions plus alignment-safe `memcpy` accessors so `pkg/gdblood` and `examples/` contain zero `std.Unsafe` references.
+To match Godot's exact layout and calling conventions, `pkg/gdblood_sys/gdextension_dispatch.c` compiles against the official header with `-std=c11 -O3 -Wall -Wextra -fPIC` in package builds (the verification gate also compiles it with `-O2 -Werror` for both `float_64` and `REAL_T_IS_DOUBLE`). `gdextension_dispatch.h` wraps its prototypes in `#pragma GCC visibility push(hidden)` so Blood calls stay direct inside the shared object. It loads 84 of the 178 runtime procs (64 named `gdblood_load_symbol` calls and 20 `packed_*` operator-index procs). It defines 324 `gdblood_sys_*` C symbols, and `pkg/gdblood_sys/gdextension_memory.blood` provides 19 more in pure Blood; `pkg/gdblood_sys/gdextension_interface.blood` wraps them in 355 Blood declarations because some symbols have extra `@ptr` slice aliases.
 
 ## Verified `@repr(C)` ABI mirrors
 
@@ -48,17 +47,19 @@ Blood `cdylib` builds enforce three rules at the C boundary:
 
 - **Symbol visibility**: The linker version script hides all symbols except `@export` items. Extension entry points such as `gdblood_hello_library_init` must use `@export(...)` in Blood and call the generated C bootstrapper, which registers callback pointers with `gdblood_sys_init`.
 - **Non-null and disjoint pointers**: Generated `@export` wrappers trap with `assertion_failed` if a non-optional pointer parameter is `NULL` or aliases a writable parameter. The generated C forwarder omits unused nullable Godot pointers (`args` for 0-argument calls, `ret` for `void` virtuals) or substitutes a non-null sentinel pointer before calling Blood.
-- **Nullable pointer returns**: Returning `NULL` from an `extern service` function typed `-> std.ffi.MutPtr<u8>` traps inside Blood `0.0.20` `cdylib` builds. Functions that can return `NULL` (including `object_cast_to`, `object_cast_to_class_slot`, and `object_get_instance_from_id`) return `Option<std.ffi.MutPtr<u8>>` so `NULL` maps to `.None`.
+- **Nullable pointer returns**: Returning `NULL` from an `extern service` function typed `-> std.ffi.MutPtr<u8>` traps inside Blood `0.0.21` `cdylib` builds. Functions that can return `NULL` (including `object_cast_to`, `object_cast_to_class_slot`, and `object_get_instance_from_id`) return `Option<std.ffi.MutPtr<u8>>` so `NULL` maps to `.None`.
 
 ## Zero-copy buffers, linear handles, and instance state
 
-`gdblood` avoids `std.Unsafe` and cuts unnecessary allocations using three patterns:
+`gdblood` avoids `std.Unsafe` and cuts unnecessary allocations using these patterns:
 
 - **Single-pointer `@ptr` buffers**: `extern service GdExtensionDispatch` annotates slice parameters with `@ptr [u8]` and `@ptr mut [u8]` so Blood slices and `Bytes` pass to C directly.
-- **Zero-copy strings**: Runtime, codegen, and example code slice strings via `let b: [u8] = s` rather than `std.bytes.of_str(s)` (`0` calls remain in `pkg/gdblood/` and `examples/`). Reading a Godot UTF-8 string allocates a single `Bytes.zeroed` buffer.
-- **Linear handle types**: `gdblood.GdRef<T>`, `GdString`, `GdVariant`, `GdArray`, `GdDictionary`, and `GdPackedArray` are `linear struct` types, so the compiler enforces explicit `release` or ownership transfer. Because Godot `4.8`'s `classdb_construct_object3("RefCounted")` starts with `ref_count() == 1`, `GdRef.construct` calls `init_ref()` only when `ref_count() == 0`. `gdextension_dispatch.c` resolves the four `mb_ref_*` method binds lazily on first use because `ClassDB` may not expose `RefCounted` during `library_init`.
+- **Zero-copy strings**: Runtime, codegen, and example code slice strings via `let b: [u8] = s` rather than `std.bytes.of_str(s)` (`0` calls remain in `pkg/gdblood/` and `examples/`). Hot zero-argument string returns copy directly into a caller stack buffer (`ptrcall_slot_string_0_into_fast`), and cold Godot UTF-8 reads fall back to a single `Bytes.zeroed` buffer.
+- **Inline handles**: `GdString`, `GdVariant`, `GdArray`, `GdDictionary`, and `GdPackedArray` are inline fixed-size `@repr(C)` byte structs (8/40/8/8/24 B, 8-byte aligned) with zero hidden heap headers; `GdRef<T>` remains a linear owning handle.
+- **Linear ownership types**: `gdblood.GdRef<T>` and the container handles enforce explicit `release` or ownership transfer, so the compiler rejects leaked handles.
+- **Single-crossing C fast paths**: Generated method/utility/builtin calls select direct `*_fast` C helpers when signatures match, fused `variant_load_slot_*`/`variant_store_slot_*` helpers handle property slot conversions, and direct container/signal helpers avoid temporary `Variant` handles. Staged fallback paths remain for uncommon signatures. Because Godot `4.8`'s `classdb_construct_object3("RefCounted")` starts with `ref_count() == 1`, `GdRef.construct` calls `init_ref()` only when `ref_count() == 0`. `gdextension_dispatch.c` resolves the four `mb_ref_*` method binds lazily on first use because `ClassDB` may not expose `RefCounted` during `library_init`.
 
-For per-instance data, `gdblood_hello_create_instance` allocates a 56 B `@repr(C)`-matched buffer via Godot's `mem_alloc2`. It checks both `owner` and `state_raw` for `NULL`, destroys `owner` if allocation fails, initializes `HelloSpinnerState`, and attaches it with `object_set_instance`. `load_state` and `store_state` copy all 56 B in one call using `slot_copy_out` and `slot_copy_in`, and `gdblood_hello_free_instance` frees the buffer with `mem_free2`.
+For per-instance data, `gdblood_hello_create_instance` allocates a 56 B `@repr(C)`-matched buffer via Godot's `mem_alloc2`. It checks both `owner` and `state_raw` for `NULL`, destroys `owner` if allocation fails, initializes `HelloSpinnerState`, and attaches it with `object_set_instance`. `encode_into`/`decode` and `load_state`/`store_state` use stack buffers and copy all 56 B in one C call (`slot_copy_out`/`slot_copy_in`), with zero per-update heap allocation; `gdblood_hello_free_instance` frees the buffer with `mem_free2`.
 
 If you prefer storing movable Blood values without manual byte offsets, use `gdblood.InstanceSlotTable<T>`. It reuses freed slots in O(1) via a free list and encodes handles as `(generation << 32) | (index + 1)` using a 32-bit `@overflow(wrap)` counter to reject stale handles. A `@budget(max_heap_allocs: 0)` test verifies zero allocations during steady-state reuse.
 
@@ -92,7 +93,7 @@ During `gdblood_sys_init`, the dispatch layer validates every required function 
 
 ## Standalone C11 mock test suite
 
-`pkg/gdblood_sys/tests/dispatch_mock_test.c` (703 lines) mocks `GDExtensionInterfaceGetProcAddress` and runs under ASan and UBSan with no Godot binary required. It calls 89 `gdblood_sys_*` functions to test cache growth, dense slot arrays, C11 `thrd_create` and `thrd_join` TSS teardown, metadata, casting, instance bindings, editor hooks, `PackedByteArray`, and bulk `slot_copy_in` and `slot_copy_out`.
+`pkg/gdblood_sys/tests/dispatch_mock_test.c` (1,251 lines) mocks `GDExtensionInterfaceGetProcAddress` and runs under ASan and UBSan with no Godot binary required. It calls 151 `gdblood_sys_*` C functions covering every fast path: cache growth, dense slot arrays, C11 `thrd_create`/`thrd_join` TSS teardown, metadata, casting, instance bindings, editor hooks, `PackedByteArray`, recent-name cache, string-argument/raw-math/mixed-scalar ptrcalls, utility/builtin helpers, direct array/dictionary ops, fused Variant↔slot helpers, and single-call signal emission. (The 19 alignment-safe memory/slot/deref helpers now live in `pkg/gdblood_sys/gdextension_memory.blood`.)
 
 `scripts/check_invariants.py` confirms generated file banners and checks that callback `typedef` and `extern` declarations in `examples/hello_gdblood/hello_callbacks.c` match `pkg/gdblood_sys/gdextension_dispatch.h`.
 
@@ -111,4 +112,4 @@ These measurements track internal `gdblood` changes between commits [`e05b783`](
 | Codegen wall time | 26.8 ms | not measured | 29.2 ms | **4.5x lines/s** | 1,799 to 8,841 lines (+8.8% ms) |
 | `libhello_gdblood.so` size | 163.4 KB | not measured | 277.2 KB | +69.6% | 28 to 84 procs, 148 to 285 symbols |
 
-Across `pkg/gdblood/` and `examples/hello_gdblood/`, calls to `std.bytes.of_str` dropped from 591 to 0. On `e05b783`, `blood build --emit cdylib` produced byte-identical `163,416 B` binaries with default flags and `--release --opt 3 --lto thin`, while `--dev` produced `306,560 B`. In `examples/hello_gdblood/extension_entry.blood`, `load_state` and `store_state` each allocate a temporary 56 B `Bytes` buffer per update; removing those allocations is a remaining hot-path opportunity.
+Across `pkg/gdblood/` and `examples/hello_gdblood/`, calls to `std.bytes.of_str` dropped from 591 to 0. On `e05b783`, `blood build --emit cdylib` produced byte-identical `163,416 B` binaries with default flags and `--release --opt 3 --lto thin`, while `--dev` produced `306,560 B`. With inline handles, fused property helpers, generated single-call fast paths, hidden C visibility, and the 19 pure-Blood memory/slot accessors in `gdextension_memory.blood` (linked via Blood `0.0.21` / PR `#549`), the current optimized `libhello_gdblood.so` is `333,488 B` (already stripped) with 324 C symbols plus 19 internal Blood `@export` helpers; `load_state`/`store_state` no longer allocate temporary `Bytes` buffers per update.

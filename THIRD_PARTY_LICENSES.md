@@ -25,6 +25,6 @@ The Godot Engine project distributes these files under the MIT License.
 
 ## Blood compiler and standard library
 
-`gdblood` targets Blood `0.0.20` and later and links only against Blood's standard library (`std`). It requires no external Blood packages (`pkg/*`).
+`gdblood` targets Blood `0.0.21` and later and links only against Blood's standard library (`std`). It requires no external Blood packages (`pkg/*`).
 
 This summary is not legal advice. Check the copyright headers in `third_party/godot/4.8-stable/` and your installed Blood toolchain before redistributing builds.

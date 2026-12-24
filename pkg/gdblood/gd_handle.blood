@@ -190,7 +190,7 @@ pub enum InstanceSlot<T> {
 ///
 /// Handles pack `(generation << 32) | (slot_index + 1)` so freed handles become
 /// permanently invalid (ABA-safe) and handle `0` is always vacant.
-/// Note: Blood `0.0.19` has no mutable globals or user-facing TLS, so extensions
+/// Note: Blood `0.0.21` has no mutable globals or user-facing TLS, so extensions
 /// hold a table inside explicit owner state rather than a global static.
 pub struct InstanceSlotTable<T> {
     priv slots: Vec<InstanceSlot<T>> = []

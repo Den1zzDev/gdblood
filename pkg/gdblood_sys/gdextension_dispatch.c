@@ -490,6 +490,15 @@ typedef struct {
     uint32_t cap;
 } gdblood_prop_list_t;
 
+#define GDBLOOD_RECENT_NAME_SLOTS 8
+
+typedef struct {
+    uint8_t occupied;
+    uint8_t raw[8];
+    uint16_t len;
+    uint8_t text[GDBLOOD_MAX_NAME_BYTES];
+} gdblood_recent_name_t;
+
 typedef struct {
     uint64_t epoch;
 
@@ -521,6 +530,10 @@ typedef struct {
     gdblood_var_stage_t varcall_stage;
     gdblood_ptrcall_stage_t ptrcall_stage;
     gdblood_prop_list_t prop_list;
+
+    // Small recent-name cache for hot property/name equality checks (copies raw StringName bits).
+    gdblood_recent_name_t recent_names[GDBLOOD_RECENT_NAME_SLOTS];
+    uint8_t recent_name_next;
 
     // Return / diagnostic buffers.
     float last_f32[4];
@@ -573,14 +586,28 @@ static void gdblood_clear_spec_stage(gdblood_spec_stage_t *stage) {
     for (uint32_t i = 0; i < stage->default_arg_count; ++i) {
         gdblood_destroy_variant_safe(&stage->default_args[i]);
     }
-    memset(stage, 0, sizeof(*stage));
+    stage->class_len = 0;
+    stage->member_len = 0;
+    stage->return_class_len = 0;
+    stage->tag = 0;
+    stage->flags = 0;
+    stage->has_return = 0;
+    stage->return_variant_type = 0;
+    stage->return_metadata = 0;
+    stage->arg_count = 0;
+    stage->default_arg_count = 0;
+    stage->overflowed = 0;
 }
 
 static void gdblood_clear_var_stage(gdblood_var_stage_t *stage) {
     for (int64_t i = 0; i < stage->arg_count; ++i) {
         gdblood_destroy_variant_safe(&stage->args[i]);
     }
-    memset(stage, 0, sizeof(*stage));
+    stage->object_ptr = NULL;
+    stage->method_bind = NULL;
+    stage->signal_len = 0;
+    stage->arg_count = 0;
+    stage->overflowed = 0;
 }
 
 static void gdblood_clear_ptrcall_stage(gdblood_ptrcall_stage_t *stage) {
@@ -611,7 +638,13 @@ static void gdblood_clear_ptrcall_stage(gdblood_ptrcall_stage_t *stage) {
                 break;
         }
     }
-    memset(stage, 0, sizeof(*stage));
+    stage->self_owns_copy = 0;
+    stage->self_variant_type = 0;
+    stage->arg_count = 0;
+    stage->overflowed = 0;
+    stage->kind = GDBLOOD_CALL_METHOD;
+    stage->target_fn = NULL;
+    stage->object_ptr = NULL;
 }
 
 static void gdblood_clear_prop_list(gdblood_prop_list_t *pl, uint8_t destroy_strings) {
@@ -710,11 +743,29 @@ static void gdblood_load_symbol(void **slot, const char *name) {
 }
 
 static uint64_t gdblood_hash_bytes(const uint8_t *bytes, size_t len, uint64_t seed) {
-    uint64_t h = seed ^ 1469598103934665603ULL;
-    for (size_t i = 0; i < len; ++i) {
-        h ^= (uint64_t)bytes[i];
-        h *= 1099511628211ULL;
+    // Fast 64-bit chunk hash (FNV-style avalanche, no allocation, alignment-safe).
+    uint64_t h = seed ^ (1469598103934665603ULL + ((uint64_t)len * 0x9e3779b97f4a7c15ULL));
+    size_t i = 0;
+    if (bytes) {
+        while (i + 8 <= len) {
+            uint64_t k;
+            memcpy(&k, bytes + i, sizeof(k));
+            k ^= k >> 33;
+            k *= 0xff51afd7ed558ccdULL;
+            k ^= k >> 33;
+            h ^= k;
+            h *= 0x9e3779b97f4a7c15ULL;
+            h ^= h >> 29;
+            i += 8;
+        }
     }
+    uint64_t tail = 0;
+    for (size_t j = 0; i + j < len; ++j) {
+        tail |= ((uint64_t)(bytes ? bytes[i + j] : 0)) << (j * 8);
+    }
+    h ^= tail;
+    h *= 0x9e3779b97f4a7c15ULL;
+    h ^= h >> 32;
     return h;
 }
 
@@ -2696,89 +2747,739 @@ void gdblood_sys_ptrcall_void_obj(void *method_bind, void *object_ptr, void *arg
     g_rt.object_ptrcall(method_bind, object_ptr, args, NULL);
 }
 
+static inline void *gdblood_resolve_slot_fast(
+    uint32_t slot,
+    const uint8_t *cls, size_t cls_len,
+    const uint8_t *mth, size_t mth_len,
+    int64_t hash) {
+    gdblood_tls_state_t *tls = g_tls;
+    if (GDBLOOD_LIKELY(tls != NULL && tls->epoch == g_rt.epoch &&
+                      slot < tls->mb_slots_cap)) {
+        void *mb = tls->mb_slots[slot];
+        if (GDBLOOD_LIKELY(mb != NULL)) {
+            tls->mb_slot_hits++;
+            return mb;
+        }
+    }
+    return gdblood_sys_get_method_bind_slot(slot, cls, cls_len, mth, mth_len, hash);
+}
+
+static inline void gdblood_ptrcall_raw(
+    void *mb, void *object_ptr,
+    const GDExtensionConstTypePtr *args, void *ret) {
+    g_rt.object_ptrcall((GDExtensionMethodBindPtr)mb, object_ptr, args, ret);
+}
+
 static void gdblood_report_null_bind(const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len) {
     (void)cls; (void)cls_len; (void)mth; (void)mth_len;
     gdblood_report_internal_error("failed to resolve Godot MethodBind", "gdblood_sys_ptrcall_slot");
 }
 
-#define GDBLOOD_RESOLVE_SLOT_OR_RETURN(slot, cls, cls_len, mth, mth_len, hash, ret_expr) \
-    void *_mb = gdblood_sys_get_method_bind_slot((slot), (cls), (cls_len), (mth), (mth_len), (hash)); \
-    if (GDBLOOD_UNLIKELY(!_mb)) { \
-        gdblood_report_null_bind((cls), (cls_len), (mth), (mth_len)); \
-        return ret_expr; \
+static void *gdblood_resolve_slot_checked(
+    uint32_t slot,
+    const uint8_t *cls, size_t cls_len,
+    const uint8_t *mth, size_t mth_len,
+    int64_t hash) {
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) {
+        gdblood_report_null_bind(cls, cls_len, mth, mth_len);
     }
+    return mb;
+}
 
 void gdblood_sys_ptrcall_slot_void_0(
     uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
     int64_t hash, void *object_ptr) {
-    GDBLOOD_RESOLVE_SLOT_OR_RETURN(slot, cls, cls_len, mth, mth_len, hash, );
-    gdblood_sys_ptrcall_void_0(_mb, object_ptr);
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_checked(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    gdblood_ptrcall_raw(mb, object_ptr, NULL, NULL);
 }
 void gdblood_sys_ptrcall_slot_void_f64(
     uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
     int64_t hash, void *object_ptr, double value) {
-    GDBLOOD_RESOLVE_SLOT_OR_RETURN(slot, cls, cls_len, mth, mth_len, hash, );
-    gdblood_sys_ptrcall_void_f64(_mb, object_ptr, value);
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_checked(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    GDExtensionConstTypePtr args[1] = {&value};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
 }
 double gdblood_sys_ptrcall_slot_f64_0(
     uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
     int64_t hash, void *object_ptr) {
-    GDBLOOD_RESOLVE_SLOT_OR_RETURN(slot, cls, cls_len, mth, mth_len, hash, 0.0);
-    return gdblood_sys_ptrcall_f64_0(_mb, object_ptr);
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return 0.0; }
+    void *mb = gdblood_resolve_slot_checked(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return 0.0; }
+    double ret = 0.0;
+    gdblood_ptrcall_raw(mb, object_ptr, NULL, &ret);
+    return ret;
 }
 void gdblood_sys_ptrcall_slot_void_i64(
     uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
     int64_t hash, void *object_ptr, int64_t value) {
-    GDBLOOD_RESOLVE_SLOT_OR_RETURN(slot, cls, cls_len, mth, mth_len, hash, );
-    gdblood_sys_ptrcall_void_i64(_mb, object_ptr, value);
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_checked(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    GDExtensionConstTypePtr args[1] = {&value};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
 }
 int64_t gdblood_sys_ptrcall_slot_i64_0(
     uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
     int64_t hash, void *object_ptr) {
-    GDBLOOD_RESOLVE_SLOT_OR_RETURN(slot, cls, cls_len, mth, mth_len, hash, 0);
-    return gdblood_sys_ptrcall_i64_0(_mb, object_ptr);
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return 0; }
+    void *mb = gdblood_resolve_slot_checked(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return 0; }
+    int64_t ret = 0;
+    gdblood_ptrcall_raw(mb, object_ptr, NULL, &ret);
+    return ret;
 }
 void gdblood_sys_ptrcall_slot_void_bool(
     uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
     int64_t hash, void *object_ptr, uint8_t value) {
-    GDBLOOD_RESOLVE_SLOT_OR_RETURN(slot, cls, cls_len, mth, mth_len, hash, );
-    gdblood_sys_ptrcall_void_bool(_mb, object_ptr, value);
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_checked(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    GDExtensionBool v = value ? 1 : 0;
+    GDExtensionConstTypePtr args[1] = {&v};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
 }
 uint8_t gdblood_sys_ptrcall_slot_bool_0(
     uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
     int64_t hash, void *object_ptr) {
-    GDBLOOD_RESOLVE_SLOT_OR_RETURN(slot, cls, cls_len, mth, mth_len, hash, 0);
-    return gdblood_sys_ptrcall_bool_0(_mb, object_ptr);
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return 0; }
+    void *mb = gdblood_resolve_slot_checked(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return 0; }
+    GDExtensionBool ret = 0;
+    gdblood_ptrcall_raw(mb, object_ptr, NULL, &ret);
+    return (uint8_t)ret;
 }
 void gdblood_sys_ptrcall_slot_void_vec2(
     uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
     int64_t hash, void *object_ptr, float x, float y) {
-    GDBLOOD_RESOLVE_SLOT_OR_RETURN(slot, cls, cls_len, mth, mth_len, hash, );
-    gdblood_sys_ptrcall_void_vec2(_mb, object_ptr, x, y);
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_checked(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    gdblood_vec2_t v = {(gdblood_real_t)x, (gdblood_real_t)y};
+    GDExtensionConstTypePtr args[1] = {&v};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
 }
 void gdblood_sys_ptrcall_slot_void_vec3(
     uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
     int64_t hash, void *object_ptr, float x, float y, float z) {
-    GDBLOOD_RESOLVE_SLOT_OR_RETURN(slot, cls, cls_len, mth, mth_len, hash, );
-    gdblood_sys_ptrcall_void_vec3(_mb, object_ptr, x, y, z);
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_checked(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    gdblood_vec3_t v = {(gdblood_real_t)x, (gdblood_real_t)y, (gdblood_real_t)z};
+    GDExtensionConstTypePtr args[1] = {&v};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
 }
 void gdblood_sys_ptrcall_slot_void_color(
     uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
     int64_t hash, void *object_ptr, float r, float g, float b, float a) {
-    GDBLOOD_RESOLVE_SLOT_OR_RETURN(slot, cls, cls_len, mth, mth_len, hash, );
-    gdblood_sys_ptrcall_void_color(_mb, object_ptr, r, g, b, a);
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_checked(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    gdblood_color_t c = {r, g, b, a};
+    GDExtensionConstTypePtr args[1] = {&c};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
 }
 void *gdblood_sys_ptrcall_slot_obj_0(
     uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
     int64_t hash, void *object_ptr) {
-    GDBLOOD_RESOLVE_SLOT_OR_RETURN(slot, cls, cls_len, mth, mth_len, hash, NULL);
-    return gdblood_sys_ptrcall_obj_0(_mb, object_ptr);
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return NULL; }
+    void *mb = gdblood_resolve_slot_checked(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return NULL; }
+    void *ret = NULL;
+    gdblood_ptrcall_raw(mb, object_ptr, NULL, &ret);
+    return ret;
 }
 void gdblood_sys_ptrcall_slot_void_obj(
     uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
     int64_t hash, void *object_ptr, void *arg_object) {
-    GDBLOOD_RESOLVE_SLOT_OR_RETURN(slot, cls, cls_len, mth, mth_len, hash, );
-    gdblood_sys_ptrcall_void_obj(_mb, object_ptr, arg_object);
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_checked(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    GDExtensionConstTypePtr args[1] = {&arg_object};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
+}
+
+// --- Direct single-call generated-binding fast paths ---
+
+static int32_t gdblood_ret_kind_size(int32_t ret_kind) {
+    if (ret_kind < 0) {
+        return (int32_t)sizeof(gdblood_variant_t);
+    }
+    if (ret_kind > 0 && ret_kind < GDEXTENSION_VARIANT_TYPE_VARIANT_MAX) {
+        return (int32_t)k_variant_type_sizes[ret_kind];
+    }
+    return 0;
+}
+
+uint64_t gdblood_sys_ptrcall_slot_rid_0_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return 0; }
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return 0; }
+    uint64_t ret = 0;
+    gdblood_ptrcall_raw(mb, object_ptr, NULL, &ret);
+    return ret;
+}
+
+uint8_t gdblood_sys_ptrcall_slot_return_0_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t ret_kind,
+    uint8_t *out_buf, size_t out_cap) {
+    int32_t sz = gdblood_ret_kind_size(ret_kind);
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr || !out_buf ||
+                         sz <= 0 || (int32_t)out_cap < sz ||
+                         sz > GDBLOOD_MAX_RAW_ARG_BYTES)) {
+        return 0;
+    }
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return 0; }
+    _Alignas(8) uint8_t tmp[GDBLOOD_MAX_RAW_ARG_BYTES];
+    gdblood_ptrcall_raw(mb, object_ptr, NULL, tmp);
+    memcpy(out_buf, tmp, (size_t)sz);
+    return 1;
+}
+
+static void gdblood_recent_name_record(
+    gdblood_tls_state_t *tls, const void *raw8, const uint8_t *text, size_t len);
+static const uint8_t *gdblood_recent_name_find_text(
+    gdblood_tls_state_t *tls, const uint8_t *text, size_t len);
+
+static uint8_t gdblood_construct_string_arg(
+    int32_t string_kind, const uint8_t *utf8, size_t len,
+    void *out_storage) {
+    memset(out_storage, 0, 8);
+    const uint8_t *text = utf8 ? utf8 : (const uint8_t *)"";
+    if (string_kind == 1) {
+        gdblood_tls_state_t *tls = gdblood_get_tls();
+        const uint8_t *recent = gdblood_recent_name_find_text(tls, text, len);
+        if (recent) {
+            memcpy(out_storage, recent, 8);
+            return 0;
+        }
+        const gdblood_string_name_t *cached = gdblood_intern_string_name(text, len);
+        if (cached) {
+            memcpy(out_storage, cached, 8);
+            gdblood_recent_name_record(tls, cached, text, len);
+            return 0;
+        }
+        if (g_rt.string_name_new_utf8) {
+            g_rt.string_name_new_utf8(out_storage, (const char *)text, (GDExtensionInt)len);
+        }
+        return 1;
+    }
+    if (string_kind == 2) {
+        gdblood_sys_node_path_new_utf8(out_storage, text, len);
+        return 1;
+    }
+    if (g_rt.string_new_utf8) {
+        g_rt.string_new_utf8(out_storage, (const char *)text, (GDExtensionInt)len);
+    }
+    return 1;
+}
+
+static void gdblood_destroy_string_arg(int32_t string_kind, void *storage) {
+    if (string_kind == 1) {
+        gdblood_destroy_string_name_safe((gdblood_string_name_t *)storage);
+    } else if (string_kind == 2) {
+        gdblood_destroy_type_safe(GDEXTENSION_VARIANT_TYPE_NODE_PATH, storage);
+    } else {
+        gdblood_destroy_string_safe((gdblood_string_t *)storage);
+    }
+}
+
+static int64_t gdblood_copy_godot_string_result_utf8(
+    const gdblood_string_t *str, uint8_t *out_buf, size_t out_cap) {
+    if (!str || !g_rt.string_to_utf8) { return 0; }
+    int64_t total = (int64_t)g_rt.string_to_utf8(str, NULL, 0);
+    if (total <= 0) { return 0; }
+    if ((size_t)total <= out_cap && out_buf) {
+        int64_t written = (int64_t)g_rt.string_to_utf8(str, (char *)out_buf, (GDExtensionInt)out_cap);
+        return written > 0 ? written : 0;
+    }
+    int64_t captured = gdblood_capture_godot_string_utf8(str);
+    return captured > 0 ? -1 : 0;
+}
+
+int64_t gdblood_sys_ptrcall_slot_string_0_into_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t string_kind,
+    uint8_t *out_buf, size_t out_cap) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr || !out_buf)) {
+        return 0;
+    }
+    void *mb = gdblood_resolve_slot_checked(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return 0; }
+    _Alignas(8) uint8_t ret[8] = {0};
+    gdblood_ptrcall_raw(mb, object_ptr, NULL, ret);
+    int64_t result = 0;
+    if (string_kind == 1) {
+        gdblood_string_name_t sn;
+        memcpy(&sn, ret, sizeof(sn));
+        if (g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING_NAME] &&
+            g_rt.to_type[GDEXTENSION_VARIANT_TYPE_STRING]) {
+            gdblood_variant_t var = {{0}};
+            gdblood_string_t str = {{0}};
+            g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING_NAME](&var, &sn);
+            g_rt.to_type[GDEXTENSION_VARIANT_TYPE_STRING](&str, &var);
+            result = gdblood_copy_godot_string_result_utf8(&str, out_buf, out_cap);
+            gdblood_destroy_string_safe(&str);
+            gdblood_destroy_variant_safe(&var);
+        }
+        gdblood_destroy_string_name_safe(&sn);
+    } else if (string_kind == 2) {
+        gdblood_node_path_t np;
+        memcpy(&np, ret, sizeof(np));
+        if (g_rt.from_type[GDEXTENSION_VARIANT_TYPE_NODE_PATH] &&
+            g_rt.to_type[GDEXTENSION_VARIANT_TYPE_STRING]) {
+            gdblood_variant_t var = {{0}};
+            gdblood_string_t str = {{0}};
+            g_rt.from_type[GDEXTENSION_VARIANT_TYPE_NODE_PATH](&var, &np);
+            g_rt.to_type[GDEXTENSION_VARIANT_TYPE_STRING](&str, &var);
+            result = gdblood_copy_godot_string_result_utf8(&str, out_buf, out_cap);
+            gdblood_destroy_string_safe(&str);
+            gdblood_destroy_variant_safe(&var);
+        }
+        gdblood_destroy_type_safe(GDEXTENSION_VARIANT_TYPE_NODE_PATH, &np);
+    } else {
+        gdblood_string_t str;
+        memcpy(&str, ret, sizeof(str));
+        result = gdblood_copy_godot_string_result_utf8(&str, out_buf, out_cap);
+        gdblood_destroy_string_safe(&str);
+    }
+    return result;
+}
+
+void gdblood_sys_ptrcall_slot_void_string_utf8_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t string_kind,
+    const uint8_t *utf8, size_t utf8_len) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    _Alignas(8) uint8_t str[16];
+    uint8_t needs_destroy = gdblood_construct_string_arg(string_kind, utf8, utf8_len, str);
+    GDExtensionConstTypePtr args[1] = {str};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
+    if (needs_destroy) { gdblood_destroy_string_arg(string_kind, str); }
+}
+
+uint8_t gdblood_sys_ptrcall_slot_bool_string_utf8_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t string_kind,
+    const uint8_t *utf8, size_t utf8_len) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return 0; }
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return 0; }
+    _Alignas(8) uint8_t str[16];
+    uint8_t needs_destroy = gdblood_construct_string_arg(string_kind, utf8, utf8_len, str);
+    GDExtensionConstTypePtr args[1] = {str};
+    GDExtensionBool ret = 0;
+    gdblood_ptrcall_raw(mb, object_ptr, args, &ret);
+    if (needs_destroy) { gdblood_destroy_string_arg(string_kind, str); }
+    return ret ? 1 : 0;
+}
+
+int64_t gdblood_sys_ptrcall_slot_i64_string_utf8_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t string_kind,
+    const uint8_t *utf8, size_t utf8_len) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return 0; }
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return 0; }
+    _Alignas(8) uint8_t str[16];
+    uint8_t needs_destroy = gdblood_construct_string_arg(string_kind, utf8, utf8_len, str);
+    GDExtensionConstTypePtr args[1] = {str};
+    int64_t ret = 0;
+    gdblood_ptrcall_raw(mb, object_ptr, args, &ret);
+    if (needs_destroy) { gdblood_destroy_string_arg(string_kind, str); }
+    return ret;
+}
+
+double gdblood_sys_ptrcall_slot_f64_string_utf8_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t string_kind,
+    const uint8_t *utf8, size_t utf8_len) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return 0.0; }
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return 0.0; }
+    _Alignas(8) uint8_t str[16];
+    uint8_t needs_destroy = gdblood_construct_string_arg(string_kind, utf8, utf8_len, str);
+    GDExtensionConstTypePtr args[1] = {str};
+    double ret = 0.0;
+    gdblood_ptrcall_raw(mb, object_ptr, args, &ret);
+    if (needs_destroy) { gdblood_destroy_string_arg(string_kind, str); }
+    return ret;
+}
+
+void *gdblood_sys_ptrcall_slot_obj_string_utf8_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t string_kind,
+    const uint8_t *utf8, size_t utf8_len) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return NULL; }
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return NULL; }
+    _Alignas(8) uint8_t str[16];
+    uint8_t needs_destroy = gdblood_construct_string_arg(string_kind, utf8, utf8_len, str);
+    GDExtensionConstTypePtr args[1] = {str};
+    void *ret = NULL;
+    gdblood_ptrcall_raw(mb, object_ptr, args, &ret);
+    if (needs_destroy) { gdblood_destroy_string_arg(string_kind, str); }
+    return ret;
+}
+
+uint8_t gdblood_sys_ptrcall_slot_bool_string2_utf8_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t string_kind,
+    const uint8_t *a, size_t a_len, const uint8_t *b, size_t b_len) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return 0; }
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return 0; }
+    _Alignas(8) uint8_t sa[16];
+    _Alignas(8) uint8_t sb[16];
+    uint8_t destroy_a = gdblood_construct_string_arg(string_kind, a, a_len, sa);
+    uint8_t destroy_b = gdblood_construct_string_arg(string_kind, b, b_len, sb);
+    GDExtensionConstTypePtr args[2] = {sa, sb};
+    GDExtensionBool ret = 0;
+    gdblood_ptrcall_raw(mb, object_ptr, args, &ret);
+    if (destroy_a) { gdblood_destroy_string_arg(string_kind, sa); }
+    if (destroy_b) { gdblood_destroy_string_arg(string_kind, sb); }
+    return ret ? 1 : 0;
+}
+
+void gdblood_sys_ptrcall_slot_void_raw1_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t arg_kind, const uint8_t *arg_bytes) {
+    int32_t sz = gdblood_ret_kind_size(arg_kind);
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr || !arg_bytes ||
+                         sz <= 0 || sz > GDBLOOD_MAX_RAW_ARG_BYTES)) {
+        return;
+    }
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    _Alignas(8) uint8_t aligned[GDBLOOD_MAX_RAW_ARG_BYTES];
+    memcpy(aligned, arg_bytes, (size_t)sz);
+    GDExtensionConstTypePtr args[1] = {aligned};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
+}
+
+uint8_t gdblood_sys_ptrcall_slot_return_raw1_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t arg_kind, const uint8_t *arg_bytes,
+    int32_t ret_kind, uint8_t *out_buf, size_t out_cap) {
+    int32_t asz = gdblood_ret_kind_size(arg_kind);
+    int32_t rsz = gdblood_ret_kind_size(ret_kind);
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr || !arg_bytes || !out_buf ||
+                         asz <= 0 || rsz <= 0 || (int32_t)out_cap < rsz ||
+                         asz > GDBLOOD_MAX_RAW_ARG_BYTES || rsz > GDBLOOD_MAX_RAW_ARG_BYTES)) {
+        return 0;
+    }
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return 0; }
+    _Alignas(8) uint8_t aligned[GDBLOOD_MAX_RAW_ARG_BYTES];
+    memcpy(aligned, arg_bytes, (size_t)asz);
+    GDExtensionConstTypePtr args[1] = {aligned};
+    _Alignas(8) uint8_t ret[GDBLOOD_MAX_RAW_ARG_BYTES];
+    gdblood_ptrcall_raw(mb, object_ptr, args, ret);
+    memcpy(out_buf, ret, (size_t)rsz);
+    return 1;
+}
+
+void gdblood_sys_ptrcall_slot_void_i64_bool_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int64_t a, uint8_t b) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    GDExtensionBool bb = b ? 1 : 0;
+    GDExtensionConstTypePtr args[2] = {&a, &bb};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
+}
+
+void gdblood_sys_ptrcall_slot_void_f64_bool_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, double a, uint8_t b) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    GDExtensionBool bb = b ? 1 : 0;
+    GDExtensionConstTypePtr args[2] = {&a, &bb};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
+}
+
+void gdblood_sys_ptrcall_slot_void_i64_i64_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int64_t a, int64_t b) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    GDExtensionConstTypePtr args[2] = {&a, &b};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
+}
+
+void gdblood_sys_ptrcall_slot_void_i64_i64_i64_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int64_t a, int64_t b, int64_t c) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    GDExtensionConstTypePtr args[3] = {&a, &b, &c};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
+}
+
+void gdblood_sys_ptrcall_slot_void_obj_bool_i64_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, void *arg_object, uint8_t flag, int64_t value) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_checked(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    GDExtensionBool bb = flag ? 1 : 0;
+    GDExtensionConstTypePtr args[3] = {&arg_object, &bb, &value};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
+}
+
+void *gdblood_sys_ptrcall_slot_obj_i64_bool_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int64_t value, uint8_t flag) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return NULL; }
+    void *mb = gdblood_resolve_slot_checked(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return NULL; }
+    GDExtensionBool bb = flag ? 1 : 0;
+    GDExtensionConstTypePtr args[2] = {&value, &bb};
+    void *ret = NULL;
+    gdblood_ptrcall_raw(mb, object_ptr, args, &ret);
+    return ret;
+}
+
+void gdblood_sys_ptrcall_slot_void_i64_f64_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int64_t a, double b) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_checked(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    GDExtensionConstTypePtr args[2] = {&a, &b};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
+}
+
+void *gdblood_sys_ptrcall_slot_return_raw1_obj_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, int32_t arg_kind, const uint8_t *arg_bytes) {
+    int32_t asz = gdblood_ret_kind_size(arg_kind);
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr || !arg_bytes ||
+                         asz <= 0 || asz > GDBLOOD_MAX_RAW_ARG_BYTES)) {
+        return NULL;
+    }
+    void *mb = gdblood_resolve_slot_checked(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return NULL; }
+    _Alignas(8) uint8_t aligned[GDBLOOD_MAX_RAW_ARG_BYTES];
+    memcpy(aligned, arg_bytes, (size_t)asz);
+    GDExtensionConstTypePtr args[1] = {aligned};
+    void *ret = NULL;
+    gdblood_ptrcall_raw(mb, object_ptr, args, &ret);
+    return ret;
+}
+
+void gdblood_sys_ptrcall_slot_void_obj_bool_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, void *arg_object, uint8_t flag) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    GDExtensionBool bb = flag ? 1 : 0;
+    GDExtensionConstTypePtr args[2] = {&arg_object, &bb};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
+}
+
+void gdblood_sys_ptrcall_slot_void_vec2_bool_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, float x, float y, uint8_t flag) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    gdblood_vec2_t v = {(gdblood_real_t)x, (gdblood_real_t)y};
+    GDExtensionBool bb = flag ? 1 : 0;
+    GDExtensionConstTypePtr args[2] = {&v, &bb};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
+}
+
+void gdblood_sys_ptrcall_slot_void_vec3_f64_fast(
+    uint32_t slot, const uint8_t *cls, size_t cls_len, const uint8_t *mth, size_t mth_len,
+    int64_t hash, void *object_ptr, float x, float y, float z, double angle) {
+    if (GDBLOOD_UNLIKELY(!g_rt.object_ptrcall || !object_ptr)) { return; }
+    void *mb = gdblood_resolve_slot_fast(slot, cls, cls_len, mth, mth_len, hash);
+    if (GDBLOOD_UNLIKELY(!mb)) { return; }
+    gdblood_vec3_t v = {(gdblood_real_t)x, (gdblood_real_t)y, (gdblood_real_t)z};
+    GDExtensionConstTypePtr args[2] = {&v, &angle};
+    gdblood_ptrcall_raw(mb, object_ptr, args, NULL);
+}
+
+// --- Direct container operations ---
+
+void gdblood_sys_array_push_i64(void *array_ptr, int64_t value) {
+    if (!array_ptr || !g_rt.bm_array_push_back || !g_rt.variant_new_copy ||
+        !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_INT]) { return; }
+    gdblood_variant_t v = {{0}};
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_INT](&v, &value);
+    GDExtensionConstTypePtr args[1] = {&v};
+    g_rt.bm_array_push_back(array_ptr, args, NULL, 1);
+    gdblood_destroy_variant_safe(&v);
+}
+
+void gdblood_sys_array_push_f64(void *array_ptr, double value) {
+    if (!array_ptr || !g_rt.bm_array_push_back ||
+        !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_FLOAT]) { return; }
+    gdblood_variant_t v = {{0}};
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_FLOAT](&v, &value);
+    GDExtensionConstTypePtr args[1] = {&v};
+    g_rt.bm_array_push_back(array_ptr, args, NULL, 1);
+    gdblood_destroy_variant_safe(&v);
+}
+
+void gdblood_sys_array_push_string_utf8(void *array_ptr, const uint8_t *utf8, size_t len) {
+    if (!array_ptr || !g_rt.bm_array_push_back || !g_rt.string_new_utf8 ||
+        !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING]) { return; }
+    gdblood_string_t str = {{0}};
+    gdblood_variant_t v = {{0}};
+    g_rt.string_new_utf8(&str, (const char *)(utf8 ? utf8 : (const uint8_t *)""), (GDExtensionInt)len);
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING](&v, &str);
+    GDExtensionConstTypePtr args[1] = {&v};
+    g_rt.bm_array_push_back(array_ptr, args, NULL, 1);
+    gdblood_destroy_variant_safe(&v);
+    gdblood_destroy_string_safe(&str);
+}
+
+uint8_t gdblood_sys_dictionary_set_str_i64(
+    void *dict_ptr, const uint8_t *key, size_t key_len, int64_t value) {
+    if (!dict_ptr || !g_rt.dictionary_operator_index || !g_rt.string_new_utf8 ||
+        !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING] ||
+        !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_INT]) { return 0; }
+    gdblood_string_t str = {{0}};
+    gdblood_variant_t k = {{0}};
+    gdblood_variant_t v = {{0}};
+    g_rt.string_new_utf8(&str, (const char *)(key ? key : (const uint8_t *)""), (GDExtensionInt)key_len);
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING](&k, &str);
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_INT](&v, &value);
+    gdblood_variant_t *slot = (gdblood_variant_t *)g_rt.dictionary_operator_index(dict_ptr, &k);
+    uint8_t ok = 0;
+    if (slot) {
+        gdblood_destroy_variant_safe(slot);
+        gdblood_sys_variant_new_copy(slot, &v);
+        ok = 1;
+    }
+    gdblood_destroy_variant_safe(&v);
+    gdblood_destroy_variant_safe(&k);
+    gdblood_destroy_string_safe(&str);
+    return ok;
+}
+
+uint8_t gdblood_sys_dictionary_set_str_utf8(
+    void *dict_ptr, const uint8_t *key, size_t key_len, const uint8_t *value, size_t value_len) {
+    if (!dict_ptr || !g_rt.dictionary_operator_index || !g_rt.string_new_utf8 ||
+        !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING]) { return 0; }
+    gdblood_string_t ks = {{0}};
+    gdblood_string_t vs = {{0}};
+    gdblood_variant_t k = {{0}};
+    gdblood_variant_t v = {{0}};
+    g_rt.string_new_utf8(&ks, (const char *)(key ? key : (const uint8_t *)""), (GDExtensionInt)key_len);
+    g_rt.string_new_utf8(&vs, (const char *)(value ? value : (const uint8_t *)""), (GDExtensionInt)value_len);
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING](&k, &ks);
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING](&v, &vs);
+    gdblood_variant_t *slot = (gdblood_variant_t *)g_rt.dictionary_operator_index(dict_ptr, &k);
+    uint8_t ok = 0;
+    if (slot) {
+        gdblood_destroy_variant_safe(slot);
+        gdblood_sys_variant_new_copy(slot, &v);
+        ok = 1;
+    }
+    gdblood_destroy_variant_safe(&v);
+    gdblood_destroy_variant_safe(&k);
+    gdblood_destroy_string_safe(&vs);
+    gdblood_destroy_string_safe(&ks);
+    return ok;
+}
+
+uint8_t gdblood_sys_dictionary_get_str_variant(
+    const void *dict_ptr, const uint8_t *key, size_t key_len, void *out_var) {
+    if (!dict_ptr || !out_var || !g_rt.dictionary_operator_index_const ||
+        !g_rt.string_new_utf8 || !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING]) { return 0; }
+    gdblood_string_t ks = {{0}};
+    gdblood_variant_t k = {{0}};
+    g_rt.string_new_utf8(&ks, (const char *)(key ? key : (const uint8_t *)""), (GDExtensionInt)key_len);
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING](&k, &ks);
+    gdblood_variant_t *slot =
+        (gdblood_variant_t *)g_rt.dictionary_operator_index_const(dict_ptr, &k);
+    uint8_t ok = 0;
+    if (slot) {
+        gdblood_sys_variant_new_copy(out_var, slot);
+        ok = 1;
+    }
+    gdblood_destroy_variant_safe(&k);
+    gdblood_destroy_string_safe(&ks);
+    return ok;
+}
+
+// --- Fused slot <-> Variant conversions ---
+
+void gdblood_sys_variant_store_slot_f64(void *base, size_t offset, const void *var_ptr) {
+    if (!base || !var_ptr || !g_rt.to_type[GDEXTENSION_VARIANT_TYPE_FLOAT]) { return; }
+    double v = 0.0;
+    g_rt.to_type[GDEXTENSION_VARIANT_TYPE_FLOAT](&v, (GDExtensionVariantPtr)var_ptr);
+    memcpy((uint8_t *)base + offset, &v, sizeof(v));
+}
+
+void gdblood_sys_variant_store_slot_i64(void *base, size_t offset, const void *var_ptr) {
+    if (!base || !var_ptr || !g_rt.to_type[GDEXTENSION_VARIANT_TYPE_INT]) { return; }
+    int64_t v = 0;
+    g_rt.to_type[GDEXTENSION_VARIANT_TYPE_INT](&v, (GDExtensionVariantPtr)var_ptr);
+    memcpy((uint8_t *)base + offset, &v, sizeof(v));
+}
+
+void gdblood_sys_variant_store_slot_bool(void *base, size_t offset, const void *var_ptr) {
+    if (!base || !var_ptr || !g_rt.to_type[GDEXTENSION_VARIANT_TYPE_BOOL]) { return; }
+    GDExtensionBool v = 0;
+    g_rt.to_type[GDEXTENSION_VARIANT_TYPE_BOOL](&v, (GDExtensionVariantPtr)var_ptr);
+    uint8_t out = v ? 1 : 0;
+    memcpy((uint8_t *)base + offset, &out, sizeof(out));
+}
+
+void gdblood_sys_variant_store_slot_object(void *base, size_t offset, const void *var_ptr) {
+    if (!base || !var_ptr || !g_rt.to_type[GDEXTENSION_VARIANT_TYPE_OBJECT]) { return; }
+    void *v = NULL;
+    g_rt.to_type[GDEXTENSION_VARIANT_TYPE_OBJECT](&v, (GDExtensionVariantPtr)var_ptr);
+    memcpy((uint8_t *)base + offset, &v, sizeof(v));
+}
+
+void gdblood_sys_variant_load_slot_f64(const void *base, size_t offset, void *out_var) {
+    if (!base || !out_var || !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_FLOAT]) { return; }
+    double v = 0.0;
+    memcpy(&v, (const uint8_t *)base + offset, sizeof(v));
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_FLOAT](out_var, &v);
+}
+
+void gdblood_sys_variant_load_slot_i64(const void *base, size_t offset, void *out_var) {
+    if (!base || !out_var || !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_INT]) { return; }
+    int64_t v = 0;
+    memcpy(&v, (const uint8_t *)base + offset, sizeof(v));
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_INT](out_var, &v);
+}
+
+void gdblood_sys_variant_load_slot_bool(const void *base, size_t offset, void *out_var) {
+    if (!base || !out_var || !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_BOOL]) { return; }
+    uint8_t raw = 0;
+    memcpy(&raw, (const uint8_t *)base + offset, sizeof(raw));
+    GDExtensionBool v = raw ? 1 : 0;
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_BOOL](out_var, &v);
+}
+
+void gdblood_sys_variant_load_slot_object(const void *base, size_t offset, void *out_var) {
+    if (!base || !out_var || !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_OBJECT]) { return; }
+    void *v = NULL;
+    memcpy(&v, (const uint8_t *)base + offset, sizeof(v));
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_OBJECT](out_var, &v);
 }
 
 // --- Staged generic ptrcall, utility call, and builtin method call ---
@@ -3304,11 +4005,16 @@ int32_t gdblood_sys_object_emit_signal(
         !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING_NAME] || !g_rt.variant_new_nil) {
         return (int32_t)GDEXTENSION_CALL_ERROR_INVALID_METHOD;
     }
-    gdblood_string_name_t sig_sn = {{0}};
+    const gdblood_string_name_t *cached_sn = gdblood_intern_string_name(signal_name, signal_len);
+    gdblood_string_name_t tmp_sn = {{0}};
+    if (!cached_sn) {
+        g_rt.string_name_new_utf8(&tmp_sn, (const char *)signal_name, (GDExtensionInt)signal_len);
+        cached_sn = &tmp_sn;
+    }
     gdblood_variant_t sig_var = {{0}};
     gdblood_variant_t ret_var = {{0}};
-    g_rt.string_name_new_utf8(&sig_sn, (const char *)signal_name, (GDExtensionInt)signal_len);
-    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING_NAME](&sig_var, &sig_sn);
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING_NAME](&sig_var, (GDExtensionTypePtr)cached_sn);
+    if (cached_sn == &tmp_sn) { gdblood_destroy_string_name_safe(&tmp_sn); }
     g_rt.variant_new_nil(&ret_var);
 
     int64_t total = arg_count + 1;
@@ -3320,7 +4026,6 @@ int32_t gdblood_sys_object_emit_signal(
         if (!packed) {
             gdblood_destroy_variant_safe(&ret_var);
             gdblood_destroy_variant_safe(&sig_var);
-            gdblood_destroy_string_name_safe(&sig_sn);
             return (int32_t)GDEXTENSION_CALL_ERROR_INVALID_ARGUMENT;
         }
         heap_allocated = 1;
@@ -3340,7 +4045,6 @@ int32_t gdblood_sys_object_emit_signal(
     if (heap_allocated) { free(packed); }
     gdblood_destroy_variant_safe(&ret_var);
     gdblood_destroy_variant_safe(&sig_var);
-    gdblood_destroy_string_name_safe(&sig_sn);
     return (int32_t)err.error;
 }
 
@@ -4122,13 +4826,58 @@ void gdblood_sys_string_set_variant(void *out_var, const uint8_t *utf8, size_t l
     gdblood_destroy_string_safe(&str);
 }
 
+static void gdblood_recent_name_record(
+    gdblood_tls_state_t *tls, const void *raw8, const uint8_t *text, size_t len) {
+    if (!tls || !raw8 || len >= GDBLOOD_MAX_NAME_BYTES) { return; }
+    uint8_t at = tls->recent_name_next;
+    tls->recent_name_next = (uint8_t)((at + 1u) % GDBLOOD_RECENT_NAME_SLOTS);
+    gdblood_recent_name_t *e = &tls->recent_names[at];
+    e->occupied = 1;
+    memcpy(e->raw, raw8, sizeof(e->raw));
+    e->len = (uint16_t)len;
+    if (len > 0 && text) {
+        memcpy(e->text, text, len);
+    }
+}
+
+static const uint8_t *gdblood_recent_name_find_text(
+    gdblood_tls_state_t *tls, const uint8_t *text, size_t len) {
+    if (!tls || len >= GDBLOOD_MAX_NAME_BYTES) { return NULL; }
+    const uint8_t *src = text ? text : (const uint8_t *)"";
+    for (uint32_t i = 0; i < GDBLOOD_RECENT_NAME_SLOTS; ++i) {
+        gdblood_recent_name_t *e = &tls->recent_names[i];
+        if (e->occupied && e->len == len &&
+            (len == 0 || memcmp(e->text, src, len) == 0)) {
+            return e->raw;
+        }
+    }
+    return NULL;
+}
+
 int32_t gdblood_sys_string_name_equals_utf8(const void *sn_ptr, const uint8_t *utf8, size_t len) {
-    if (!sn_ptr) {
+    if (!sn_ptr || len >= GDBLOOD_MAX_NAME_BYTES) {
         return 0;
+    }
+    gdblood_tls_state_t *tls = gdblood_get_tls();
+    uint8_t raw[8];
+    memcpy(raw, sn_ptr, sizeof(raw));
+    const uint8_t *text = utf8 ? utf8 : (const uint8_t *)"";
+    if (tls) {
+        for (uint32_t i = 0; i < GDBLOOD_RECENT_NAME_SLOTS; ++i) {
+            gdblood_recent_name_t *e = &tls->recent_names[i];
+            if (e->occupied && e->len == len && memcmp(e->raw, raw, sizeof(raw)) == 0 &&
+                (len == 0 || memcmp(e->text, text, len) == 0)) {
+                return 1;
+            }
+        }
     }
     const gdblood_string_name_t *cached = gdblood_intern_string_name(utf8, len);
     if (cached) {
-        return memcmp(sn_ptr, cached, sizeof(gdblood_string_name_t)) == 0 ? 1 : 0;
+        int32_t eq = memcmp(sn_ptr, cached, sizeof(gdblood_string_name_t)) == 0 ? 1 : 0;
+        if (eq && tls) {
+            gdblood_recent_name_record(tls, cached, text, len);
+        }
+        return eq;
     }
     int64_t sn_len = gdblood_sys_string_name_to_utf8_len(sn_ptr);
     if (sn_len < 0 || (size_t)sn_len != len) {
@@ -4146,88 +4895,354 @@ int32_t gdblood_sys_string_name_equals_utf8(const void *sn_ptr, const uint8_t *u
         heap = 1;
     }
     gdblood_sys_string_name_to_utf8_copy(sn_ptr, buf, len);
-    int32_t eq = (memcmp(buf, utf8, len) == 0) ? 1 : 0;
+    int32_t eq = (memcmp(buf, text, len) == 0) ? 1 : 0;
     if (heap) { free(buf); }
     return eq;
 }
 
-// --- Alignment-safe memory accessors ---
+// --- Alignment-safe memory accessors live in pkg/gdblood_sys/gdextension_memory.blood ---
 
-const void *gdblood_sys_ptr_array_get(const void *const *arr, int64_t index) {
-    return (arr && index >= 0) ? arr[index] : NULL;
-}
-double gdblood_sys_deref_f64(const void *ptr) {
-    double v = 0.0;
-    if (ptr) { memcpy(&v, ptr, sizeof(v)); }
-    return v;
-}
-int64_t gdblood_sys_deref_i64(const void *ptr) {
-    int64_t v = 0;
-    if (ptr) { memcpy(&v, ptr, sizeof(v)); }
-    return v;
-}
-uint8_t gdblood_sys_deref_u8(const void *ptr) {
-    uint8_t v = 0;
-    if (ptr) { memcpy(&v, ptr, sizeof(v)); }
-    return v;
-}
-void gdblood_sys_write_f64(void *ptr, double value) {
-    if (ptr) { memcpy(ptr, &value, sizeof(value)); }
-}
-void gdblood_sys_write_i64(void *ptr, int64_t value) {
-    if (ptr) { memcpy(ptr, &value, sizeof(value)); }
-}
-void gdblood_sys_write_u8(void *ptr, uint8_t value) {
-    if (ptr) { memcpy(ptr, &value, sizeof(value)); }
-}
-void gdblood_sys_bytes_copy_out(const void *src, uint8_t *out_buf, size_t len) {
-    if (src && out_buf && len > 0) { memcpy(out_buf, src, len); }
-}
-void gdblood_sys_bytes_copy_in(void *dst, const uint8_t *src_buf, size_t len) {
-    if (dst && src_buf && len > 0) { memcpy(dst, src_buf, len); }
+static inline GDExtensionPtrBuiltInMethod gdblood_resolve_builtin_fast(
+    uint32_t slot, int32_t variant_type,
+    const uint8_t *name, size_t name_len, int64_t hash) {
+    gdblood_tls_state_t *tls = g_tls;
+    if (GDBLOOD_LIKELY(tls != NULL && tls->epoch == g_rt.epoch &&
+                      slot < tls->builtin_slots_cap)) {
+        GDExtensionPtrBuiltInMethod fn = tls->builtin_slots[slot];
+        if (GDBLOOD_LIKELY(fn != NULL)) {
+            return fn;
+        }
+    }
+    return gdblood_get_builtin_method_slot(slot, variant_type, name, name_len, hash);
 }
 
-void *gdblood_sys_slot_read_ptr(const void *base, size_t byte_offset) {
-    void *v = NULL;
-    if (base) { memcpy(&v, (const uint8_t *)base + byte_offset, sizeof(v)); }
-    return v;
-}
-void gdblood_sys_slot_write_ptr(void *base, size_t byte_offset, void *value) {
-    if (base) { memcpy((uint8_t *)base + byte_offset, &value, sizeof(value)); }
-}
-double gdblood_sys_slot_read_f64(const void *base, size_t byte_offset) {
-    double v = 0.0;
-    if (base) { memcpy(&v, (const uint8_t *)base + byte_offset, sizeof(v)); }
-    return v;
-}
-void gdblood_sys_slot_write_f64(void *base, size_t byte_offset, double value) {
-    if (base) { memcpy((uint8_t *)base + byte_offset, &value, sizeof(value)); }
-}
-int64_t gdblood_sys_slot_read_i64(const void *base, size_t byte_offset) {
-    int64_t v = 0;
-    if (base) { memcpy(&v, (const uint8_t *)base + byte_offset, sizeof(v)); }
-    return v;
-}
-void gdblood_sys_slot_write_i64(void *base, size_t byte_offset, int64_t value) {
-    if (base) { memcpy((uint8_t *)base + byte_offset, &value, sizeof(value)); }
-}
-uint8_t gdblood_sys_slot_read_u8(const void *base, size_t byte_offset) {
-    uint8_t v = 0;
-    if (base) { memcpy(&v, (const uint8_t *)base + byte_offset, sizeof(v)); }
-    return v;
-}
-void gdblood_sys_slot_write_u8(void *base, size_t byte_offset, uint8_t value) {
-    if (base) { memcpy((uint8_t *)base + byte_offset, &value, sizeof(value)); }
-}
-void gdblood_sys_slot_copy_out(
-    const void *base, size_t byte_offset, uint8_t *out_buf, size_t len) {
-    if (base && out_buf && len > 0) {
-        memcpy(out_buf, (const uint8_t *)base + byte_offset, len);
+static uint8_t gdblood_builtin_raw_execute(
+    uint32_t slot, int32_t variant_type,
+    const uint8_t *name, size_t name_len, int64_t hash,
+    const uint8_t *self_bytes, int32_t argc,
+    const int32_t *arg_kinds, const uint8_t *const *arg_bytes,
+    int32_t ret_kind, uint8_t *out_buf, size_t out_cap) {
+    if (GDBLOOD_UNLIKELY(variant_type <= 0 ||
+                         variant_type >= GDEXTENSION_VARIANT_TYPE_VARIANT_MAX ||
+                         !self_bytes || !out_buf || argc < 0 || argc > 2)) {
+        return 0;
     }
-}
-void gdblood_sys_slot_copy_in(
-    void *base, size_t byte_offset, const uint8_t *src_buf, size_t len) {
-    if (base && src_buf && len > 0) {
-        memcpy((uint8_t *)base + byte_offset, src_buf, len);
+    uint32_t self_size = k_variant_type_sizes[variant_type];
+    int32_t ret_size = gdblood_ret_kind_size(ret_kind);
+    if (GDBLOOD_UNLIKELY(self_size == 0 || self_size > GDBLOOD_MAX_RAW_ARG_BYTES ||
+                         ret_size <= 0 || ret_size > GDBLOOD_MAX_RAW_ARG_BYTES ||
+                         (int32_t)out_cap < ret_size)) {
+        return 0;
     }
+    GDExtensionPtrBuiltInMethod fn =
+        gdblood_resolve_builtin_fast(slot, variant_type, name, name_len, hash);
+    if (GDBLOOD_UNLIKELY(!fn)) { return 0; }
+
+    _Alignas(8) uint8_t self_local[GDBLOOD_MAX_RAW_ARG_BYTES];
+    memcpy(self_local, self_bytes, self_size);
+    _Alignas(8) uint8_t arg_local[2][GDBLOOD_MAX_RAW_ARG_BYTES];
+    GDExtensionConstTypePtr args[2];
+    for (int32_t i = 0; i < argc; ++i) {
+        int32_t asz = gdblood_ret_kind_size(arg_kinds[i]);
+        if (GDBLOOD_UNLIKELY(asz <= 0 || asz > GDBLOOD_MAX_RAW_ARG_BYTES ||
+                             !arg_bytes[i])) {
+            return 0;
+        }
+        memcpy(arg_local[i], arg_bytes[i], (size_t)asz);
+        args[i] = arg_local[i];
+    }
+    _Alignas(8) uint8_t ret_local[GDBLOOD_MAX_RAW_ARG_BYTES];
+    fn(self_local, argc > 0 ? args : NULL, ret_local, argc);
+    memcpy(out_buf, ret_local, (size_t)ret_size);
+    return 1;
+}
+
+uint8_t gdblood_sys_builtin_call_raw0_fast(
+    uint32_t slot, int32_t variant_type,
+    const uint8_t *name, size_t name_len, int64_t hash,
+    const uint8_t *self_bytes, int32_t ret_kind,
+    uint8_t *out_buf, size_t out_cap) {
+    return gdblood_builtin_raw_execute(
+        slot, variant_type, name, name_len, hash, self_bytes, 0,
+        NULL, NULL, ret_kind, out_buf, out_cap);
+}
+
+uint8_t gdblood_sys_builtin_call_raw1_fast(
+    uint32_t slot, int32_t variant_type,
+    const uint8_t *name, size_t name_len, int64_t hash,
+    const uint8_t *self_bytes,
+    int32_t arg0_kind, const uint8_t *arg0_bytes,
+    int32_t ret_kind, uint8_t *out_buf, size_t out_cap) {
+    int32_t kinds[1] = {arg0_kind};
+    const uint8_t *bufs[1] = {arg0_bytes};
+    return gdblood_builtin_raw_execute(
+        slot, variant_type, name, name_len, hash, self_bytes, 1,
+        kinds, bufs, ret_kind, out_buf, out_cap);
+}
+
+uint8_t gdblood_sys_builtin_call_raw2_fast(
+    uint32_t slot, int32_t variant_type,
+    const uint8_t *name, size_t name_len, int64_t hash,
+    const uint8_t *self_bytes,
+    int32_t arg0_kind, const uint8_t *arg0_bytes,
+    int32_t arg1_kind, const uint8_t *arg1_bytes,
+    int32_t ret_kind, uint8_t *out_buf, size_t out_cap) {
+    int32_t kinds[2] = {arg0_kind, arg1_kind};
+    const uint8_t *bufs[2] = {arg0_bytes, arg1_bytes};
+    return gdblood_builtin_raw_execute(
+        slot, variant_type, name, name_len, hash, self_bytes, 2,
+        kinds, bufs, ret_kind, out_buf, out_cap);
+}
+
+static inline GDExtensionPtrUtilityFunction gdblood_resolve_utility_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash) {
+    gdblood_tls_state_t *tls = g_tls;
+    if (GDBLOOD_LIKELY(tls != NULL && tls->epoch == g_rt.epoch &&
+                      slot < tls->util_slots_cap)) {
+        GDExtensionPtrUtilityFunction fn = tls->util_slots[slot];
+        if (GDBLOOD_LIKELY(fn != NULL)) {
+            return fn;
+        }
+    }
+    return gdblood_get_utility_slot(slot, name, name_len, hash);
+}
+
+void gdblood_sys_utility_void_0_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash) {
+    GDExtensionPtrUtilityFunction fn = gdblood_resolve_utility_fast(slot, name, name_len, hash);
+    if (GDBLOOD_UNLIKELY(!fn)) { return; }
+    fn(NULL, NULL, 0);
+}
+
+double gdblood_sys_utility_f64_0_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash) {
+    GDExtensionPtrUtilityFunction fn = gdblood_resolve_utility_fast(slot, name, name_len, hash);
+    if (GDBLOOD_UNLIKELY(!fn)) { return 0.0; }
+    double ret = 0.0;
+    fn(&ret, NULL, 0);
+    return ret;
+}
+
+int64_t gdblood_sys_utility_i64_0_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash) {
+    GDExtensionPtrUtilityFunction fn = gdblood_resolve_utility_fast(slot, name, name_len, hash);
+    if (GDBLOOD_UNLIKELY(!fn)) { return 0; }
+    int64_t ret = 0;
+    fn(&ret, NULL, 0);
+    return ret;
+}
+
+double gdblood_sys_utility_f64_1_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, double a) {
+    GDExtensionPtrUtilityFunction fn = gdblood_resolve_utility_fast(slot, name, name_len, hash);
+    if (GDBLOOD_UNLIKELY(!fn)) { return 0.0; }
+    GDExtensionConstTypePtr args[1] = {&a};
+    double ret = 0.0;
+    fn(&ret, args, 1);
+    return ret;
+}
+
+int64_t gdblood_sys_utility_f64_return_i64_1_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, double a) {
+    GDExtensionPtrUtilityFunction fn = gdblood_resolve_utility_fast(slot, name, name_len, hash);
+    if (GDBLOOD_UNLIKELY(!fn)) { return 0; }
+    GDExtensionConstTypePtr args[1] = {&a};
+    int64_t ret = 0;
+    fn(&ret, args, 1);
+    return ret;
+}
+
+uint8_t gdblood_sys_utility_f64_return_bool_1_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, double a) {
+    GDExtensionPtrUtilityFunction fn = gdblood_resolve_utility_fast(slot, name, name_len, hash);
+    if (GDBLOOD_UNLIKELY(!fn)) { return 0; }
+    GDExtensionConstTypePtr args[1] = {&a};
+    GDExtensionBool ret = 0;
+    fn(&ret, args, 1);
+    return ret ? 1 : 0;
+}
+
+double gdblood_sys_utility_f64_2_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, double a, double b) {
+    GDExtensionPtrUtilityFunction fn = gdblood_resolve_utility_fast(slot, name, name_len, hash);
+    if (GDBLOOD_UNLIKELY(!fn)) { return 0.0; }
+    GDExtensionConstTypePtr args[2] = {&a, &b};
+    double ret = 0.0;
+    fn(&ret, args, 2);
+    return ret;
+}
+
+uint8_t gdblood_sys_utility_f64_bool_2_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, double a, double b) {
+    GDExtensionPtrUtilityFunction fn = gdblood_resolve_utility_fast(slot, name, name_len, hash);
+    if (GDBLOOD_UNLIKELY(!fn)) { return 0; }
+    GDExtensionConstTypePtr args[2] = {&a, &b};
+    GDExtensionBool ret = 0;
+    fn(&ret, args, 2);
+    return ret ? 1 : 0;
+}
+
+double gdblood_sys_utility_f64_3_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash,
+    double a, double b, double c) {
+    GDExtensionPtrUtilityFunction fn = gdblood_resolve_utility_fast(slot, name, name_len, hash);
+    if (GDBLOOD_UNLIKELY(!fn)) { return 0.0; }
+    GDExtensionConstTypePtr args[3] = {&a, &b, &c};
+    double ret = 0.0;
+    fn(&ret, args, 3);
+    return ret;
+}
+
+double gdblood_sys_utility_f64_5_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash,
+    double a, double b, double c, double d, double e) {
+    GDExtensionPtrUtilityFunction fn = gdblood_resolve_utility_fast(slot, name, name_len, hash);
+    if (GDBLOOD_UNLIKELY(!fn)) { return 0.0; }
+    GDExtensionConstTypePtr args[5] = {&a, &b, &c, &d, &e};
+    double ret = 0.0;
+    fn(&ret, args, 5);
+    return ret;
+}
+
+int64_t gdblood_sys_utility_i64_1_i64_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, int64_t a) {
+    GDExtensionPtrUtilityFunction fn = gdblood_resolve_utility_fast(slot, name, name_len, hash);
+    if (GDBLOOD_UNLIKELY(!fn)) { return 0; }
+    GDExtensionConstTypePtr args[1] = {&a};
+    int64_t ret = 0;
+    fn(&ret, args, 1);
+    return ret;
+}
+
+uint8_t gdblood_sys_utility_i64_bool_1_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, int64_t a) {
+    GDExtensionPtrUtilityFunction fn = gdblood_resolve_utility_fast(slot, name, name_len, hash);
+    if (GDBLOOD_UNLIKELY(!fn)) { return 0; }
+    GDExtensionConstTypePtr args[1] = {&a};
+    GDExtensionBool ret = 0;
+    fn(&ret, args, 1);
+    return ret ? 1 : 0;
+}
+
+void gdblood_sys_utility_void_i64_1_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, int64_t a) {
+    GDExtensionPtrUtilityFunction fn = gdblood_resolve_utility_fast(slot, name, name_len, hash);
+    if (GDBLOOD_UNLIKELY(!fn)) { return; }
+    GDExtensionConstTypePtr args[1] = {&a};
+    fn(NULL, args, 1);
+}
+
+int64_t gdblood_sys_utility_i64_i64_2_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, int64_t a, int64_t b) {
+    GDExtensionPtrUtilityFunction fn = gdblood_resolve_utility_fast(slot, name, name_len, hash);
+    if (GDBLOOD_UNLIKELY(!fn)) { return 0; }
+    GDExtensionConstTypePtr args[2] = {&a, &b};
+    int64_t ret = 0;
+    fn(&ret, args, 2);
+    return ret;
+}
+
+int64_t gdblood_sys_utility_i64_i64_i64_3_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash,
+    int64_t a, int64_t b, int64_t c) {
+    GDExtensionPtrUtilityFunction fn = gdblood_resolve_utility_fast(slot, name, name_len, hash);
+    if (GDBLOOD_UNLIKELY(!fn)) { return 0; }
+    GDExtensionConstTypePtr args[3] = {&a, &b, &c};
+    int64_t ret = 0;
+    fn(&ret, args, 3);
+    return ret;
+}
+
+int64_t gdblood_sys_utility_f64_i64_2_i64_fast(
+    uint32_t slot, const uint8_t *name, size_t name_len, int64_t hash, double a, int64_t b) {
+    GDExtensionPtrUtilityFunction fn = gdblood_resolve_utility_fast(slot, name, name_len, hash);
+    if (GDBLOOD_UNLIKELY(!fn)) { return 0; }
+    GDExtensionConstTypePtr args[2] = {&a, &b};
+    int64_t ret = 0;
+    fn(&ret, args, 2);
+    return ret;
+}
+
+// --- Direct single-call signal emission ---
+
+static int32_t gdblood_emit_signal_fast_call(
+    void *object_ptr, const uint8_t *signal_name, size_t signal_len,
+    gdblood_variant_t *values, int64_t value_count) {
+    if (!g_rt.mb_object_emit_signal || !g_rt.object_call || !object_ptr ||
+        !signal_name || !g_rt.string_name_new_utf8 ||
+        !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING_NAME] ||
+        !g_rt.variant_new_nil || value_count < 0 ||
+        value_count > GDBLOOD_MAX_STAGED_ARGS) {
+        return (int32_t)GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+    }
+    gdblood_tls_state_t *tls = gdblood_get_tls();
+    const uint8_t *recent_raw = gdblood_recent_name_find_text(tls, signal_name, signal_len);
+    gdblood_string_name_t local_sn = {{0}};
+    uint8_t destroy_local_sn = 0;
+    if (recent_raw) {
+        memcpy(&local_sn, recent_raw, sizeof(local_sn));
+    } else {
+        const gdblood_string_name_t *cached_sn = gdblood_intern_string_name(signal_name, signal_len);
+        if (cached_sn) {
+            memcpy(&local_sn, cached_sn, sizeof(local_sn));
+            gdblood_recent_name_record(tls, cached_sn, signal_name, signal_len);
+        } else {
+            g_rt.string_name_new_utf8(&local_sn, (const char *)signal_name, (GDExtensionInt)signal_len);
+            destroy_local_sn = 1;
+        }
+    }
+    gdblood_variant_t sig_var = {{0}};
+    gdblood_variant_t ret_var = {{0}};
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING_NAME](&sig_var, (GDExtensionTypePtr)&local_sn);
+    if (destroy_local_sn) { gdblood_destroy_string_name_safe(&local_sn); }
+    g_rt.variant_new_nil(&ret_var);
+
+    const void *packed[GDBLOOD_MAX_STAGED_ARGS + 1];
+    packed[0] = &sig_var;
+    for (int64_t i = 0; i < value_count; ++i) {
+        packed[i + 1] = &values[i];
+    }
+    GDExtensionCallError err;
+    memset(&err, 0, sizeof(err));
+    g_rt.object_call(
+        g_rt.mb_object_emit_signal, object_ptr,
+        (const GDExtensionConstVariantPtr *)packed, (GDExtensionInt)(value_count + 1),
+        &ret_var, &err);
+    gdblood_destroy_variant_safe(&ret_var);
+    gdblood_destroy_variant_safe(&sig_var);
+    return (int32_t)err.error;
+}
+
+int32_t gdblood_sys_emit_signal_0_fast(
+    void *object_ptr, const uint8_t *signal_name, size_t signal_len) {
+    return gdblood_emit_signal_fast_call(object_ptr, signal_name, signal_len, NULL, 0);
+}
+
+int32_t gdblood_sys_emit_signal_f64_fast(
+    void *object_ptr, const uint8_t *signal_name, size_t signal_len, double value) {
+    if (!g_rt.from_type[GDEXTENSION_VARIANT_TYPE_FLOAT]) {
+        return (int32_t)GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+    }
+    gdblood_variant_t v = {{0}};
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_FLOAT](&v, &value);
+    int32_t rc = gdblood_emit_signal_fast_call(object_ptr, signal_name, signal_len, &v, 1);
+    gdblood_destroy_variant_safe(&v);
+    return rc;
+}
+
+int32_t gdblood_sys_emit_signal_f64_i64_fast(
+    void *object_ptr, const uint8_t *signal_name, size_t signal_len,
+    double a, int64_t b) {
+    if (!g_rt.from_type[GDEXTENSION_VARIANT_TYPE_FLOAT] ||
+        !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_INT]) {
+        return (int32_t)GDEXTENSION_CALL_ERROR_INVALID_METHOD;
+    }
+    gdblood_variant_t v[2];
+    memset(v, 0, sizeof(v));
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_FLOAT](&v[0], &a);
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_INT](&v[1], &b);
+    int32_t rc = gdblood_emit_signal_fast_call(object_ptr, signal_name, signal_len, v, 2);
+    gdblood_destroy_variant_safe(&v[1]);
+    gdblood_destroy_variant_safe(&v[0]);
+    return rc;
 }

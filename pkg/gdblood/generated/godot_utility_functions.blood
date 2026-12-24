@@ -9,340 +9,230 @@ pub struct GodotUtility {}
 
 pub fn GodotUtility.sin(angle_rad: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "sin"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(0, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(angle_rad)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(0, _name, 2140049587, angle_rad)
 }
 pub fn GodotUtility.cos(angle_rad: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "cos"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(1, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(angle_rad)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(1, _name, 2140049587, angle_rad)
 }
 pub fn GodotUtility.tan(angle_rad: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "tan"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(2, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(angle_rad)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(2, _name, 2140049587, angle_rad)
 }
 pub fn GodotUtility.sinh(x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "sinh"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(3, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(3, _name, 2140049587, x)
 }
 pub fn GodotUtility.cosh(x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "cosh"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(4, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(4, _name, 2140049587, x)
 }
 pub fn GodotUtility.tanh(x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "tanh"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(5, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(5, _name, 2140049587, x)
 }
 pub fn GodotUtility.asin(x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "asin"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(6, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(6, _name, 2140049587, x)
 }
 pub fn GodotUtility.acos(x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "acos"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(7, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(7, _name, 2140049587, x)
 }
 pub fn GodotUtility.atan(x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "atan"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(8, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(8, _name, 2140049587, x)
 }
 pub fn GodotUtility.atan2(y: f64, x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "atan2"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(9, _name, 92296394)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(y)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_2_fast(9, _name, 92296394, y, x)
 }
 pub fn GodotUtility.asinh(x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "asinh"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(10, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(10, _name, 2140049587, x)
 }
 pub fn GodotUtility.acosh(x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "acosh"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(11, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(11, _name, 2140049587, x)
 }
 pub fn GodotUtility.atanh(x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "atanh"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(12, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(12, _name, 2140049587, x)
 }
 pub fn GodotUtility.sqrt(x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "sqrt"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(13, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(13, _name, 2140049587, x)
 }
 pub fn GodotUtility.fmod(x: f64, y: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "fmod"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(14, _name, 92296394)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(y)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_2_fast(14, _name, 92296394, x, y)
 }
 pub fn GodotUtility.fposmod(x: f64, y: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "fposmod"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(15, _name, 92296394)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(y)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_2_fast(15, _name, 92296394, x, y)
 }
 pub fn GodotUtility.posmod(x: i64, y: i64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "posmod"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(16, _name, 3133453818)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(y)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+    gdblood_sys.GdExtensionDispatch.utility_i64_i64_2_fast(16, _name, 3133453818, x, y)
 }
 pub fn GodotUtility.floor(x: GdVariant) -> GdVariant needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "floor"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(17, _name, 4776452)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(x.raw.view_of())
-    let _sz = variant_size_bytes().to_u64()
-    let _ret = std.bytes.Bytes.zeroed(_sz)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret.slice_mut(0, _sz))
-    GdVariant { raw: move _ret }
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(x.raw)
+    let _ret: [u8; 40] = [0u8; 40]
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret)
+    GdVariant { raw: _ret }
 }
 pub fn GodotUtility.floorf(x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "floorf"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(18, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(18, _name, 2140049587, x)
 }
 pub fn GodotUtility.floori(x: f64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "floori"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(19, _name, 2780425386)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_return_i64_1_fast(19, _name, 2780425386, x)
 }
 pub fn GodotUtility.ceil(x: GdVariant) -> GdVariant needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "ceil"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(20, _name, 4776452)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(x.raw.view_of())
-    let _sz = variant_size_bytes().to_u64()
-    let _ret = std.bytes.Bytes.zeroed(_sz)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret.slice_mut(0, _sz))
-    GdVariant { raw: move _ret }
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(x.raw)
+    let _ret: [u8; 40] = [0u8; 40]
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret)
+    GdVariant { raw: _ret }
 }
 pub fn GodotUtility.ceilf(x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "ceilf"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(21, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(21, _name, 2140049587, x)
 }
 pub fn GodotUtility.ceili(x: f64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "ceili"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(22, _name, 2780425386)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_return_i64_1_fast(22, _name, 2780425386, x)
 }
 pub fn GodotUtility.round(x: GdVariant) -> GdVariant needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "round"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(23, _name, 4776452)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(x.raw.view_of())
-    let _sz = variant_size_bytes().to_u64()
-    let _ret = std.bytes.Bytes.zeroed(_sz)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret.slice_mut(0, _sz))
-    GdVariant { raw: move _ret }
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(x.raw)
+    let _ret: [u8; 40] = [0u8; 40]
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret)
+    GdVariant { raw: _ret }
 }
 pub fn GodotUtility.roundf(x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "roundf"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(24, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(24, _name, 2140049587, x)
 }
 pub fn GodotUtility.roundi(x: f64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "roundi"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(25, _name, 2780425386)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_return_i64_1_fast(25, _name, 2780425386, x)
 }
 pub fn GodotUtility.abs(x: GdVariant) -> GdVariant needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "abs"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(26, _name, 4776452)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(x.raw.view_of())
-    let _sz = variant_size_bytes().to_u64()
-    let _ret = std.bytes.Bytes.zeroed(_sz)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret.slice_mut(0, _sz))
-    GdVariant { raw: move _ret }
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(x.raw)
+    let _ret: [u8; 40] = [0u8; 40]
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret)
+    GdVariant { raw: _ret }
 }
 pub fn GodotUtility.absf(x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "absf"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(27, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(27, _name, 2140049587, x)
 }
 pub fn GodotUtility.absi(x: i64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "absi"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(28, _name, 2157319888)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+    gdblood_sys.GdExtensionDispatch.utility_i64_1_i64_fast(28, _name, 2157319888, x)
 }
 pub fn GodotUtility.sign(x: GdVariant) -> GdVariant needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "sign"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(29, _name, 4776452)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(x.raw.view_of())
-    let _sz = variant_size_bytes().to_u64()
-    let _ret = std.bytes.Bytes.zeroed(_sz)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret.slice_mut(0, _sz))
-    GdVariant { raw: move _ret }
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(x.raw)
+    let _ret: [u8; 40] = [0u8; 40]
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret)
+    GdVariant { raw: _ret }
 }
 pub fn GodotUtility.signf(x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "signf"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(30, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(30, _name, 2140049587, x)
 }
 pub fn GodotUtility.signi(x: i64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "signi"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(31, _name, 2157319888)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+    gdblood_sys.GdExtensionDispatch.utility_i64_1_i64_fast(31, _name, 2157319888, x)
 }
 pub fn GodotUtility.snapped(x: GdVariant, step: GdVariant) -> GdVariant needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "snapped"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(32, _name, 459914704)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(x.raw.view_of())
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(step.raw.view_of())
-    let _sz = variant_size_bytes().to_u64()
-    let _ret = std.bytes.Bytes.zeroed(_sz)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret.slice_mut(0, _sz))
-    GdVariant { raw: move _ret }
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(x.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(step.raw)
+    let _ret: [u8; 40] = [0u8; 40]
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret)
+    GdVariant { raw: _ret }
 }
 pub fn GodotUtility.snappedf(x: f64, step: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "snappedf"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(33, _name, 92296394)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(step)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_2_fast(33, _name, 92296394, x, step)
 }
 pub fn GodotUtility.snappedi(x: f64, step: i64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "snappedi"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(34, _name, 3570758393)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(step)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_i64_2_i64_fast(34, _name, 3570758393, x, step)
 }
 pub fn GodotUtility.pow(base: f64, exp: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "pow"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(35, _name, 92296394)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(base)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(exp)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_2_fast(35, _name, 92296394, base, exp)
 }
 pub fn GodotUtility.log(x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "log"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(36, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(36, _name, 2140049587, x)
 }
 pub fn GodotUtility.exp(x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "exp"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(37, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(37, _name, 2140049587, x)
 }
 pub fn GodotUtility.is_nan(x: f64) -> bool needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "is_nan"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(38, _name, 3569215213)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
+    gdblood_sys.GdExtensionDispatch.utility_f64_return_bool_1_fast(38, _name, 3569215213, x) != 0
 }
 pub fn GodotUtility.is_inf(x: f64) -> bool needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "is_inf"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(39, _name, 3569215213)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
+    gdblood_sys.GdExtensionDispatch.utility_f64_return_bool_1_fast(39, _name, 3569215213, x) != 0
 }
 pub fn GodotUtility.is_equal_approx(a: f64, b: f64) -> bool needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "is_equal_approx"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(40, _name, 1400789633)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(a)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
+    gdblood_sys.GdExtensionDispatch.utility_f64_bool_2_fast(40, _name, 1400789633, a, b) != 0
 }
 pub fn GodotUtility.is_zero_approx(x: f64) -> bool needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "is_zero_approx"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(41, _name, 3569215213)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
+    gdblood_sys.GdExtensionDispatch.utility_f64_return_bool_1_fast(41, _name, 3569215213, x) != 0
 }
 pub fn GodotUtility.is_finite(x: f64) -> bool needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "is_finite"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(42, _name, 3569215213)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
+    gdblood_sys.GdExtensionDispatch.utility_f64_return_bool_1_fast(42, _name, 3569215213, x) != 0
 }
 pub fn GodotUtility.ease(x: f64, curve: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "ease"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(43, _name, 92296394)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(curve)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_2_fast(43, _name, 92296394, x, curve)
 }
 pub fn GodotUtility.step_decimals(x: f64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "step_decimals"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(44, _name, 2780425386)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_return_i64_1_fast(44, _name, 2780425386, x)
 }
 pub fn GodotUtility.lerp(r#from: GdVariant, to: GdVariant, weight: GdVariant) -> GdVariant needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "lerp"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(45, _name, 3389874542)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(r#from.raw.view_of())
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(to.raw.view_of())
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(weight.raw.view_of())
-    let _sz = variant_size_bytes().to_u64()
-    let _ret = std.bytes.Bytes.zeroed(_sz)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret.slice_mut(0, _sz))
-    GdVariant { raw: move _ret }
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(r#from.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(to.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(weight.raw)
+    let _ret: [u8; 40] = [0u8; 40]
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret)
+    GdVariant { raw: _ret }
 }
 pub fn GodotUtility.lerpf(r#from: f64, to: f64, weight: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "lerpf"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(46, _name, 998901048)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(r#from)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(to)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(weight)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_3_fast(46, _name, 998901048, r#from, to, weight)
 }
 pub fn GodotUtility.cubic_interpolate(r#from: f64, to: f64, pre: f64, post: f64, weight: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "cubic_interpolate"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(47, _name, 1090965791)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(r#from)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(to)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(pre)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(post)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(weight)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_5_fast(47, _name, 1090965791, r#from, to, pre, post, weight)
 }
 pub fn GodotUtility.cubic_interpolate_angle(r#from: f64, to: f64, pre: f64, post: f64, weight: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "cubic_interpolate_angle"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(48, _name, 1090965791)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(r#from)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(to)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(pre)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(post)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(weight)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_5_fast(48, _name, 1090965791, r#from, to, pre, post, weight)
 }
 pub fn GodotUtility.cubic_interpolate_in_time(r#from: f64, to: f64, pre: f64, post: f64, weight: f64, to_t: f64, pre_t: f64, post_t: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "cubic_interpolate_in_time"
@@ -372,276 +262,176 @@ pub fn GodotUtility.cubic_interpolate_angle_in_time(r#from: f64, to: f64, pre: f
 }
 pub fn GodotUtility.bezier_interpolate(start: f64, control_1: f64, control_2: f64, end: f64, t: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "bezier_interpolate"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(51, _name, 1090965791)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(start)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(control_1)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(control_2)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(end)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(t)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_5_fast(51, _name, 1090965791, start, control_1, control_2, end, t)
 }
 pub fn GodotUtility.bezier_derivative(start: f64, control_1: f64, control_2: f64, end: f64, t: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "bezier_derivative"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(52, _name, 1090965791)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(start)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(control_1)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(control_2)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(end)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(t)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_5_fast(52, _name, 1090965791, start, control_1, control_2, end, t)
 }
 pub fn GodotUtility.angle_difference(r#from: f64, to: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "angle_difference"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(53, _name, 92296394)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(r#from)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(to)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_2_fast(53, _name, 92296394, r#from, to)
 }
 pub fn GodotUtility.lerp_angle(r#from: f64, to: f64, weight: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "lerp_angle"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(54, _name, 998901048)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(r#from)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(to)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(weight)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_3_fast(54, _name, 998901048, r#from, to, weight)
 }
 pub fn GodotUtility.inverse_lerp(r#from: f64, to: f64, weight: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "inverse_lerp"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(55, _name, 998901048)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(r#from)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(to)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(weight)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_3_fast(55, _name, 998901048, r#from, to, weight)
 }
 pub fn GodotUtility.remap(value: f64, istart: f64, istop: f64, ostart: f64, ostop: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "remap"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(56, _name, 1090965791)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(value)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(istart)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(istop)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(ostart)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(ostop)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_5_fast(56, _name, 1090965791, value, istart, istop, ostart, ostop)
 }
 pub fn GodotUtility.smoothstep(r#from: f64, to: f64, x: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "smoothstep"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(57, _name, 998901048)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(r#from)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(to)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(x)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_3_fast(57, _name, 998901048, r#from, to, x)
 }
 pub fn GodotUtility.move_toward(r#from: f64, to: f64, delta: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "move_toward"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(58, _name, 998901048)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(r#from)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(to)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(delta)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_3_fast(58, _name, 998901048, r#from, to, delta)
 }
 pub fn GodotUtility.rotate_toward(r#from: f64, to: f64, delta: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "rotate_toward"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(59, _name, 998901048)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(r#from)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(to)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(delta)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_3_fast(59, _name, 998901048, r#from, to, delta)
 }
 pub fn GodotUtility.deg_to_rad(deg: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "deg_to_rad"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(60, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(deg)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(60, _name, 2140049587, deg)
 }
 pub fn GodotUtility.rad_to_deg(rad: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "rad_to_deg"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(61, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(rad)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(61, _name, 2140049587, rad)
 }
 pub fn GodotUtility.linear_to_db(lin: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "linear_to_db"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(62, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(lin)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(62, _name, 2140049587, lin)
 }
 pub fn GodotUtility.db_to_linear(db: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "db_to_linear"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(63, _name, 2140049587)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(db)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(63, _name, 2140049587, db)
 }
 pub fn GodotUtility.wrap(value: GdVariant, min: GdVariant, max: GdVariant) -> GdVariant needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "wrap"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(64, _name, 3389874542)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(value.raw.view_of())
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(min.raw.view_of())
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(max.raw.view_of())
-    let _sz = variant_size_bytes().to_u64()
-    let _ret = std.bytes.Bytes.zeroed(_sz)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret.slice_mut(0, _sz))
-    GdVariant { raw: move _ret }
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(value.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(min.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(max.raw)
+    let _ret: [u8; 40] = [0u8; 40]
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret)
+    GdVariant { raw: _ret }
 }
 pub fn GodotUtility.wrapi(value: i64, min: i64, max: i64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "wrapi"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(65, _name, 650295447)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(value)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(min)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(max)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+    gdblood_sys.GdExtensionDispatch.utility_i64_i64_i64_3_fast(65, _name, 650295447, value, min, max)
 }
 pub fn GodotUtility.wrapf(value: f64, min: f64, max: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "wrapf"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(66, _name, 998901048)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(value)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(min)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(max)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_3_fast(66, _name, 998901048, value, min, max)
 }
 pub const UTILITY_HASH_MAX: i64 = 3896050336
 pub fn GodotUtility.maxi(a: i64, b: i64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "maxi"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(67, _name, 3133453818)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(a)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+    gdblood_sys.GdExtensionDispatch.utility_i64_i64_2_fast(67, _name, 3133453818, a, b)
 }
 pub fn GodotUtility.maxf(a: f64, b: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "maxf"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(68, _name, 92296394)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(a)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_2_fast(68, _name, 92296394, a, b)
 }
 pub const UTILITY_HASH_MIN: i64 = 3896050336
 pub fn GodotUtility.mini(a: i64, b: i64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "mini"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(69, _name, 3133453818)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(a)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+    gdblood_sys.GdExtensionDispatch.utility_i64_i64_2_fast(69, _name, 3133453818, a, b)
 }
 pub fn GodotUtility.minf(a: f64, b: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "minf"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(70, _name, 92296394)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(a)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_2_fast(70, _name, 92296394, a, b)
 }
 pub fn GodotUtility.clamp(value: GdVariant, min: GdVariant, max: GdVariant) -> GdVariant needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "clamp"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(71, _name, 3389874542)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(value.raw.view_of())
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(min.raw.view_of())
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(max.raw.view_of())
-    let _sz = variant_size_bytes().to_u64()
-    let _ret = std.bytes.Bytes.zeroed(_sz)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret.slice_mut(0, _sz))
-    GdVariant { raw: move _ret }
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(value.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(min.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(max.raw)
+    let _ret: [u8; 40] = [0u8; 40]
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret)
+    GdVariant { raw: _ret }
 }
 pub fn GodotUtility.clampi(value: i64, min: i64, max: i64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "clampi"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(72, _name, 650295447)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(value)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(min)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(max)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+    gdblood_sys.GdExtensionDispatch.utility_i64_i64_i64_3_fast(72, _name, 650295447, value, min, max)
 }
 pub fn GodotUtility.clampf(value: f64, min: f64, max: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "clampf"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(73, _name, 998901048)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(value)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(min)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(max)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_3_fast(73, _name, 998901048, value, min, max)
 }
 pub fn GodotUtility.nearest_po2(value: i64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "nearest_po2"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(74, _name, 2157319888)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(value)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+    gdblood_sys.GdExtensionDispatch.utility_i64_1_i64_fast(74, _name, 2157319888, value)
 }
 pub fn GodotUtility.pingpong(value: f64, length: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "pingpong"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(75, _name, 92296394)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(value)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(length)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_2_fast(75, _name, 92296394, value, length)
 }
 pub fn GodotUtility.randomize() needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "randomize"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(76, _name, 1691721052)
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+    gdblood_sys.GdExtensionDispatch.utility_void_0_fast(76, _name, 1691721052)
 }
 pub fn GodotUtility.randi() -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "randi"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(77, _name, 701202648)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+    gdblood_sys.GdExtensionDispatch.utility_i64_0_fast(77, _name, 701202648)
 }
 pub fn GodotUtility.randf() -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "randf"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(78, _name, 2086227845)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_0_fast(78, _name, 2086227845)
 }
 pub fn GodotUtility.randi_range(r#from: i64, to: i64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "randi_range"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(79, _name, 3133453818)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(r#from)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(to)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+    gdblood_sys.GdExtensionDispatch.utility_i64_i64_2_fast(79, _name, 3133453818, r#from, to)
 }
 pub fn GodotUtility.randf_range(r#from: f64, to: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "randf_range"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(80, _name, 92296394)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(r#from)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(to)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_2_fast(80, _name, 92296394, r#from, to)
 }
 pub fn GodotUtility.randfn(mean: f64, deviation: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "randfn"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(81, _name, 92296394)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(mean)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(deviation)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_f64()
+    gdblood_sys.GdExtensionDispatch.utility_f64_2_fast(81, _name, 92296394, mean, deviation)
 }
 pub fn GodotUtility.seed(base: i64) needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "seed"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(82, _name, 382931173)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(base)
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_void()
+    gdblood_sys.GdExtensionDispatch.utility_void_i64_1_fast(82, _name, 382931173, base)
 }
 pub fn GodotUtility.rand_from_seed(seed: i64) -> GdPackedArray needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "rand_from_seed"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(83, _name, 1391063685)
     gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(seed)
-    let _ret = std.bytes.Bytes.zeroed(16)
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.PackedInt64Array.to_raw_tag(), mut _ret.slice_mut(0, 16))
-    GdPackedArray { variant_type: .PackedInt64Array, raw: move _ret }
+    let _ret: [u8; 16] = [0u8; 16]
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.PackedInt64Array.to_raw_tag(), mut _ret)
+    GdPackedArray { variant_type: .PackedInt64Array, raw: _ret }
 }
 pub fn GodotUtility.weakref(arg_obj: GdVariant) -> GdVariant needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "weakref"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(84, _name, 4776452)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(arg_obj.raw.view_of())
-    let _sz = variant_size_bytes().to_u64()
-    let _ret = std.bytes.Bytes.zeroed(_sz)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret.slice_mut(0, _sz))
-    GdVariant { raw: move _ret }
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(arg_obj.raw)
+    let _ret: [u8; 40] = [0u8; 40]
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret)
+    GdVariant { raw: _ret }
 }
 pub fn GodotUtility.typeof(variable: GdVariant) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "typeof"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(85, _name, 326422594)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(variable.raw.view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(variable.raw)
     gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
 }
 pub fn GodotUtility.type_convert(variant: GdVariant, r#type: i64) -> GdVariant needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "type_convert"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(86, _name, 2453062746)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(variant.raw.view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(variant.raw)
     gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(r#type)
-    let _sz = variant_size_bytes().to_u64()
-    let _ret = std.bytes.Bytes.zeroed(_sz)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret.slice_mut(0, _sz))
-    GdVariant { raw: move _ret }
+    let _ret: [u8; 40] = [0u8; 40]
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret)
+    GdVariant { raw: _ret }
 }
 pub const UTILITY_HASH_STR: i64 = 32569176
 pub fn GodotUtility.error_string(error: i64) -> str needs { gdblood_sys.GdExtensionDispatch } {
@@ -670,7 +460,7 @@ pub const UTILITY_HASH_PUSH_WARNING: i64 = 2648703342
 pub fn GodotUtility.var_to_str(variable: GdVariant) -> str needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "var_to_str"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(89, _name, 866625479)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(variable.raw.view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(variable.raw)
     let _len = gdblood_sys.GdExtensionDispatch.ptrcall_commit_string_last()
     take_last_utf8(_len)
 }
@@ -679,49 +469,46 @@ pub fn GodotUtility.str_to_var(string: str) -> GdVariant needs { gdblood_sys.GdE
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(90, _name, 1891498491)
     let _arg_s: [u8] = string
     gdblood_sys.GdExtensionDispatch.ptrcall_push_string_utf8(_arg_s)
-    let _sz = variant_size_bytes().to_u64()
-    let _ret = std.bytes.Bytes.zeroed(_sz)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret.slice_mut(0, _sz))
-    GdVariant { raw: move _ret }
+    let _ret: [u8; 40] = [0u8; 40]
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret)
+    GdVariant { raw: _ret }
 }
 pub fn GodotUtility.var_to_bytes(variable: GdVariant) -> GdPackedArray needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "var_to_bytes"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(91, _name, 2947269930)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(variable.raw.view_of())
-    let _ret = std.bytes.Bytes.zeroed(16)
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.PackedByteArray.to_raw_tag(), mut _ret.slice_mut(0, 16))
-    GdPackedArray { variant_type: .PackedByteArray, raw: move _ret }
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(variable.raw)
+    let _ret: [u8; 16] = [0u8; 16]
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.PackedByteArray.to_raw_tag(), mut _ret)
+    GdPackedArray { variant_type: .PackedByteArray, raw: _ret }
 }
 pub fn GodotUtility.bytes_to_var(bytes: GdPackedArray) -> GdVariant needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "bytes_to_var"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(92, _name, 4249819452)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_bytes(bytes.variant_type.to_raw_tag(), bytes.raw.view_of())
-    let _sz = variant_size_bytes().to_u64()
-    let _ret = std.bytes.Bytes.zeroed(_sz)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret.slice_mut(0, _sz))
-    GdVariant { raw: move _ret }
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bytes(bytes.variant_type.to_raw_tag(), bytes.raw)
+    let _ret: [u8; 40] = [0u8; 40]
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret)
+    GdVariant { raw: _ret }
 }
 pub fn GodotUtility.var_to_bytes_with_objects(variable: GdVariant) -> GdPackedArray needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "var_to_bytes_with_objects"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(93, _name, 2947269930)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(variable.raw.view_of())
-    let _ret = std.bytes.Bytes.zeroed(16)
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.PackedByteArray.to_raw_tag(), mut _ret.slice_mut(0, 16))
-    GdPackedArray { variant_type: .PackedByteArray, raw: move _ret }
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(variable.raw)
+    let _ret: [u8; 16] = [0u8; 16]
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.PackedByteArray.to_raw_tag(), mut _ret)
+    GdPackedArray { variant_type: .PackedByteArray, raw: _ret }
 }
 pub fn GodotUtility.bytes_to_var_with_objects(bytes: GdPackedArray) -> GdVariant needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "bytes_to_var_with_objects"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(94, _name, 4249819452)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_bytes(bytes.variant_type.to_raw_tag(), bytes.raw.view_of())
-    let _sz = variant_size_bytes().to_u64()
-    let _ret = std.bytes.Bytes.zeroed(_sz)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret.slice_mut(0, _sz))
-    GdVariant { raw: move _ret }
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_bytes(bytes.variant_type.to_raw_tag(), bytes.raw)
+    let _ret: [u8; 40] = [0u8; 40]
+    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret)
+    GdVariant { raw: _ret }
 }
 pub fn GodotUtility.hash(variable: GdVariant) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "hash"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(95, _name, 326422594)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(variable.raw.view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(variable.raw)
     gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
 }
 pub fn GodotUtility.instance_from_id(instance_id: i64) -> Object needs { gdblood_sys.GdExtensionDispatch } {
@@ -732,20 +519,17 @@ pub fn GodotUtility.instance_from_id(instance_id: i64) -> Object needs { gdblood
 }
 pub fn GodotUtility.is_instance_id_valid(id: i64) -> bool needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "is_instance_id_valid"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(97, _name, 2232439758)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(id)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
+    gdblood_sys.GdExtensionDispatch.utility_i64_bool_1_fast(97, _name, 2232439758, id) != 0
 }
 pub fn GodotUtility.is_instance_valid(instance: GdVariant) -> bool needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "is_instance_valid"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(98, _name, 996128841)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(instance.raw.view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(instance.raw)
     gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
 }
 pub fn GodotUtility.rid_allocate_id() -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "rid_allocate_id"
-    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(99, _name, 701202648)
-    gdblood_sys.GdExtensionDispatch.ptrcall_commit_i64()
+    gdblood_sys.GdExtensionDispatch.utility_i64_0_fast(99, _name, 701202648)
 }
 pub fn GodotUtility.rid_from_int64(base: i64) -> Rid needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "rid_from_int64"
@@ -756,7 +540,7 @@ pub fn GodotUtility.rid_from_int64(base: i64) -> Rid needs { gdblood_sys.GdExten
 pub fn GodotUtility.is_same(a: GdVariant, b: GdVariant) -> bool needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "is_same"
     gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(101, _name, 1409423524)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(a.raw.view_of())
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(b.raw.view_of())
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(a.raw)
+    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(b.raw)
     gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0
 }

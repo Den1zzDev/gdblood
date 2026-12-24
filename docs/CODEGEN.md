@@ -57,15 +57,15 @@ Before writing any binding files, `verify_math_builtin_offsets` checks every com
 
 ## Generated files
 
-Running `gdblood_codegen` with default settings writes 8,841 lines across 6 files. All generated files slice strings directly via `let b: [u8] = s` with zero `std.bytes.of_str` calls.
+Running `gdblood_codegen` with default settings writes 8,690 lines across 6 files. All generated files slice strings directly via `let b: [u8] = s` with zero `std.bytes.of_str` calls.
 
 | File | Lines | Contents |
 | --- | ---: | --- |
 | `pkg/gdblood/generated/godot_global_enums.blood` | 580 | 529 `pub const` values covering 11 global constants and all 22 global enums |
 | `pkg/gdblood/generated/godot_builtin_math.blood` | 178 | 16 `@repr(C) @derive(Copy)` structs matching `builtin_class_member_offsets` |
-| `pkg/gdblood/generated/godot_builtin_methods.blood` | 1,360 | 167 `pub fn` builtin methods and 5 `pub const` values across 6 types |
-| `pkg/gdblood/generated/godot_engine_classes.blood` | 5,928 | 13 classes, 794 `pub fn` methods, `IS_REFCOUNTED_*`, `PROP_*`, `SIGNAL_*`, `VIRTUAL_HASH_*`, `cast_from`, `acquire_ref`, `emit_*`, and `begin_*_varcall` helpers |
-| `pkg/gdblood/generated/godot_utility_functions.blood` | 762 | 102 `pub fn` utility wrappers and 12 vararg hash constants |
+| `pkg/gdblood/generated/godot_builtin_methods.blood` | 1,643 | 167 `pub fn` builtin methods and 5 `pub const` values across 6 types |
+| `pkg/gdblood/generated/godot_engine_classes.blood` | 5,710 | 13 classes, 794 `pub fn` methods, `IS_REFCOUNTED_*`, `PROP_*`, `SIGNAL_*`, `VIRTUAL_HASH_*`, `cast_from`, `acquire_ref`, `emit_*`, and `begin_*_varcall` helpers |
+| `pkg/gdblood/generated/godot_utility_functions.blood` | 546 | 102 `pub fn` utility wrappers and 12 vararg hash constants |
 | `pkg/gdblood/generated/godot_native_structures.blood` | 33 | 14 `NATIVE_STRUCT_FORMAT_*` C layout descriptor constants |
 
 ## Upgrade to a new Godot version

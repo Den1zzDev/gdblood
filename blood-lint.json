@@ -1,0 +1,3 @@
+{
+  "allow": ["bool_param_flag", "lex_make_constructor"]
+}

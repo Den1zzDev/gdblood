@@ -111,6 +111,12 @@ func _ready() -> void:
 		_fail("HelloSpinner.run_runtime_self_test() returned false")
 		return
 
+	# Verify deterministic pure-Blood simulation loop checksum matches the gdext benchmark node.
+	var sim_checksum: float = _spinner.call("sim_step", 10000)
+	if not is_equal_approx(sim_checksum, 0.09950171201082):
+		_fail("sim_step(10000) checksum mismatch: %s" % sim_checksum)
+		return
+
 	# Restore spin_speed after self-test and confirm direct ptrcall works.
 	if not is_equal_approx(_spinner.call("get_spin_speed"), 10.0):
 		_fail("expected spin_speed to remain 10.0 after self-test")

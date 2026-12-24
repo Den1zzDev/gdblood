@@ -18,6 +18,7 @@ pub const METHOD_SET_TARGET_NODE: i64 = 7
 pub const METHOD_GET_TARGET_NODE: i64 = 8
 pub const METHOD_GET_NOTIFICATION_COUNT: i64 = 9
 pub const METHOD_RUN_RUNTIME_SELF_TEST: i64 = 10
+pub const METHOD_SIM_STEP: i64 = 11
 
 pub const DEFAULT_SPIN_SPEED: f64 = 2.0
 
@@ -66,18 +67,22 @@ pub fn HelloSpinnerState.new(owner_raw_addr: u64) -> HelloSpinnerState {
     }
 }
 
+pub fn HelloSpinnerState.encode_into(state: HelloSpinnerState, mut dst: [u8]) {
+    std.bytes.store_u64_le_slice(mut dst, OFFSET_OWNER_PTR, state.owner_raw_addr)
+    std.bytes.store_u64_le_slice(mut dst, OFFSET_SPIN_SPEED, std.f64.to_bits(state.spin_speed))
+    std.bytes.store_u64_le_slice(mut dst, OFFSET_BURST_COUNT, state.burst_count.to_u64())
+    std.bytes.store_u64_le_slice(mut dst, OFFSET_ELAPSED_SECONDS, std.f64.to_bits(state.elapsed_seconds))
+    std.bytes.store_u64_le_slice(mut dst, OFFSET_ROTATION_RAD, std.f64.to_bits(state.rotation_rad))
+    dst[OFFSET_READY_CALLED] = state.ready_called
+    dst[OFFSET_ENTER_TREE_CALLED] = state.enter_tree_called
+    dst[OFFSET_EXIT_TREE_CALLED] = state.exit_tree_called
+    std.bytes.store_u32_le_slice(mut dst, OFFSET_NOTIFICATION_COUNT, state.notification_count)
+    std.bytes.store_u64_le_slice(mut dst, OFFSET_TARGET_NODE_PTR, state.target_node_raw_addr)
+}
+
 pub fn HelloSpinnerState.encode(state: HelloSpinnerState) -> std.bytes.Bytes {
     let b = std.bytes.Bytes.zeroed(INSTANCE_BUFFER_BYTES)
-    b.put_u64_le(OFFSET_OWNER_PTR, state.owner_raw_addr)
-    b.put_u64_le(OFFSET_SPIN_SPEED, std.f64.to_bits(state.spin_speed))
-    b.put_u64_le(OFFSET_BURST_COUNT, state.burst_count.to_u64())
-    b.put_u64_le(OFFSET_ELAPSED_SECONDS, std.f64.to_bits(state.elapsed_seconds))
-    b.put_u64_le(OFFSET_ROTATION_RAD, std.f64.to_bits(state.rotation_rad))
-    b.set(OFFSET_READY_CALLED, state.ready_called)
-    b.set(OFFSET_ENTER_TREE_CALLED, state.enter_tree_called)
-    b.set(OFFSET_EXIT_TREE_CALLED, state.exit_tree_called)
-    b.put_u32_le(OFFSET_NOTIFICATION_COUNT, state.notification_count)
-    b.put_u64_le(OFFSET_TARGET_NODE_PTR, state.target_node_raw_addr)
+    state.encode_into(mut b.slice_mut(0, INSTANCE_BUFFER_BYTES))
     b
 }
 
@@ -97,24 +102,41 @@ pub fn HelloSpinnerState.decode(data: [u8]) -> HelloSpinnerState {
     }
 }
 
+@inline
 pub fn HelloSpinnerState.on_ready(mut state: HelloSpinnerState) {
     state.ready_called = 1
 }
 
+@inline
 pub fn HelloSpinnerState.on_process(mut state: HelloSpinnerState, delta: f64) -> f64 {
     state.elapsed_seconds += delta
     state.rotation_rad += state.spin_speed * delta
     state.rotation_rad
 }
 
+@inline
 pub fn HelloSpinnerState.apply_spin_burst(mut state: HelloSpinnerState, multiplier: f64) -> f64 {
     state.spin_speed = state.spin_speed * multiplier
     state.burst_count += 1
     state.spin_speed
 }
 
+@inline
 pub fn HelloSpinnerState.is_ready_called(state: HelloSpinnerState) -> bool {
     state.ready_called != 0
+}
+
+/// Deterministic math-loop workload used by benchmarks and live verification.
+@overflow(wrap)
+pub fn HelloSpinnerState.sim_step(state: HelloSpinnerState, iterations: i64) -> f64 {
+    let speed = state.spin_speed
+    let acc: f64 = 0.0
+    let i: i64 = 0
+    while i < iterations {
+        acc = acc * 0.999999 + speed * 0.000001
+        i += 1
+    }
+    acc
 }
 
 /// Registers `HelloSpinner`, its methods, exported properties (including an `Object`-typed
@@ -162,6 +184,10 @@ pub fn register_hello_spinner() needs { gdblood_sys.GdExtensionDispatch } {
     let _ = gdblood.finish_method()
 
     gdblood.begin_method(CLASS_NAME, "run_runtime_self_test", METHOD_RUN_RUNTIME_SELF_TEST, .Some(.Bool))
+    let _ = gdblood.finish_method()
+
+    gdblood.begin_method(CLASS_NAME, "sim_step", METHOD_SIM_STEP, .Some(.Float))
+    gdblood.add_method_arg("iterations", .Int)
     let _ = gdblood.finish_method()
 
     gdblood.register_exported_property(

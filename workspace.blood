@@ -5,4 +5,5 @@ Workspace {
         "pkg/gdblood"
         "examples/hello_gdblood"
     ]
+    toolchain: "0.0.21"
 }

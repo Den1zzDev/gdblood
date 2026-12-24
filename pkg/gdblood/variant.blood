@@ -267,6 +267,160 @@ pub fn decode_projection(data: [u8]) -> Projection {
     }
 }
 
+
+// --- Fixed-buffer math encoders (zero heap allocation for FFI argument staging) ---
+
+@inline
+pub fn encode_vector2i_into(mut dst: [u8], v: Vector2i) {
+    std.bytes.store_u32_le_slice(mut dst, 0, v.x.to_u32())
+    std.bytes.store_u32_le_slice(mut dst, 4, v.y.to_u32())
+}
+
+@inline
+pub fn encode_vector2_into(mut dst: [u8], v: Vector2) {
+    std.bytes.store_u32_le_slice(mut dst, 0, std.f32.to_bits(v.x))
+    std.bytes.store_u32_le_slice(mut dst, 4, std.f32.to_bits(v.y))
+}
+
+@inline
+pub fn encode_rect2_into(mut dst: [u8], v: Rect2) {
+    std.bytes.store_u32_le_slice(mut dst, 0, std.f32.to_bits(v.position.x))
+    std.bytes.store_u32_le_slice(mut dst, 4, std.f32.to_bits(v.position.y))
+    std.bytes.store_u32_le_slice(mut dst, 8, std.f32.to_bits(v.size.x))
+    std.bytes.store_u32_le_slice(mut dst, 12, std.f32.to_bits(v.size.y))
+}
+
+@inline
+pub fn encode_rect2i_into(mut dst: [u8], v: Rect2i) {
+    std.bytes.store_u32_le_slice(mut dst, 0, v.position.x.to_u32())
+    std.bytes.store_u32_le_slice(mut dst, 4, v.position.y.to_u32())
+    std.bytes.store_u32_le_slice(mut dst, 8, v.size.x.to_u32())
+    std.bytes.store_u32_le_slice(mut dst, 12, v.size.y.to_u32())
+}
+
+@inline
+pub fn encode_vector3_into(mut dst: [u8], v: Vector3) {
+    std.bytes.store_u32_le_slice(mut dst, 0, std.f32.to_bits(v.x))
+    std.bytes.store_u32_le_slice(mut dst, 4, std.f32.to_bits(v.y))
+    std.bytes.store_u32_le_slice(mut dst, 8, std.f32.to_bits(v.z))
+}
+
+@inline
+pub fn encode_vector3i_into(mut dst: [u8], v: Vector3i) {
+    std.bytes.store_u32_le_slice(mut dst, 0, v.x.to_u32())
+    std.bytes.store_u32_le_slice(mut dst, 4, v.y.to_u32())
+    std.bytes.store_u32_le_slice(mut dst, 8, v.z.to_u32())
+}
+
+@inline
+pub fn encode_vector4_into(mut dst: [u8], v: Vector4) {
+    std.bytes.store_u32_le_slice(mut dst, 0, std.f32.to_bits(v.x))
+    std.bytes.store_u32_le_slice(mut dst, 4, std.f32.to_bits(v.y))
+    std.bytes.store_u32_le_slice(mut dst, 8, std.f32.to_bits(v.z))
+    std.bytes.store_u32_le_slice(mut dst, 12, std.f32.to_bits(v.w))
+}
+
+@inline
+pub fn encode_vector4i_into(mut dst: [u8], v: Vector4i) {
+    std.bytes.store_u32_le_slice(mut dst, 0, v.x.to_u32())
+    std.bytes.store_u32_le_slice(mut dst, 4, v.y.to_u32())
+    std.bytes.store_u32_le_slice(mut dst, 8, v.z.to_u32())
+    std.bytes.store_u32_le_slice(mut dst, 12, v.w.to_u32())
+}
+
+@inline
+pub fn encode_color_into(mut dst: [u8], v: Color) {
+    std.bytes.store_u32_le_slice(mut dst, 0, std.f32.to_bits(v.r))
+    std.bytes.store_u32_le_slice(mut dst, 4, std.f32.to_bits(v.g))
+    std.bytes.store_u32_le_slice(mut dst, 8, std.f32.to_bits(v.b))
+    std.bytes.store_u32_le_slice(mut dst, 12, std.f32.to_bits(v.a))
+}
+
+@inline
+pub fn encode_transform2d_into(mut dst: [u8], v: Transform2D) {
+    std.bytes.store_u32_le_slice(mut dst, 0, std.f32.to_bits(v.x.x))
+    std.bytes.store_u32_le_slice(mut dst, 4, std.f32.to_bits(v.x.y))
+    std.bytes.store_u32_le_slice(mut dst, 8, std.f32.to_bits(v.y.x))
+    std.bytes.store_u32_le_slice(mut dst, 12, std.f32.to_bits(v.y.y))
+    std.bytes.store_u32_le_slice(mut dst, 16, std.f32.to_bits(v.origin.x))
+    std.bytes.store_u32_le_slice(mut dst, 20, std.f32.to_bits(v.origin.y))
+}
+
+@inline
+pub fn encode_plane_into(mut dst: [u8], v: Plane) {
+    std.bytes.store_u32_le_slice(mut dst, 0, std.f32.to_bits(v.normal.x))
+    std.bytes.store_u32_le_slice(mut dst, 4, std.f32.to_bits(v.normal.y))
+    std.bytes.store_u32_le_slice(mut dst, 8, std.f32.to_bits(v.normal.z))
+    std.bytes.store_u32_le_slice(mut dst, 12, std.f32.to_bits(v.d))
+}
+
+@inline
+pub fn encode_quaternion_into(mut dst: [u8], v: Quaternion) {
+    std.bytes.store_u32_le_slice(mut dst, 0, std.f32.to_bits(v.x))
+    std.bytes.store_u32_le_slice(mut dst, 4, std.f32.to_bits(v.y))
+    std.bytes.store_u32_le_slice(mut dst, 8, std.f32.to_bits(v.z))
+    std.bytes.store_u32_le_slice(mut dst, 12, std.f32.to_bits(v.w))
+}
+
+@inline
+pub fn encode_aabb_into(mut dst: [u8], v: Aabb) {
+    std.bytes.store_u32_le_slice(mut dst, 0, std.f32.to_bits(v.position.x))
+    std.bytes.store_u32_le_slice(mut dst, 4, std.f32.to_bits(v.position.y))
+    std.bytes.store_u32_le_slice(mut dst, 8, std.f32.to_bits(v.position.z))
+    std.bytes.store_u32_le_slice(mut dst, 12, std.f32.to_bits(v.size.x))
+    std.bytes.store_u32_le_slice(mut dst, 16, std.f32.to_bits(v.size.y))
+    std.bytes.store_u32_le_slice(mut dst, 20, std.f32.to_bits(v.size.z))
+}
+
+@inline
+pub fn encode_basis_into(mut dst: [u8], v: Basis) {
+    std.bytes.store_u32_le_slice(mut dst, 0, std.f32.to_bits(v.x.x))
+    std.bytes.store_u32_le_slice(mut dst, 4, std.f32.to_bits(v.x.y))
+    std.bytes.store_u32_le_slice(mut dst, 8, std.f32.to_bits(v.x.z))
+    std.bytes.store_u32_le_slice(mut dst, 12, std.f32.to_bits(v.y.x))
+    std.bytes.store_u32_le_slice(mut dst, 16, std.f32.to_bits(v.y.y))
+    std.bytes.store_u32_le_slice(mut dst, 20, std.f32.to_bits(v.y.z))
+    std.bytes.store_u32_le_slice(mut dst, 24, std.f32.to_bits(v.z.x))
+    std.bytes.store_u32_le_slice(mut dst, 28, std.f32.to_bits(v.z.y))
+    std.bytes.store_u32_le_slice(mut dst, 32, std.f32.to_bits(v.z.z))
+}
+
+@inline
+pub fn encode_transform3d_into(mut dst: [u8], v: Transform3D) {
+    std.bytes.store_u32_le_slice(mut dst, 0, std.f32.to_bits(v.basis.x.x))
+    std.bytes.store_u32_le_slice(mut dst, 4, std.f32.to_bits(v.basis.x.y))
+    std.bytes.store_u32_le_slice(mut dst, 8, std.f32.to_bits(v.basis.x.z))
+    std.bytes.store_u32_le_slice(mut dst, 12, std.f32.to_bits(v.basis.y.x))
+    std.bytes.store_u32_le_slice(mut dst, 16, std.f32.to_bits(v.basis.y.y))
+    std.bytes.store_u32_le_slice(mut dst, 20, std.f32.to_bits(v.basis.y.z))
+    std.bytes.store_u32_le_slice(mut dst, 24, std.f32.to_bits(v.basis.z.x))
+    std.bytes.store_u32_le_slice(mut dst, 28, std.f32.to_bits(v.basis.z.y))
+    std.bytes.store_u32_le_slice(mut dst, 32, std.f32.to_bits(v.basis.z.z))
+    std.bytes.store_u32_le_slice(mut dst, 36, std.f32.to_bits(v.origin.x))
+    std.bytes.store_u32_le_slice(mut dst, 40, std.f32.to_bits(v.origin.y))
+    std.bytes.store_u32_le_slice(mut dst, 44, std.f32.to_bits(v.origin.z))
+}
+
+@inline
+pub fn encode_projection_into(mut dst: [u8], v: Projection) {
+    std.bytes.store_u32_le_slice(mut dst, 0, std.f32.to_bits(v.x.x))
+    std.bytes.store_u32_le_slice(mut dst, 4, std.f32.to_bits(v.x.y))
+    std.bytes.store_u32_le_slice(mut dst, 8, std.f32.to_bits(v.x.z))
+    std.bytes.store_u32_le_slice(mut dst, 12, std.f32.to_bits(v.x.w))
+    std.bytes.store_u32_le_slice(mut dst, 16, std.f32.to_bits(v.y.x))
+    std.bytes.store_u32_le_slice(mut dst, 20, std.f32.to_bits(v.y.y))
+    std.bytes.store_u32_le_slice(mut dst, 24, std.f32.to_bits(v.y.z))
+    std.bytes.store_u32_le_slice(mut dst, 28, std.f32.to_bits(v.y.w))
+    std.bytes.store_u32_le_slice(mut dst, 32, std.f32.to_bits(v.z.x))
+    std.bytes.store_u32_le_slice(mut dst, 36, std.f32.to_bits(v.z.y))
+    std.bytes.store_u32_le_slice(mut dst, 40, std.f32.to_bits(v.z.z))
+    std.bytes.store_u32_le_slice(mut dst, 44, std.f32.to_bits(v.z.w))
+    std.bytes.store_u32_le_slice(mut dst, 48, std.f32.to_bits(v.w.x))
+    std.bytes.store_u32_le_slice(mut dst, 52, std.f32.to_bits(v.w.y))
+    std.bytes.store_u32_le_slice(mut dst, 56, std.f32.to_bits(v.w.z))
+    std.bytes.store_u32_le_slice(mut dst, 60, std.f32.to_bits(v.w.w))
+}
+
 // --- Variant readers ---
 
 @inline

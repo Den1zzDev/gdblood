@@ -454,8 +454,6 @@ pub extern service GdExtensionDispatch {
     fn write_f64(ptr: std.ffi.MutPtr<u8>, value: f64) = "gdblood_sys_write_f64"
     fn write_i64(ptr: std.ffi.MutPtr<u8>, value: i64) = "gdblood_sys_write_i64"
     fn write_u8(ptr: std.ffi.MutPtr<u8>, value: u8) = "gdblood_sys_write_u8"
-    fn bytes_copy_out(src: std.ffi.Ptr<u8>, mut out_buf: [u8]) = "gdblood_sys_bytes_copy_out"
-    fn bytes_copy_in(dst: std.ffi.MutPtr<u8>, src_buf: [u8]) = "gdblood_sys_bytes_copy_in"
 
     fn slot_read_ptr(base: std.ffi.Ptr<u8>, byte_offset: u64) -> std.ffi.MutPtr<u8> = "gdblood_sys_slot_read_ptr"
     fn slot_write_ptr(base: std.ffi.MutPtr<u8>, byte_offset: u64, value: std.ffi.MutPtr<u8>) = "gdblood_sys_slot_write_ptr"
@@ -465,8 +463,80 @@ pub extern service GdExtensionDispatch {
     fn slot_write_i64(base: std.ffi.MutPtr<u8>, byte_offset: u64, value: i64) = "gdblood_sys_slot_write_i64"
     fn slot_read_u8(base: std.ffi.Ptr<u8>, byte_offset: u64) -> u8 = "gdblood_sys_slot_read_u8"
     fn slot_write_u8(base: std.ffi.MutPtr<u8>, byte_offset: u64, value: u8) = "gdblood_sys_slot_write_u8"
+    fn slot_read_u32(base: std.ffi.Ptr<u8>, byte_offset: u64) -> u32 = "gdblood_sys_slot_read_u32"
+    fn slot_write_u32(base: std.ffi.MutPtr<u8>, byte_offset: u64, value: u32) = "gdblood_sys_slot_write_u32"
     fn slot_copy_out(base: std.ffi.Ptr<u8>, byte_offset: u64, mut out_buf: [u8]) = "gdblood_sys_slot_copy_out"
     fn slot_copy_in(base: std.ffi.MutPtr<u8>, byte_offset: u64, src_buf: [u8]) = "gdblood_sys_slot_copy_in"
+
+    // Direct single-call fast paths for generated bindings.
+    fn ptrcall_slot_rid_0_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>) -> u64 = "gdblood_sys_ptrcall_slot_rid_0_fast"
+    fn ptrcall_slot_return_0_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, ret_kind: i32, @ptr mut out_buf: [u8], out_cap: u64) -> u8 = "gdblood_sys_ptrcall_slot_return_0_fast"
+    fn ptrcall_slot_void_string_utf8_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, string_kind: i32, utf8: [u8]) = "gdblood_sys_ptrcall_slot_void_string_utf8_fast"
+    fn ptrcall_slot_string_0_into_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, string_kind: i32, @ptr mut out_buf: [u8], out_cap: u64) -> i64 = "gdblood_sys_ptrcall_slot_string_0_into_fast"
+    fn ptrcall_slot_bool_string_utf8_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, string_kind: i32, utf8: [u8]) -> u8 = "gdblood_sys_ptrcall_slot_bool_string_utf8_fast"
+    fn ptrcall_slot_i64_string_utf8_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, string_kind: i32, utf8: [u8]) -> i64 = "gdblood_sys_ptrcall_slot_i64_string_utf8_fast"
+    fn ptrcall_slot_f64_string_utf8_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, string_kind: i32, utf8: [u8]) -> f64 = "gdblood_sys_ptrcall_slot_f64_string_utf8_fast"
+    fn ptrcall_slot_obj_string_utf8_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, string_kind: i32, utf8: [u8]) -> std.ffi.MutPtr<u8> = "gdblood_sys_ptrcall_slot_obj_string_utf8_fast"
+    fn ptrcall_slot_bool_string2_utf8_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, string_kind: i32, a: [u8], b: [u8]) -> u8 = "gdblood_sys_ptrcall_slot_bool_string2_utf8_fast"
+    fn ptrcall_slot_void_raw1_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, arg_kind: i32, @ptr arg_bytes: [u8]) = "gdblood_sys_ptrcall_slot_void_raw1_fast"
+    fn ptrcall_slot_return_raw1_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, arg_kind: i32, @ptr arg_bytes: [u8], ret_kind: i32, @ptr mut out_buf: [u8], out_cap: u64) -> u8 = "gdblood_sys_ptrcall_slot_return_raw1_fast"
+    fn ptrcall_slot_void_i64_bool_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, a: i64, b: u8) = "gdblood_sys_ptrcall_slot_void_i64_bool_fast"
+    fn ptrcall_slot_void_f64_bool_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, a: f64, b: u8) = "gdblood_sys_ptrcall_slot_void_f64_bool_fast"
+    fn ptrcall_slot_void_i64_i64_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, a: i64, b: i64) = "gdblood_sys_ptrcall_slot_void_i64_i64_fast"
+    fn ptrcall_slot_void_i64_i64_i64_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, a: i64, b: i64, c: i64) = "gdblood_sys_ptrcall_slot_void_i64_i64_i64_fast"
+    fn ptrcall_slot_void_obj_bool_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, arg_object: std.ffi.MutPtr<u8>, flag: u8) = "gdblood_sys_ptrcall_slot_void_obj_bool_fast"
+    fn ptrcall_slot_void_obj_bool_i64_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, arg_object: std.ffi.MutPtr<u8>, flag: u8, value: i64) = "gdblood_sys_ptrcall_slot_void_obj_bool_i64_fast"
+    fn ptrcall_slot_obj_i64_bool_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, value: i64, flag: u8) -> std.ffi.MutPtr<u8> = "gdblood_sys_ptrcall_slot_obj_i64_bool_fast"
+    fn ptrcall_slot_void_i64_f64_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, a: i64, b: f64) = "gdblood_sys_ptrcall_slot_void_i64_f64_fast"
+    fn ptrcall_slot_return_raw1_obj_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, arg_kind: i32, @ptr arg_bytes: [u8]) -> std.ffi.MutPtr<u8> = "gdblood_sys_ptrcall_slot_return_raw1_obj_fast"
+    fn ptrcall_slot_void_vec2_bool_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, x: f32, y: f32, flag: u8) = "gdblood_sys_ptrcall_slot_void_vec2_bool_fast"
+    fn ptrcall_slot_void_vec3_f64_fast(slot: u32, cls: [u8], mth: [u8], hash: i64, object_ptr: std.ffi.MutPtr<u8>, x: f32, y: f32, z: f32, angle: f64) = "gdblood_sys_ptrcall_slot_void_vec3_f64_fast"
+
+    // Direct container operations.
+    fn array_push_i64(@ptr mut array_ptr: [u8], value: i64) = "gdblood_sys_array_push_i64"
+    fn array_push_f64(@ptr mut array_ptr: [u8], value: f64) = "gdblood_sys_array_push_f64"
+    fn array_push_string_utf8(@ptr mut array_ptr: [u8], utf8: [u8]) = "gdblood_sys_array_push_string_utf8"
+    fn dictionary_set_str_i64(@ptr mut dict_ptr: [u8], key: [u8], value: i64) -> u8 = "gdblood_sys_dictionary_set_str_i64"
+    fn dictionary_set_str_utf8(@ptr mut dict_ptr: [u8], key: [u8], value: [u8]) -> u8 = "gdblood_sys_dictionary_set_str_utf8"
+    fn dictionary_get_str_variant(@ptr dict_ptr: [u8], key: [u8], @ptr mut out_var: [u8]) -> u8 = "gdblood_sys_dictionary_get_str_variant"
+
+    // Fused slot <-> Variant conversions.
+    fn variant_store_slot_f64(base: std.ffi.MutPtr<u8>, byte_offset: u64, var_ptr: std.ffi.Ptr<u8>) = "gdblood_sys_variant_store_slot_f64"
+    fn variant_store_slot_i64(base: std.ffi.MutPtr<u8>, byte_offset: u64, var_ptr: std.ffi.Ptr<u8>) = "gdblood_sys_variant_store_slot_i64"
+    fn variant_store_slot_bool(base: std.ffi.MutPtr<u8>, byte_offset: u64, var_ptr: std.ffi.Ptr<u8>) = "gdblood_sys_variant_store_slot_bool"
+    fn variant_store_slot_object(base: std.ffi.MutPtr<u8>, byte_offset: u64, var_ptr: std.ffi.Ptr<u8>) = "gdblood_sys_variant_store_slot_object"
+    fn variant_load_slot_f64(base: std.ffi.Ptr<u8>, byte_offset: u64, out_var: std.ffi.MutPtr<u8>) = "gdblood_sys_variant_load_slot_f64"
+    fn variant_load_slot_i64(base: std.ffi.Ptr<u8>, byte_offset: u64, out_var: std.ffi.MutPtr<u8>) = "gdblood_sys_variant_load_slot_i64"
+    fn variant_load_slot_bool(base: std.ffi.Ptr<u8>, byte_offset: u64, out_var: std.ffi.MutPtr<u8>) = "gdblood_sys_variant_load_slot_bool"
+    fn variant_load_slot_object(base: std.ffi.Ptr<u8>, byte_offset: u64, out_var: std.ffi.MutPtr<u8>) = "gdblood_sys_variant_load_slot_object"
+
+    // Direct single-call builtin-method fast paths.
+    fn builtin_call_raw0_fast(slot: u32, variant_type: i32, name: [u8], hash: i64, @ptr self_bytes: [u8], ret_kind: i32, @ptr mut out_buf: [u8], out_cap: u64) -> u8 = "gdblood_sys_builtin_call_raw0_fast"
+    fn builtin_call_raw1_fast(slot: u32, variant_type: i32, name: [u8], hash: i64, @ptr self_bytes: [u8], arg0_kind: i32, @ptr arg0_bytes: [u8], ret_kind: i32, @ptr mut out_buf: [u8], out_cap: u64) -> u8 = "gdblood_sys_builtin_call_raw1_fast"
+    fn builtin_call_raw2_fast(slot: u32, variant_type: i32, name: [u8], hash: i64, @ptr self_bytes: [u8], arg0_kind: i32, @ptr arg0_bytes: [u8], arg1_kind: i32, @ptr arg1_bytes: [u8], ret_kind: i32, @ptr mut out_buf: [u8], out_cap: u64) -> u8 = "gdblood_sys_builtin_call_raw2_fast"
+
+    // Direct single-call utility fast paths.
+    fn utility_void_0_fast(slot: u32, name: [u8], hash: i64) = "gdblood_sys_utility_void_0_fast"
+    fn utility_f64_0_fast(slot: u32, name: [u8], hash: i64) -> f64 = "gdblood_sys_utility_f64_0_fast"
+    fn utility_i64_0_fast(slot: u32, name: [u8], hash: i64) -> i64 = "gdblood_sys_utility_i64_0_fast"
+    fn utility_f64_1_fast(slot: u32, name: [u8], hash: i64, a: f64) -> f64 = "gdblood_sys_utility_f64_1_fast"
+    fn utility_f64_return_i64_1_fast(slot: u32, name: [u8], hash: i64, a: f64) -> i64 = "gdblood_sys_utility_f64_return_i64_1_fast"
+    fn utility_f64_return_bool_1_fast(slot: u32, name: [u8], hash: i64, a: f64) -> u8 = "gdblood_sys_utility_f64_return_bool_1_fast"
+    fn utility_f64_2_fast(slot: u32, name: [u8], hash: i64, a: f64, b: f64) -> f64 = "gdblood_sys_utility_f64_2_fast"
+    fn utility_f64_bool_2_fast(slot: u32, name: [u8], hash: i64, a: f64, b: f64) -> u8 = "gdblood_sys_utility_f64_bool_2_fast"
+    fn utility_f64_3_fast(slot: u32, name: [u8], hash: i64, a: f64, b: f64, c: f64) -> f64 = "gdblood_sys_utility_f64_3_fast"
+    fn utility_f64_5_fast(slot: u32, name: [u8], hash: i64, a: f64, b: f64, c: f64, d: f64, e: f64) -> f64 = "gdblood_sys_utility_f64_5_fast"
+    fn utility_i64_1_i64_fast(slot: u32, name: [u8], hash: i64, a: i64) -> i64 = "gdblood_sys_utility_i64_1_i64_fast"
+    fn utility_i64_bool_1_fast(slot: u32, name: [u8], hash: i64, a: i64) -> u8 = "gdblood_sys_utility_i64_bool_1_fast"
+    fn utility_void_i64_1_fast(slot: u32, name: [u8], hash: i64, a: i64) = "gdblood_sys_utility_void_i64_1_fast"
+    fn utility_i64_i64_2_fast(slot: u32, name: [u8], hash: i64, a: i64, b: i64) -> i64 = "gdblood_sys_utility_i64_i64_2_fast"
+    fn utility_i64_i64_i64_3_fast(slot: u32, name: [u8], hash: i64, a: i64, b: i64, c: i64) -> i64 = "gdblood_sys_utility_i64_i64_i64_3_fast"
+    fn utility_f64_i64_2_i64_fast(slot: u32, name: [u8], hash: i64, a: f64, b: i64) -> i64 = "gdblood_sys_utility_f64_i64_2_i64_fast"
+
+    // Single-call signal emission.
+    fn emit_signal_0_fast(object_ptr: std.ffi.MutPtr<u8>, signal_name: [u8]) -> i32 = "gdblood_sys_emit_signal_0_fast"
+    fn emit_signal_f64_fast(object_ptr: std.ffi.MutPtr<u8>, signal_name: [u8], value: f64) -> i32 = "gdblood_sys_emit_signal_f64_fast"
+    fn emit_signal_f64_i64_fast(object_ptr: std.ffi.MutPtr<u8>, signal_name: [u8], a: f64, b: i64) -> i32 = "gdblood_sys_emit_signal_f64_i64_fast"
 }
 
 /// Returns the running Godot engine version after `GdExtensionDispatch.init`.

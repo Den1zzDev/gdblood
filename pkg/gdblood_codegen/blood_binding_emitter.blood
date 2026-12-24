@@ -358,6 +358,125 @@ priv fn can_emit_method(m: ClassMethodSpec, idx: AllowlistIndex, is_double: bool
     true
 }
 
+
+/// Fixed-buffer encoder name for raw math value types used by generated ptrcall arguments.
+priv fn math_encode_name(godot_type: str) -> Option<str> {
+    match godot_type {
+        "Vector2i" => .Some("vector2i")
+        "Vector2" => .Some("vector2")
+        "Rect2" => .Some("rect2")
+        "Rect2i" => .Some("rect2i")
+        "Vector3" => .Some("vector3")
+        "Vector3i" => .Some("vector3i")
+        "Vector4" => .Some("vector4")
+        "Vector4i" => .Some("vector4i")
+        "Transform2D" => .Some("transform2d")
+        "Plane" => .Some("plane")
+        "Quaternion" => .Some("quaternion")
+        "AABB" => .Some("aabb")
+        "Basis" => .Some("basis")
+        "Transform3D" => .Some("transform3d")
+        "Projection" => .Some("projection")
+        "Color" => .Some("color")
+        _ => .None
+    }
+}
+
+/// Decoder name for raw math value return types read from the fixed 128-byte return buffer.
+priv fn math_decode_name(godot_type: str) -> Option<str> {
+    match godot_type {
+        "Vector2" => .Some("vector2")
+        "Vector2i" => .Some("vector2i")
+        "Rect2" => .Some("rect2")
+        "Rect2i" => .Some("rect2i")
+        "Vector3" => .Some("vector3")
+        "Vector3i" => .Some("vector3i")
+        "Vector4" => .Some("vector4")
+        "Vector4i" => .Some("vector4i")
+        "Transform2D" => .Some("transform2d")
+        "Plane" => .Some("plane")
+        "Quaternion" => .Some("quaternion")
+        "AABB" => .Some("aabb")
+        "Basis" => .Some("basis")
+        "Transform3D" => .Some("transform3d")
+        "Projection" => .Some("projection")
+        "Color" => .Some("color")
+        _ => .None
+    }
+}
+
+/// C string_kind selector for `String` (0), `StringName` (1), and `NodePath` (2).
+priv fn string_kind_for(godot_type: str) -> Option<u32> {
+    match godot_type {
+        "String" => .Some(0u32)
+        "StringName" => .Some(1u32)
+        "NodePath" => .Some(2u32)
+        _ => .None
+    }
+}
+
+priv fn builtin_arg_is_fast(godot_type: str) -> bool {
+    if godot_type == "float" || godot_type == "int" || godot_type == "bool" || is_enum_type(godot_type) {
+        return true
+    }
+    math_encode_name(godot_type) is .Some(_)
+}
+
+priv fn builtin_ret_is_fast(godot_type: str) -> bool {
+    if godot_type == "float" || godot_type == "int" || godot_type == "bool" || is_enum_type(godot_type) {
+        return true
+    }
+    math_decode_name(godot_type) is .Some(_)
+}
+
+priv fn emit_builtin_arg_encode(mut out: std.bytes.Bytes, idx: u64, godot_type: str, ident: str) -> str {
+    if godot_type == "float" {
+        out.push_str("    let _arg${idx}: [u8; 128] = [0u8; 128]\n")
+        out.push_str("    std.bytes.store_u64_le_slice(mut _arg${idx}, 0, std.f64.to_bits(${ident}))\n")
+        return "gdblood_sys.VariantType.Float.to_raw_tag()"
+    }
+    if godot_type == "int" || is_enum_type(godot_type) {
+        out.push_str("    let _arg${idx}: [u8; 128] = [0u8; 128]\n")
+        out.push_str("    std.bytes.store_u64_le_slice(mut _arg${idx}, 0, ${ident}.to_u64())\n")
+        return "gdblood_sys.VariantType.Int.to_raw_tag()"
+    }
+    if godot_type == "bool" {
+        out.push_str("    let _arg${idx}: [u8; 128] = [0u8; 128]\n")
+        out.push_str("    _arg${idx}[0] = if ${ident} { 1 } else { 0 }\n")
+        return "gdblood_sys.VariantType.Bool.to_raw_tag()"
+    }
+    let enc = math_encode_name(godot_type) ?? "vector2"
+    let venum = variant_enum_name(godot_type)
+    out.push_str("    let _arg${idx}: [u8; 128] = [0u8; 128]\n")
+    out.push_str("    encode_${enc}_into(mut _arg${idx}, ${ident})\n")
+    "gdblood_sys.VariantType.${venum}.to_raw_tag()"
+}
+
+priv fn builtin_ret_kind_tag(godot_type: str) -> str {
+    if godot_type == "float" { return "gdblood_sys.VariantType.Float.to_raw_tag()" }
+    if godot_type == "int" || is_enum_type(godot_type) { return "gdblood_sys.VariantType.Int.to_raw_tag()" }
+    if godot_type == "bool" { return "gdblood_sys.VariantType.Bool.to_raw_tag()" }
+    let venum = variant_enum_name(godot_type)
+    "gdblood_sys.VariantType.${venum}.to_raw_tag()"
+}
+
+priv fn emit_builtin_ret_decode(mut out: std.bytes.Bytes, godot_type: str) {
+    if godot_type == "float" {
+        out.push_str("    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))\n")
+        return
+    }
+    if godot_type == "int" || is_enum_type(godot_type) {
+        out.push_str("    std.bytes.load_i64_le(_ret, 0)\n")
+        return
+    }
+    if godot_type == "bool" {
+        out.push_str("    _ret[0] != 0\n")
+        return
+    }
+    let dec = math_decode_name(godot_type) ?? "vector2"
+    out.push_str("    decode_${dec}(_ret)\n")
+}
+
 priv fn emit_ptrcall_push_arg(mut out: std.bytes.Bytes, godot_type: str, ident: str) {
     if is_enum_type(godot_type) {
         out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_push_i64(")
@@ -368,7 +487,7 @@ priv fn emit_ptrcall_push_arg(mut out: std.bytes.Bytes, godot_type: str, ident: 
     if godot_type == "Array" || godot_type.starts_with("typedarray::") {
         out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_push_bytes(gdblood_sys.VariantType.Array.to_raw_tag(), ")
         out.push_str(ident)
-        out.push_str(".raw.view_of())\n")
+        out.push_str(".raw)\n")
         return
     }
     if is_packed_array_type(godot_type) {
@@ -376,7 +495,7 @@ priv fn emit_ptrcall_push_arg(mut out: std.bytes.Bytes, godot_type: str, ident: 
         out.push_str(ident)
         out.push_str(".variant_type.to_raw_tag(), ")
         out.push_str(ident)
-        out.push_str(".raw.view_of())\n")
+        out.push_str(".raw)\n")
         return
     }
     match godot_type {
@@ -389,10 +508,12 @@ priv fn emit_ptrcall_push_arg(mut out: std.bytes.Bytes, godot_type: str, ident: 
         "Color" => { out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_push_color(${ident}.r, ${ident}.g, ${ident}.b, ${ident}.a)\n") }
         "Vector2i" | "Rect2" | "Rect2i" | "Vector3i" | "Vector4" | "Vector4i" |
         "Transform2D" | "Plane" | "Quaternion" | "AABB" | "Basis" | "Transform3D" | "Projection" => {
-            let lower = to_lower_snake_case(godot_struct_name(godot_type))
+            let enc = math_encode_name(godot_type) ?? "vector2"
             let venum = variant_enum_name(godot_type)
-            out.push_str("    let _arg_b = encode_${lower}(${ident})\n")
-            out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_push_bytes(gdblood_sys.VariantType.${venum}.to_raw_tag(), _arg_b.view_of())\n")
+            let safe_ident = ident.replace("r#", "")
+            out.push_str("    let _arg_buf_${safe_ident}: [u8; 128] = [0u8; 128]\n")
+            out.push_str("    encode_${enc}_into(mut _arg_buf_${safe_ident}, ${ident})\n")
+            out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_push_bytes(gdblood_sys.VariantType.${venum}.to_raw_tag(), _arg_buf_${safe_ident})\n")
         }
         "String" => {
             out.push_str("    let _arg_s: [u8] = ${ident}\n")
@@ -407,10 +528,10 @@ priv fn emit_ptrcall_push_arg(mut out: std.bytes.Bytes, godot_type: str, ident: 
             out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_push_node_path_utf8(_arg_s)\n")
         }
         "Dictionary" => {
-            out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_push_bytes(gdblood_sys.VariantType.Dictionary.to_raw_tag(), ${ident}.raw.view_of())\n")
+            out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_push_bytes(gdblood_sys.VariantType.Dictionary.to_raw_tag(), ${ident}.raw)\n")
         }
         "Variant" => {
-            out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(${ident}.raw.view_of())\n")
+            out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_push_variant_buf(${ident}.raw)\n")
         }
         _ => {
             out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_push_obj(${ident}.raw)\n")
@@ -428,15 +549,15 @@ priv fn emit_ptrcall_commit_return(mut out: std.bytes.Bytes, ret_type: str) {
         return
     }
     if ret_type == "Array" || ret_type.starts_with("typedarray::") {
-        out.push_str("    let _ret = std.bytes.Bytes.zeroed(8)\n")
-        out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Array.to_raw_tag(), mut _ret.slice_mut(0, 8))\n")
-        out.push_str("    GdArray { raw: move _ret }\n")
+        out.push_str("    let _ret: [u8; 8] = [0u8; 8]\n")
+        out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Array.to_raw_tag(), mut _ret)\n")
+        out.push_str("    GdArray { raw: _ret }\n")
         return
     }
     if is_packed_array_type(ret_type) {
-        out.push_str("    let _ret = std.bytes.Bytes.zeroed(16)\n")
-        out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.${ret_type}.to_raw_tag(), mut _ret.slice_mut(0, 16))\n")
-        out.push_str("    GdPackedArray { variant_type: .${ret_type}, raw: move _ret }\n")
+        out.push_str("    let _ret: [u8; 16] = [0u8; 16]\n")
+        out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.${ret_type}.to_raw_tag(), mut _ret)\n")
+        out.push_str("    GdPackedArray { variant_type: .${ret_type}, raw: _ret }\n")
         return
     }
     match ret_type {
@@ -445,25 +566,27 @@ priv fn emit_ptrcall_commit_return(mut out: std.bytes.Bytes, ret_type: str) {
         "bool" => { out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_commit_bool() != 0\n") }
         "RID" => { out.push_str("    Rid.from_id(gdblood_sys.GdExtensionDispatch.ptrcall_commit_rid())\n") }
         "Vector2" => {
-            out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec2_last()\n")
-            out.push_str("    Vector2 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1) }\n")
+            out.push_str("    let _ret: [u8; 128] = [0u8; 128]\n")
+            out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret)\n")
+            out.push_str("    decode_vector2(_ret)\n")
         }
         "Vector3" => {
-            out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_commit_vec3_last()\n")
-            out.push_str("    Vector3 { x: gdblood_sys.GdExtensionDispatch.last_f32(0), y: gdblood_sys.GdExtensionDispatch.last_f32(1), z: gdblood_sys.GdExtensionDispatch.last_f32(2) }\n")
+            out.push_str("    let _ret: [u8; 128] = [0u8; 128]\n")
+            out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret)\n")
+            out.push_str("    decode_vector3(_ret)\n")
         }
         "Color" => {
-            out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_commit_color_last()\n")
-            out.push_str("    Color { r: gdblood_sys.GdExtensionDispatch.last_f32(0), g: gdblood_sys.GdExtensionDispatch.last_f32(1), b: gdblood_sys.GdExtensionDispatch.last_f32(2), a: gdblood_sys.GdExtensionDispatch.last_f32(3) }\n")
+            out.push_str("    let _ret: [u8; 128] = [0u8; 128]\n")
+            out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Color.to_raw_tag(), mut _ret)\n")
+            out.push_str("    decode_color(_ret)\n")
         }
         "Vector2i" | "Rect2" | "Rect2i" | "Vector3i" | "Vector4" | "Vector4i" |
         "Transform2D" | "Plane" | "Quaternion" | "AABB" | "Basis" | "Transform3D" | "Projection" => {
             let lower = to_lower_snake_case(godot_struct_name(ret_type))
             let venum = variant_enum_name(ret_type)
-            out.push_str("    let _sz = gdblood_sys.VariantType.${venum}.byte_size_float_64()\n")
-            out.push_str("    let _ret = std.bytes.Bytes.zeroed(_sz)\n")
-            out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.${venum}.to_raw_tag(), mut _ret.slice_mut(0, _sz))\n")
-            out.push_str("    decode_${lower}(_ret.view_of())\n")
+            out.push_str("    let _ret: [u8; 128] = [0u8; 128]\n")
+            out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.${venum}.to_raw_tag(), mut _ret)\n")
+            out.push_str("    decode_${lower}(_ret)\n")
         }
         "String" => {
             out.push_str("    let _len = gdblood_sys.GdExtensionDispatch.ptrcall_commit_string_last()\n")
@@ -478,15 +601,14 @@ priv fn emit_ptrcall_commit_return(mut out: std.bytes.Bytes, ret_type: str) {
             out.push_str("    take_last_utf8(_len)\n")
         }
         "Dictionary" => {
-            out.push_str("    let _ret = std.bytes.Bytes.zeroed(8)\n")
-            out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Dictionary.to_raw_tag(), mut _ret.slice_mut(0, 8))\n")
-            out.push_str("    GdDictionary { raw: move _ret }\n")
+            out.push_str("    let _ret: [u8; 8] = [0u8; 8]\n")
+            out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Dictionary.to_raw_tag(), mut _ret)\n")
+            out.push_str("    GdDictionary { raw: _ret }\n")
         }
         "Variant" => {
-            out.push_str("    let _sz = variant_size_bytes().to_u64()\n")
-            out.push_str("    let _ret = std.bytes.Bytes.zeroed(_sz)\n")
-            out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret.slice_mut(0, _sz))\n")
-            out.push_str("    GdVariant { raw: move _ret }\n")
+            out.push_str("    let _ret: [u8; 40] = [0u8; 40]\n")
+            out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_commit_variant_buf(mut _ret)\n")
+            out.push_str("    GdVariant { raw: _ret }\n")
         }
         _ => {
             out.push_str("    ${ret_type}.from_raw(gdblood_sys.GdExtensionDispatch.ptrcall_commit_obj())\n")
@@ -767,6 +889,236 @@ pub fn emit_engine_classes(api: ExtensionApi, api_index: ExtensionApiIndex, allo
                 out.push_str("    ${ret}.from_raw(gdblood_sys.GdExtensionDispatch.ptrcall_slot_obj_0(${m_slot}, _cls, _mth, ")
                 out.push_i64(m.hash)
                 out.push_str(", obj.raw))\n")
+            } else if !m.is_static && argc == 0 && ret == "RID" {
+                out.push_str("    Rid.from_id(gdblood_sys.GdExtensionDispatch.ptrcall_slot_rid_0_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw))\n")
+            } else if !m.is_static && argc == 0 && math_decode_name(ret) is .Some(ret_dec) {
+                let venum = variant_enum_name(ret)
+                out.push_str("    let _ret: [u8; 128] = [0u8; 128]\n")
+                out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_0_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, gdblood_sys.VariantType.${venum}.to_raw_tag(), mut _ret, 128)\n")
+                out.push_str("    decode_${ret_dec}(_ret)\n")
+            } else if !m.is_static && argc == 0 && string_kind_for(ret) is .Some(skind) {
+                out.push_str("    let _buf: [u8; 256] = [0u8; 256]\n")
+                out.push_str("    let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, ${skind}, mut _buf, 256)\n")
+                out.push_str("    if _written >= 0 {\n")
+                out.push_str("        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])\n")
+                out.push_str("    } else {\n")
+                out.push_str("        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())\n")
+                out.push_str("    }\n")
+            } else if !m.is_static && argc == 0 && (ret == "Array" || ret.starts_with("typedarray::")) {
+                out.push_str("    let _ret: [u8; 8] = [0u8; 8]\n")
+                out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_0_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, gdblood_sys.VariantType.Array.to_raw_tag(), mut _ret, 8)\n")
+                out.push_str("    GdArray { raw: _ret }\n")
+            } else if !m.is_static && argc == 0 && ret == "Dictionary" {
+                out.push_str("    let _ret: [u8; 8] = [0u8; 8]\n")
+                out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_0_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, gdblood_sys.VariantType.Dictionary.to_raw_tag(), mut _ret, 8)\n")
+                out.push_str("    GdDictionary { raw: _ret }\n")
+            } else if !m.is_static && argc == 0 && ret == "Variant" {
+                out.push_str("    let _ret: [u8; 40] = [0u8; 40]\n")
+                out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_0_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, -1, mut _ret, 40)\n")
+                out.push_str("    GdVariant { raw: _ret }\n")
+            } else if !m.is_static && argc == 1 && string_kind_for(m.arguments[0].godot_type) is .Some(skind) {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let str_b: str = "    let _arg_s: [u8] = ${p0}\n"
+                if ret == "" {
+                    out.push_str(str_b)
+                    out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_slot_void_string_utf8_fast(${m_slot}, _cls, _mth, ")
+                    out.push_i64(m.hash)
+                    out.push_str(", obj.raw, ${skind}, _arg_s)\n")
+                } else if ret == "bool" {
+                    out.push_str(str_b)
+                    out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_slot_bool_string_utf8_fast(${m_slot}, _cls, _mth, ")
+                    out.push_i64(m.hash)
+                    out.push_str(", obj.raw, ${skind}, _arg_s) != 0\n")
+                } else if ret == "int" || is_enum_type(ret) {
+                    out.push_str(str_b)
+                    out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_slot_i64_string_utf8_fast(${m_slot}, _cls, _mth, ")
+                    out.push_i64(m.hash)
+                    out.push_str(", obj.raw, ${skind}, _arg_s)\n")
+                } else if ret == "float" {
+                    out.push_str(str_b)
+                    out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_slot_f64_string_utf8_fast(${m_slot}, _cls, _mth, ")
+                    out.push_i64(m.hash)
+                    out.push_str(", obj.raw, ${skind}, _arg_s)\n")
+                } else if idx.includes_engine_class(ret) {
+                    out.push_str(str_b)
+                    out.push_str("    ${ret}.from_raw(gdblood_sys.GdExtensionDispatch.ptrcall_slot_obj_string_utf8_fast(${m_slot}, _cls, _mth, ")
+                    out.push_i64(m.hash)
+                    out.push_str(", obj.raw, ${skind}, _arg_s))\n")
+                } else {
+                    out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_begin_slot(${m_slot}, _cls, _mth, ")
+                    out.push_i64(m.hash)
+                    out.push_str(", obj.raw)\n")
+                    emit_ptrcall_push_arg(mut out, m.arguments[0].godot_type, p0)
+                    emit_ptrcall_commit_return(mut out, ret)
+                }
+            } else if !m.is_static && argc == 2 && ret == "bool" &&
+                string_kind_for(m.arguments[0].godot_type) is .Some(sk0) &&
+                string_kind_for(m.arguments[1].godot_type) is .Some(sk1) && sk0 == sk1 {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let p1 = sanitize_param_name(m.arguments[1].name)
+                out.push_str("    let _arg_a: [u8] = ${p0}\n")
+                out.push_str("    let _arg_b: [u8] = ${p1}\n")
+                out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_slot_bool_string2_utf8_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, ${sk0}, _arg_a, _arg_b) != 0\n")
+            } else if !m.is_static && argc == 1 && ret == "" && math_encode_name(m.arguments[0].godot_type) is .Some(enc) {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let venum = variant_enum_name(m.arguments[0].godot_type)
+                out.push_str("    let _arg: [u8; 128] = [0u8; 128]\n")
+                out.push_str("    encode_${enc}_into(mut _arg, ${p0})\n")
+                out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_slot_void_raw1_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, gdblood_sys.VariantType.${venum}.to_raw_tag(), _arg)\n")
+            } else if !m.is_static && argc == 1 &&
+                math_encode_name(m.arguments[0].godot_type) is .Some(enc) &&
+                math_decode_name(ret) is .Some(dec) {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let avenum = variant_enum_name(m.arguments[0].godot_type)
+                let rvenum = variant_enum_name(ret)
+                out.push_str("    let _arg: [u8; 128] = [0u8; 128]\n")
+                out.push_str("    encode_${enc}_into(mut _arg, ${p0})\n")
+                out.push_str("    let _ret: [u8; 128] = [0u8; 128]\n")
+                out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_raw1_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, gdblood_sys.VariantType.${avenum}.to_raw_tag(), _arg, gdblood_sys.VariantType.${rvenum}.to_raw_tag(), mut _ret, 128)\n")
+                out.push_str("    decode_${dec}(_ret)\n")
+            } else if !m.is_static && argc == 1 && builtin_arg_is_fast(m.arguments[0].godot_type) &&
+                (ret == "float" || ret == "int" || ret == "bool" || is_enum_type(ret) ||
+                 math_decode_name(ret) is .Some(_)) {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let k0 = emit_builtin_arg_encode(mut out, 0, m.arguments[0].godot_type, p0)
+                out.push_str("    let _ret: [u8; 128] = [0u8; 128]\n")
+                out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_raw1_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, ${k0}, _arg0, ${builtin_ret_kind_tag(ret)}, mut _ret, 128)\n")
+                emit_builtin_ret_decode(mut out, ret)
+            } else if !m.is_static && argc == 1 && builtin_arg_is_fast(m.arguments[0].godot_type) &&
+                idx.includes_engine_class(ret) {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let k0 = emit_builtin_arg_encode(mut out, 0, m.arguments[0].godot_type, p0)
+                out.push_str("    ${ret}.from_raw(gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_raw1_obj_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, ${k0}, _arg0))\n")
+            } else if !m.is_static && argc == 1 && builtin_arg_is_fast(m.arguments[0].godot_type) &&
+                (ret == "Array" || ret.starts_with("typedarray::")) {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let k0 = emit_builtin_arg_encode(mut out, 0, m.arguments[0].godot_type, p0)
+                out.push_str("    let _ret: [u8; 8] = [0u8; 8]\n")
+                out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_raw1_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, ${k0}, _arg0, gdblood_sys.VariantType.Array.to_raw_tag(), mut _ret, 8)\n")
+                out.push_str("    GdArray { raw: _ret }\n")
+            } else if !m.is_static && argc == 1 && builtin_arg_is_fast(m.arguments[0].godot_type) &&
+                ret == "Dictionary" {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let k0 = emit_builtin_arg_encode(mut out, 0, m.arguments[0].godot_type, p0)
+                out.push_str("    let _ret: [u8; 8] = [0u8; 8]\n")
+                out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_raw1_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, ${k0}, _arg0, gdblood_sys.VariantType.Dictionary.to_raw_tag(), mut _ret, 8)\n")
+                out.push_str("    GdDictionary { raw: _ret }\n")
+            } else if !m.is_static && argc == 1 && builtin_arg_is_fast(m.arguments[0].godot_type) &&
+                ret == "Variant" {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let k0 = emit_builtin_arg_encode(mut out, 0, m.arguments[0].godot_type, p0)
+                out.push_str("    let _ret: [u8; 40] = [0u8; 40]\n")
+                out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_raw1_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, ${k0}, _arg0, -1, mut _ret, 40)\n")
+                out.push_str("    GdVariant { raw: _ret }\n")
+            } else if !m.is_static && argc == 3 && ret == "" &&
+                idx.includes_engine_class(m.arguments[0].godot_type) &&
+                m.arguments[1].godot_type == "bool" &&
+                (m.arguments[2].godot_type == "int" || is_enum_type(m.arguments[2].godot_type)) {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let p1 = sanitize_param_name(m.arguments[1].name)
+                let p2 = sanitize_param_name(m.arguments[2].name)
+                out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_slot_void_obj_bool_i64_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, ${p0}.raw, if ${p1} { 1 } else { 0 }, ${p2})\n")
+            } else if !m.is_static && argc == 2 && idx.includes_engine_class(ret) &&
+                (m.arguments[0].godot_type == "int" || is_enum_type(m.arguments[0].godot_type)) &&
+                m.arguments[1].godot_type == "bool" {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let p1 = sanitize_param_name(m.arguments[1].name)
+                out.push_str("    ${ret}.from_raw(gdblood_sys.GdExtensionDispatch.ptrcall_slot_obj_i64_bool_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, ${p0}, if ${p1} { 1 } else { 0 }))\n")
+            } else if !m.is_static && argc == 2 && ret == "" &&
+                (m.arguments[0].godot_type == "int" || is_enum_type(m.arguments[0].godot_type)) &&
+                m.arguments[1].godot_type == "float" {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let p1 = sanitize_param_name(m.arguments[1].name)
+                out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_slot_void_i64_f64_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, ${p0}, ${p1})\n")
+            } else if !m.is_static && argc == 2 && ret == "" &&
+                (m.arguments[0].godot_type == "int" || is_enum_type(m.arguments[0].godot_type)) &&
+                m.arguments[1].godot_type == "bool" {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let p1 = sanitize_param_name(m.arguments[1].name)
+                out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_slot_void_i64_bool_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, ${p0}, if ${p1} { 1 } else { 0 })\n")
+            } else if !m.is_static && argc == 2 && ret == "" &&
+                m.arguments[0].godot_type == "float" && m.arguments[1].godot_type == "bool" {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let p1 = sanitize_param_name(m.arguments[1].name)
+                out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_slot_void_f64_bool_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, ${p0}, if ${p1} { 1 } else { 0 })\n")
+            } else if !m.is_static && argc == 2 && ret == "" &&
+                (m.arguments[0].godot_type == "int" || is_enum_type(m.arguments[0].godot_type)) &&
+                (m.arguments[1].godot_type == "int" || is_enum_type(m.arguments[1].godot_type)) {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let p1 = sanitize_param_name(m.arguments[1].name)
+                out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_slot_void_i64_i64_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, ${p0}, ${p1})\n")
+            } else if !m.is_static && argc == 3 && ret == "" &&
+                (m.arguments[0].godot_type == "int" || is_enum_type(m.arguments[0].godot_type)) &&
+                (m.arguments[1].godot_type == "int" || is_enum_type(m.arguments[1].godot_type)) &&
+                (m.arguments[2].godot_type == "int" || is_enum_type(m.arguments[2].godot_type)) {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let p1 = sanitize_param_name(m.arguments[1].name)
+                let p2 = sanitize_param_name(m.arguments[2].name)
+                out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_slot_void_i64_i64_i64_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, ${p0}, ${p1}, ${p2})\n")
+            } else if !m.is_static && argc == 2 && ret == "" &&
+                idx.includes_engine_class(m.arguments[0].godot_type) &&
+                m.arguments[1].godot_type == "bool" {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let p1 = sanitize_param_name(m.arguments[1].name)
+                out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_slot_void_obj_bool_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, ${p0}.raw, if ${p1} { 1 } else { 0 })\n")
+            } else if !m.is_static && argc == 2 && ret == "" &&
+                m.arguments[0].godot_type == "Vector2" && m.arguments[1].godot_type == "bool" {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let p1 = sanitize_param_name(m.arguments[1].name)
+                out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_slot_void_vec2_bool_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, ${p0}.x, ${p0}.y, if ${p1} { 1 } else { 0 })\n")
+            } else if !m.is_static && argc == 2 && ret == "" &&
+                m.arguments[0].godot_type == "Vector3" && m.arguments[1].godot_type == "float" {
+                let p0 = sanitize_param_name(m.arguments[0].name)
+                let p1 = sanitize_param_name(m.arguments[1].name)
+                out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_slot_void_vec3_f64_fast(${m_slot}, _cls, _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", obj.raw, ${p0}.x, ${p0}.y, ${p0}.z, ${p1})\n")
             } else {
                 out.push_str("    gdblood_sys.GdExtensionDispatch.ptrcall_begin_slot(${m_slot}, _cls, _mth, ")
                 out.push_i64(m.hash)
@@ -811,34 +1163,46 @@ pub fn emit_engine_classes(api: ExtensionApi, api_index: ExtensionApiIndex, allo
                     out.push_str(", ${sanitize_param_name(a.name)}: ${bty}")
                 }
                 out.push_str(") -> i32 needs { gdblood_sys.GdExtensionDispatch } {\n")
-                out.push_str("    begin_emit_signal(obj.raw, SIGNAL_${class_upper}_${to_upper_snake_case(sig.name)})\n")
-                for a in sig.arguments {
-                    let p = sanitize_param_name(a.name)
-                    if is_enum_type(a.godot_type) || a.godot_type == "int" {
-                        out.push_str("    emit_arg_i64(${p})\n")
-                    } else if a.godot_type == "float" {
-                        out.push_str("    emit_arg_f64(${p})\n")
-                    } else if a.godot_type == "bool" {
-                        out.push_str("    emit_arg_bool(${p})\n")
-                    } else if a.godot_type == "String" {
-                        out.push_str("    emit_arg_str(${p})\n")
-                    } else if a.godot_type == "StringName" {
-                        out.push_str("    emit_arg_string_name(${p})\n")
-                    } else if a.godot_type == "NodePath" {
-                        out.push_str("    emit_arg_node_path(${p})\n")
-                    } else if a.godot_type == "RID" {
-                        out.push_str("    emit_arg_rid(${p})\n")
-                    } else if a.godot_type == "Vector2" {
-                        out.push_str("    emit_arg_vector2(${p})\n")
-                    } else if a.godot_type == "Vector3" {
-                        out.push_str("    emit_arg_vector3(${p})\n")
-                    } else if a.godot_type == "Color" {
-                        out.push_str("    emit_arg_color(${p})\n")
-                    } else {
-                        out.push_str("    emit_arg_object_raw(${p}.raw)\n")
+                let sig_const = "SIGNAL_${class_upper}_${to_upper_snake_case(sig.name)}"
+                let sargc = sig.arguments.len()
+                if sargc == 0 {
+                    out.push_str("    emit_signal_0(obj.raw, ${sig_const})\n")
+                } else if sargc == 1 && sig.arguments[0].godot_type == "float" {
+                    out.push_str("    emit_signal_f64(obj.raw, ${sig_const}, ${sanitize_param_name(sig.arguments[0].name)})\n")
+                } else if sargc == 2 && sig.arguments[0].godot_type == "float" &&
+                    (sig.arguments[1].godot_type == "int" || is_enum_type(sig.arguments[1].godot_type)) {
+                    out.push_str("    emit_signal_f64_i64(obj.raw, ${sig_const}, ${sanitize_param_name(sig.arguments[0].name)}, ${sanitize_param_name(sig.arguments[1].name)})\n")
+                } else {
+                    out.push_str("    begin_emit_signal(obj.raw, ${sig_const})\n")
+                    for a in sig.arguments {
+                        let p = sanitize_param_name(a.name)
+                        if is_enum_type(a.godot_type) || a.godot_type == "int" {
+                            out.push_str("    emit_arg_i64(${p})\n")
+                        } else if a.godot_type == "float" {
+                            out.push_str("    emit_arg_f64(${p})\n")
+                        } else if a.godot_type == "bool" {
+                            out.push_str("    emit_arg_bool(${p})\n")
+                        } else if a.godot_type == "String" {
+                            out.push_str("    emit_arg_str(${p})\n")
+                        } else if a.godot_type == "StringName" {
+                            out.push_str("    emit_arg_string_name(${p})\n")
+                        } else if a.godot_type == "NodePath" {
+                            out.push_str("    emit_arg_node_path(${p})\n")
+                        } else if a.godot_type == "RID" {
+                            out.push_str("    emit_arg_rid(${p})\n")
+                        } else if a.godot_type == "Vector2" {
+                            out.push_str("    emit_arg_vector2(${p})\n")
+                        } else if a.godot_type == "Vector3" {
+                            out.push_str("    emit_arg_vector3(${p})\n")
+                        } else if a.godot_type == "Color" {
+                            out.push_str("    emit_arg_color(${p})\n")
+                        } else {
+                            out.push_str("    emit_arg_object_raw(${p}.raw)\n")
+                        }
                     }
+                    out.push_str("    finish_emit_signal()\n")
                 }
-                out.push_str("    finish_emit_signal()\n}\n")
+                out.push_str("}\n")
             }
         }
         out.push_str("\n")
@@ -898,13 +1262,90 @@ pub fn emit_utility_functions(api: ExtensionApi, allowlist: AllowlistConfig) -> 
         }
         out.push_str(" needs { gdblood_sys.GdExtensionDispatch } {\n")
         out.push_str("    let _name: [u8] = \"${u.name}\"\n")
-        out.push_str("    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(${slot}, _name, ")
-        out.push_i64(u.hash)
-        out.push_str(")\n")
-        for a in u.arguments {
-            emit_ptrcall_push_arg(mut out, a.godot_type, sanitize_param_name(a.name))
+        let argc = u.arguments.len()
+        let rtype = u.return_type
+        let a0 = if argc > 0 { u.arguments[0].godot_type } else { "" }
+        let a1 = if argc > 1 { u.arguments[1].godot_type } else { "" }
+        let a2 = if argc > 2 { u.arguments[2].godot_type } else { "" }
+        let p0 = if argc > 0 { sanitize_param_name(u.arguments[0].name) } else { "" }
+        let p1 = if argc > 1 { sanitize_param_name(u.arguments[1].name) } else { "" }
+        let p2 = if argc > 2 { sanitize_param_name(u.arguments[2].name) } else { "" }
+        let p3 = if argc > 3 { sanitize_param_name(u.arguments[3].name) } else { "" }
+        let p4 = if argc > 4 { sanitize_param_name(u.arguments[4].name) } else { "" }
+        if argc == 0 && rtype == "" {
+            out.push_str("    gdblood_sys.GdExtensionDispatch.utility_void_0_fast(${slot}, _name, ")
+            out.push_i64(u.hash)
+            out.push_str(")\n")
+        } else if argc == 0 && rtype == "float" {
+            out.push_str("    gdblood_sys.GdExtensionDispatch.utility_f64_0_fast(${slot}, _name, ")
+            out.push_i64(u.hash)
+            out.push_str(")\n")
+        } else if argc == 0 && rtype == "int" {
+            out.push_str("    gdblood_sys.GdExtensionDispatch.utility_i64_0_fast(${slot}, _name, ")
+            out.push_i64(u.hash)
+            out.push_str(")\n")
+        } else if argc == 1 && a0 == "float" && rtype == "float" {
+            out.push_str("    gdblood_sys.GdExtensionDispatch.utility_f64_1_fast(${slot}, _name, ")
+            out.push_i64(u.hash)
+            out.push_str(", ${p0})\n")
+        } else if argc == 1 && a0 == "float" && rtype == "int" {
+            out.push_str("    gdblood_sys.GdExtensionDispatch.utility_f64_return_i64_1_fast(${slot}, _name, ")
+            out.push_i64(u.hash)
+            out.push_str(", ${p0})\n")
+        } else if argc == 1 && a0 == "float" && rtype == "bool" {
+            out.push_str("    gdblood_sys.GdExtensionDispatch.utility_f64_return_bool_1_fast(${slot}, _name, ")
+            out.push_i64(u.hash)
+            out.push_str(", ${p0}) != 0\n")
+        } else if argc == 2 && a0 == "float" && a1 == "float" && rtype == "float" {
+            out.push_str("    gdblood_sys.GdExtensionDispatch.utility_f64_2_fast(${slot}, _name, ")
+            out.push_i64(u.hash)
+            out.push_str(", ${p0}, ${p1})\n")
+        } else if argc == 2 && a0 == "float" && a1 == "float" && rtype == "bool" {
+            out.push_str("    gdblood_sys.GdExtensionDispatch.utility_f64_bool_2_fast(${slot}, _name, ")
+            out.push_i64(u.hash)
+            out.push_str(", ${p0}, ${p1}) != 0\n")
+        } else if argc == 3 && a0 == "float" && a1 == "float" && a2 == "float" && rtype == "float" {
+            out.push_str("    gdblood_sys.GdExtensionDispatch.utility_f64_3_fast(${slot}, _name, ")
+            out.push_i64(u.hash)
+            out.push_str(", ${p0}, ${p1}, ${p2})\n")
+        } else if argc == 5 && a0 == "float" && a1 == "float" && a2 == "float" &&
+            u.arguments[3].godot_type == "float" && u.arguments[4].godot_type == "float" && rtype == "float" {
+            out.push_str("    gdblood_sys.GdExtensionDispatch.utility_f64_5_fast(${slot}, _name, ")
+            out.push_i64(u.hash)
+            out.push_str(", ${p0}, ${p1}, ${p2}, ${p3}, ${p4})\n")
+        } else if argc == 1 && a0 == "int" && rtype == "int" {
+            out.push_str("    gdblood_sys.GdExtensionDispatch.utility_i64_1_i64_fast(${slot}, _name, ")
+            out.push_i64(u.hash)
+            out.push_str(", ${p0})\n")
+        } else if argc == 1 && a0 == "int" && rtype == "bool" {
+            out.push_str("    gdblood_sys.GdExtensionDispatch.utility_i64_bool_1_fast(${slot}, _name, ")
+            out.push_i64(u.hash)
+            out.push_str(", ${p0}) != 0\n")
+        } else if argc == 1 && a0 == "int" && rtype == "" {
+            out.push_str("    gdblood_sys.GdExtensionDispatch.utility_void_i64_1_fast(${slot}, _name, ")
+            out.push_i64(u.hash)
+            out.push_str(", ${p0})\n")
+        } else if argc == 2 && a0 == "int" && a1 == "int" && rtype == "int" {
+            out.push_str("    gdblood_sys.GdExtensionDispatch.utility_i64_i64_2_fast(${slot}, _name, ")
+            out.push_i64(u.hash)
+            out.push_str(", ${p0}, ${p1})\n")
+        } else if argc == 3 && a0 == "int" && a1 == "int" && a2 == "int" && rtype == "int" {
+            out.push_str("    gdblood_sys.GdExtensionDispatch.utility_i64_i64_i64_3_fast(${slot}, _name, ")
+            out.push_i64(u.hash)
+            out.push_str(", ${p0}, ${p1}, ${p2})\n")
+        } else if argc == 2 && a0 == "float" && a1 == "int" && rtype == "int" {
+            out.push_str("    gdblood_sys.GdExtensionDispatch.utility_f64_i64_2_i64_fast(${slot}, _name, ")
+            out.push_i64(u.hash)
+            out.push_str(", ${p0}, ${p1})\n")
+        } else {
+            out.push_str("    gdblood_sys.GdExtensionDispatch.utility_call_begin_slot(${slot}, _name, ")
+            out.push_i64(u.hash)
+            out.push_str(")\n")
+            for a in u.arguments {
+                emit_ptrcall_push_arg(mut out, a.godot_type, sanitize_param_name(a.name))
+            }
+            emit_ptrcall_commit_return(mut out, u.return_type)
         }
-        emit_ptrcall_commit_return(mut out, u.return_type)
         out.push_str("}\n")
         slot += 1
     }
@@ -980,14 +1421,49 @@ pub fn emit_builtin_methods(api: ExtensionApi, allowlist: AllowlistConfig) -> st
             }
             out.push_str(" needs { gdblood_sys.GdExtensionDispatch } {\n")
             out.push_str("    let _mth: [u8] = \"${m.name}\"\n")
-            out.push_str("    let _self_b = encode_${lower}(value)\n")
-            out.push_str("    gdblood_sys.GdExtensionDispatch.builtin_call_begin_bytes(${slot}, gdblood_sys.VariantType.${venum}.to_raw_tag(), _mth, ")
-            out.push_i64(m.hash)
-            out.push_str(", _self_b.view_of())\n")
-            for a in m.arguments {
-                emit_ptrcall_push_arg(mut out, a.godot_type, sanitize_param_name(a.name))
+            out.push_str("    let _self_b: [u8; 128] = [0u8; 128]\n")
+            out.push_str("    encode_${lower}_into(mut _self_b, value)\n")
+            let argc = m.arguments.len()
+            let fast_ret = builtin_ret_is_fast(m.return_type)
+            let fast_ok = argc <= 2 && fast_ret
+            if fast_ok {
+                for a in m.arguments {
+                    if !builtin_arg_is_fast(a.godot_type) {
+                        fast_ok = false
+                    }
+                }
             }
-            emit_ptrcall_commit_return(mut out, m.return_type)
+            if fast_ok {
+                out.push_str("    let _ret: [u8; 128] = [0u8; 128]\n")
+                if argc == 0 {
+                    out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(${slot}, gdblood_sys.VariantType.${venum}.to_raw_tag(), _mth, ")
+                    out.push_i64(m.hash)
+                    out.push_str(", _self_b, ${builtin_ret_kind_tag(m.return_type)}, mut _ret, 128)\n")
+                } else if argc == 1 {
+                    let p0 = sanitize_param_name(m.arguments[0].name)
+                    let k0 = emit_builtin_arg_encode(mut out, 0, m.arguments[0].godot_type, p0)
+                    out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(${slot}, gdblood_sys.VariantType.${venum}.to_raw_tag(), _mth, ")
+                    out.push_i64(m.hash)
+                    out.push_str(", _self_b, ${k0}, _arg0, ${builtin_ret_kind_tag(m.return_type)}, mut _ret, 128)\n")
+                } else {
+                    let p0 = sanitize_param_name(m.arguments[0].name)
+                    let p1 = sanitize_param_name(m.arguments[1].name)
+                    let k0 = emit_builtin_arg_encode(mut out, 0, m.arguments[0].godot_type, p0)
+                    let k1 = emit_builtin_arg_encode(mut out, 1, m.arguments[1].godot_type, p1)
+                    out.push_str("    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(${slot}, gdblood_sys.VariantType.${venum}.to_raw_tag(), _mth, ")
+                    out.push_i64(m.hash)
+                    out.push_str(", _self_b, ${k0}, _arg0, ${k1}, _arg1, ${builtin_ret_kind_tag(m.return_type)}, mut _ret, 128)\n")
+                }
+                emit_builtin_ret_decode(mut out, m.return_type)
+            } else {
+                out.push_str("    gdblood_sys.GdExtensionDispatch.builtin_call_begin_bytes(${slot}, gdblood_sys.VariantType.${venum}.to_raw_tag(), _mth, ")
+                out.push_i64(m.hash)
+                out.push_str(", _self_b)\n")
+                for a in m.arguments {
+                    emit_ptrcall_push_arg(mut out, a.godot_type, sanitize_param_name(a.name))
+                }
+                emit_ptrcall_commit_return(mut out, m.return_type)
+            }
             out.push_str("}\n")
             slot += 1
         }

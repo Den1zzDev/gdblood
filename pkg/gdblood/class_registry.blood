@@ -355,3 +355,69 @@ pub fn emit_arg_variant_raw(var_ptr: std.ffi.Ptr<u8>) needs { gdblood_sys.GdExte
 pub fn finish_emit_signal() -> i32 needs { gdblood_sys.GdExtensionDispatch } {
     gdblood_sys.GdExtensionDispatch.emit_signal_commit()
 }
+
+/// Writes a `Float` Variant into an aligned field in an instance state buffer.
+@inline
+pub fn store_f64_from_variant(instance: std.ffi.MutPtr<u8>, byte_offset: u64, value_var: std.ffi.Ptr<u8>) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_store_slot_f64(instance, byte_offset, value_var)
+}
+
+/// Writes an `Int` Variant into an aligned field in an instance state buffer.
+@inline
+pub fn store_i64_from_variant(instance: std.ffi.MutPtr<u8>, byte_offset: u64, value_var: std.ffi.Ptr<u8>) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_store_slot_i64(instance, byte_offset, value_var)
+}
+
+/// Writes a `Bool` Variant into a field in an instance state buffer.
+@inline
+pub fn store_bool_from_variant(instance: std.ffi.MutPtr<u8>, byte_offset: u64, value_var: std.ffi.Ptr<u8>) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_store_slot_bool(instance, byte_offset, value_var)
+}
+
+/// Writes an `Object` Variant pointer into an aligned field in an instance state buffer.
+@inline
+pub fn store_object_from_variant(instance: std.ffi.MutPtr<u8>, byte_offset: u64, value_var: std.ffi.Ptr<u8>) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_store_slot_object(instance, byte_offset, value_var)
+}
+
+/// Builds a `Float` Variant from an aligned field in an instance state buffer.
+@inline
+pub fn load_f64_into_variant(instance: std.ffi.Ptr<u8>, byte_offset: u64, ret_var: std.ffi.MutPtr<u8>) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_load_slot_f64(instance, byte_offset, ret_var)
+}
+
+/// Builds an `Int` Variant from an aligned field in an instance state buffer.
+@inline
+pub fn load_i64_into_variant(instance: std.ffi.Ptr<u8>, byte_offset: u64, ret_var: std.ffi.MutPtr<u8>) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_load_slot_i64(instance, byte_offset, ret_var)
+}
+
+/// Builds a `Bool` Variant from a field in an instance state buffer.
+@inline
+pub fn load_bool_into_variant(instance: std.ffi.Ptr<u8>, byte_offset: u64, ret_var: std.ffi.MutPtr<u8>) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_load_slot_bool(instance, byte_offset, ret_var)
+}
+
+/// Builds an `Object` Variant from an aligned field in an instance state buffer.
+@inline
+pub fn load_object_into_variant(instance: std.ffi.Ptr<u8>, byte_offset: u64, ret_var: std.ffi.MutPtr<u8>) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_load_slot_object(instance, byte_offset, ret_var)
+}
+
+/// Emits a signal with no arguments in one C-ABI crossing.
+pub fn emit_signal_0(object_raw: std.ffi.MutPtr<u8>, signal_name: str) -> i32 needs { gdblood_sys.GdExtensionDispatch } {
+    let sig_b: [u8] = signal_name
+    gdblood_sys.GdExtensionDispatch.emit_signal_0_fast(object_raw, sig_b)
+}
+
+/// Emits a signal with one `Float` argument in one C-ABI crossing.
+pub fn emit_signal_f64(object_raw: std.ffi.MutPtr<u8>, signal_name: str, value: f64) -> i32 needs { gdblood_sys.GdExtensionDispatch } {
+    let sig_b: [u8] = signal_name
+    gdblood_sys.GdExtensionDispatch.emit_signal_f64_fast(object_raw, sig_b, value)
+}
+
+/// Emits a signal with a `Float` and an `Int` argument in one C-ABI crossing.
+pub fn emit_signal_f64_i64(object_raw: std.ffi.MutPtr<u8>, signal_name: str, a: f64, b: i64) -> i32 needs { gdblood_sys.GdExtensionDispatch } {
+    let sig_b: [u8] = signal_name
+    gdblood_sys.GdExtensionDispatch.emit_signal_f64_i64_fast(object_raw, sig_b, a, b)
+}

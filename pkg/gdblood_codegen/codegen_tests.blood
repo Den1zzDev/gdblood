@@ -215,7 +215,7 @@ test "emit_callback_forwarder_c emits lifecycle, extended, and virtual slots" {
     assert c_src.contains("forward_virtual_process")
 }
 
-test "escape_blood_ident escapes Blood 0.0.19 keywords" {
+test "escape_blood_ident escapes Blood 0.0.21 keywords" {
     assert escape_blood_ident("type") == "r#type"
     assert escape_blood_ident("linear") == "r#linear"
     assert escape_blood_ident("needs") == "r#needs"

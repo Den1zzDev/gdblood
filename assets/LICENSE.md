@@ -27,7 +27,14 @@ Under the following terms:
 - **NonCommercial** — you may not use the artwork for commercial purposes without separate written permission from Elül (Eylül).
 - **NoDerivatives** — if you remix, transform, or build upon the artwork, you may not distribute the modified material without separate written permission from Elül (Eylül).
 
-To request commercial use, modified versions, or other permissions beyond `CC BY-NC-ND 4.0`, contact the `gdblood` maintainer to coordinate with Elül (Eylül).
+## Authorized representative and contact
+
+Elül (Eylül) does not maintain public accounts for licensing inquiries. **Den1zz** (`gdblood` maintainer, <mailto:deniz@den1zz.dev>) is designated as her authorized point of contact for:
+
+- requests for commercial use, modified versions, or other permissions beyond `CC BY-NC-ND 4.0`; and
+- attribution, licensing compliance, and copyright enforcement correspondence (including takedown notices sent on her behalf).
+
+Any permission granted beyond `CC BY-NC-ND 4.0` requires separate written confirmation from Elül (Eylül) (which may be coordinated through Den1zz).
 
 ## Upstream Godot Engine logo attribution and trademark notice
 

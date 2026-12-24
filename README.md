@@ -136,7 +136,7 @@ If you want to contribute, extend the bindings, or inspect the C Application Bin
 
 Huge shoutout to **Elül (Eylül)** for designing and drawing the `gdblood` mascot ([`assets/gdblood.svg`](assets/gdblood.svg))! Seriously, thank you for giving the project a face with that crimson gear-head bat design.
 
-The mascot artwork (including the verbatim demo icon at [`examples/hello_gdblood/godot_project/icon.svg`](examples/hello_gdblood/godot_project/icon.svg)) is Copyright (c) 2026 **Elül (Eylül)** under [`CC BY-NC-ND 4.0`](assets/LICENSE.md) — non-commercial sharing with attribution, no unauthorized modifications or commercial use. It adapts motifs from the Godot Engine logo by Andrea Calabró (`CC BY 4.0`); see [`assets/LICENSE.md`](assets/LICENSE.md) for full attribution and Godot Foundation trademark notes.
+The mascot artwork (including the verbatim demo icon at [`examples/hello_gdblood/godot_project/icon.svg`](examples/hello_gdblood/godot_project/icon.svg)) is Copyright (c) 2026 **Elül (Eylül)** under [`CC BY-NC-ND 4.0`](assets/LICENSE.md) — non-commercial sharing with attribution, no unauthorized modifications or commercial use. Contact **Den1zz** (`deniz@den1zz.dev`), her authorized representative, for permissions or licensing questions. It adapts motifs from the Godot Engine logo by Andrea Calabró (`CC BY 4.0`); see [`assets/LICENSE.md`](assets/LICENSE.md) for full attribution and Godot Foundation trademark notes.
 
 Most of the initial code and documentation came from AI coding agents working under maintainer direction. You can contribute code written by hand, with AI assistance, or a mix of both. State which tool or model you used in each pull request per [CONTRIBUTING.md](CONTRIBUTING.md).
 

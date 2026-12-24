@@ -7,7 +7,7 @@
 - `assets/gdblood.svg`
 - `examples/hello_gdblood/godot_project/icon.svg` (verbatim copy)
 
-Copyright (c) 2026 **Elül (Eylül)**, licensed under **CC BY-NC-ND 4.0** (not MIT). See [assets/LICENSE.md](assets/LICENSE.md) for full license terms, attribution to the upstream **Godot Engine logo** by **Andrea Calabró** (`CC BY 4.0`), modification notes, and the Godot Foundation Trademark Policy notice.
+Copyright (c) 2026 **Elül (Eylül)**, licensed under **CC BY-NC-ND 4.0** (not MIT). **Den1zz** (`deniz@den1zz.dev`) is her authorized point of contact for permissions and enforcement correspondence. See [assets/LICENSE.md](assets/LICENSE.md) for full license terms, attribution to the upstream **Godot Engine logo** by **Andrea Calabró** (`CC BY 4.0`), modification notes, and the Godot Foundation Trademark Policy notice.
 
 ## Godot Engine headers and API dumps
 

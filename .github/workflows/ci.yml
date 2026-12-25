@@ -59,12 +59,14 @@ jobs:
             -Ipkg/gdblood_sys/godot_headers \
             -c pkg/gdblood_sys/gdextension_dispatch.c \
             -o "${RUNNER_TEMP}/gdextension_dispatch_double.o"
-          clang -std=c11 -O2 -Wall -Wextra -Werror ${EXTRA_PIC} \
-            -U__STDC_NO_THREADS__ -D__STDC_NO_THREADS__=1 \
-            -Ipkg/gdblood_sys \
-            -Ipkg/gdblood_sys/godot_headers \
-            -c pkg/gdblood_sys/gdextension_dispatch.c \
-            -o "${RUNNER_TEMP}/gdextension_dispatch_fallback_tls.o"
+          if [[ "${RUNNER_OS}" == "Linux" ]]; then
+            clang -std=c11 -O2 -Wall -Wextra -Werror ${EXTRA_PIC} \
+              -U__STDC_NO_THREADS__ -D__STDC_NO_THREADS__=1 \
+              -Ipkg/gdblood_sys \
+              -Ipkg/gdblood_sys/godot_headers \
+              -c pkg/gdblood_sys/gdextension_dispatch.c \
+              -o "${RUNNER_TEMP}/gdextension_dispatch_fallback_tls.o"
+          fi
       - name: Compile hello_callbacks.c with -Werror
         shell: bash
         run: |

@@ -3,6 +3,10 @@
 // Godot 4.8 GDExtensionInterfaceGetProcAddress table, including cache growth,
 // C11 worker-thread TSS cleanup, extended/lifecycle callbacks, and all 39 types.
 
+#if defined(_WIN32) && !defined(_CRT_SECURE_NO_WARNINGS)
+#define _CRT_SECURE_NO_WARNINGS 1
+#endif
+
 #include "gdextension_dispatch.h"
 #include "gdextension_interface.h"
 

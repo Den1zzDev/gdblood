@@ -129,5 +129,7 @@ jobs:
           unzip -q "${tmp}/${GODOT_ZIP}" -d "${tmp}/godot"
           GODOT_BIN="${tmp}/godot/Godot_v4.8-stable_linux.x86_64"
           chmod +x "${GODOT_BIN}"
+          mkdir -p examples/hello_gdblood/godot_project/.godot
+          printf 'res://hello_gdblood.gdextension\n' > examples/hello_gdblood/godot_project/.godot/extension_list.cfg
           "${GODOT_BIN}" --headless --import --path examples/hello_gdblood/godot_project
           "${GODOT_BIN}" --headless --path examples/hello_gdblood/godot_project --quit-after 30

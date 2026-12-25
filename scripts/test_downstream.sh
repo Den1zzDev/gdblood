@@ -72,4 +72,13 @@ EOF
     "$BLOOD" test
 )
 
+# Also verify one-command project scaffolding (`gdblood_cli.py new` + `build`).
+SCAFFOLD_DIR="$TMPDIR/scaffold_game"
+python3 "$ROOT/scripts/gdblood_cli.py" new "$SCAFFOLD_DIR" --name demo_ext --class DemoNode --parent Node2D
+(
+    cd "$SCAFFOLD_DIR"
+    "$BLOOD" check
+    "$BLOOD" test
+)
+
 echo "ok: downstream external consumption check passed"

@@ -87,6 +87,19 @@ pub fn HelloSpinnerState.on_process(mut state: HelloSpinnerState, delta: f64) ->
 
 From GDScript, the registered `HelloSpinner` behaves like any `Node2D`. You can inspect `spin_speed` and `target_node` in the Inspector, call `spin_burst(2.5)`, and connect to `burst_triggered`.
 
+## Start a new Godot `4.8` project in one command
+
+Install Blood `0.0.22+`, Clang `16+`, Python 3, and Godot `4.8.stable`, then run:
+
+```sh
+git clone https://github.com/Den1zzDev/gdblood.git
+cd gdblood
+./scripts/gdblood_cli.py new ../my_game --name my_ext --class PlayerMover --parent Node2D
+./scripts/gdblood_cli.py verify ../my_game
+```
+
+That vendors `gdblood`, generates a minimal `--minimal` C11 callback forwarder (only 8 core callbacks to export), writes a ready-to-open Godot `4.8` project, builds debug and release `.so` libraries, and runs headless Godot `4.8` verification. Pass `--godot-project /path/to/existing/project` to attach to an existing Godot game. See [Quickstart](docs/QUICKSTART.md) for details (`build`, `sync`, and full hot-reload callbacks).
+
 ## Run the demo in Godot `4.8`
 
 Install these tools first:

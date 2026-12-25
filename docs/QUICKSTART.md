@@ -1,6 +1,32 @@
-# Quickstart: write your first Godot `4.8` node in Blood
+# Quickstart: use `gdblood` in a Godot `4.8` project
 
-This guide walks through creating a minimal `gdblood` GDExtension from scratch without copying the full `hello_gdblood` demo.
+## Fastest path (one command)
+
+Create a complete Godot `4.8` + Blood project with a working custom node (`_ready`, `_process`, exported `speed` property, `boost` method, and `boosted` signal):
+
+```sh
+./scripts/gdblood_cli.py new ../my_game --name my_ext --class PlayerMover --parent Node2D
+./scripts/gdblood_cli.py verify ../my_game
+```
+
+Or attach a Blood extension directly to an **existing** Godot `4.8` project:
+
+```sh
+./scripts/gdblood_cli.py new ../my_game_blood --name my_ext --class PlayerMover --godot-project ../my_existing_godot_project
+./scripts/gdblood_cli.py build ../my_game_blood
+```
+
+`gdblood_cli.py` handles:
+
+- Vendoring `gdblood` and `gdblood_sys` into `vendor/` (and updating them later with `./scripts/gdblood_cli.py sync <dir>`)
+- Generating a `--minimal` C11 callback forwarder (`<name>_callbacks.c`) so your Blood extension only exports **8 core callbacks** instead of 22
+- Writing `workspace.blood`, `<name>/package.blood`, `<name>/extension_entry.blood`, and `<name>.gdextension`
+- Building both debug (`--dev`) and release (`--release --opt 3 --lto thin`) `.so` files into `bin/`
+- Running `blood check`, `blood test`, and headless Godot `4.8` verification (`verify` auto-detects `GODOT`, `godot`, `godot4`, and GodotHub `4.8-stable` installs)
+
+## Manual setup (full callback set)
+
+Use the manual path when you need hot-reload (`reloadable = true`), custom `to_string`, `property_can_revert`, `get_property_list`, `validate_property`, `reference`/`unreference`, or `method_ptrcall`.
 
 ## 1. Prerequisites
 

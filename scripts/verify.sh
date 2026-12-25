@@ -71,6 +71,10 @@ echo "[8/9] Test external downstream package consumption"
 
 if [[ -n "${GODOT:-}" ]] && [[ -x "${GODOT}" ]]; then
   echo "[9/9] Run Godot 4.8 headless verifier"
+  mkdir -p examples/hello_gdblood/godot_project/.godot
+  if ! grep -qxF "res://hello_gdblood.gdextension" examples/hello_gdblood/godot_project/.godot/extension_list.cfg 2>/dev/null; then
+    echo "res://hello_gdblood.gdextension" >> examples/hello_gdblood/godot_project/.godot/extension_list.cfg
+  fi
   "$GODOT" --headless --import --path examples/hello_gdblood/godot_project
   "$GODOT" --headless --path examples/hello_gdblood/godot_project --quit-after 30
 else

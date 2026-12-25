@@ -31,16 +31,19 @@ pub fn parse_virtual_spec(spec: str) -> (str, bool) {
 /// Generates a minimal, warning-clean C11 callback forwarder for a Blood GDExtension
 /// directly from the canonical declarations in `gdextension_callbacks.h`.
 ///
-/// Wires lifecycle, property, revert, validation, property-list, notification,
-/// `to_string`, `reference`, `unreference`, `recreate_instance`, virtual slots
-/// (both void and `:ret` return-value virtuals), optional `virtual_call_with_data`,
-/// `method_call`, `method_ptrcall`, foreign-thread registration (`blood_thread_enter`),
-/// and trap reporting (`blood_cdylib_last_trap` -> `gdblood_sys_report_trap`).
-pub fn emit_callback_forwarder_c_ex(
+/// When `minimal_mode` is `true`, optional lifecycle/editor/ptrcall callbacks
+/// (`recreate_instance`, `property_can_revert`, `property_get_revert`,
+/// `get_property_list`, `free_property_list`, `validate_property`, `notification`,
+/// `to_string`, `reference`, `unreference`, `method_ptrcall`) are omitted so user
+/// extensions only export the core callbacks (`on_init`, `on_deinit`,
+/// `create_instance`, `free_instance`, `set_property`, `get_property`,
+/// `select_virtual`, virtual slots, and `method_call`).
+pub fn emit_callback_forwarder_c_with_options(
     prefix: str,
     virtuals: Vec<str>,
     callbacks_header_src: str,
     virtual_with_data: bool,
+    minimal_mode: bool,
 ) -> Option<str> {
     let .Some(abi_block) = extract_callback_abi_block(callbacks_header_src) else {
         return .None
@@ -79,20 +82,24 @@ pub fn emit_callback_forwarder_c_ex(
     out.push_str("extern void ${prefix}_on_deinit(int32_t level);\n")
     out.push_str("extern void *${prefix}_create_instance(int64_t class_tag, uint8_t notify_postinitialize);\n")
     out.push_str("extern void ${prefix}_free_instance(int64_t class_tag, void *instance);\n")
-    out.push_str("extern void *${prefix}_recreate_instance(int64_t class_tag, void *object_ptr);\n")
+    if !minimal_mode {
+        out.push_str("extern void *${prefix}_recreate_instance(int64_t class_tag, void *object_ptr);\n")
+    }
     out.push_str("extern uint8_t ${prefix}_set_property(void *instance, const void *name_sn, const void *value_var);\n")
     out.push_str("extern uint8_t ${prefix}_get_property(void *instance, const void *name_sn, void *ret_var);\n")
-    out.push_str("extern uint8_t ${prefix}_property_can_revert(void *instance, const void *name_sn);\n")
-    out.push_str("extern uint8_t ${prefix}_property_get_revert(void *instance, const void *name_sn, void *ret_var);\n")
-    out.push_str("extern uint32_t ${prefix}_get_property_list(void *instance);\n")
-    out.push_str("extern void ${prefix}_free_property_list(void *instance, uint32_t count);\n")
-    out.push_str("extern uint8_t ${prefix}_validate_property(\n")
-    out.push_str("    void *instance, int32_t *variant_type, const void *name_sn,\n")
-    out.push_str("    uint32_t *hint, void *hint_string, uint32_t *usage);\n")
-    out.push_str("extern void ${prefix}_notification(void *instance, int32_t what, uint8_t reversed);\n")
-    out.push_str("extern void ${prefix}_to_string(void *instance, uint8_t *r_is_valid, void *out_string);\n")
-    out.push_str("extern void ${prefix}_reference(void *instance);\n")
-    out.push_str("extern void ${prefix}_unreference(void *instance);\n")
+    if !minimal_mode {
+        out.push_str("extern uint8_t ${prefix}_property_can_revert(void *instance, const void *name_sn);\n")
+        out.push_str("extern uint8_t ${prefix}_property_get_revert(void *instance, const void *name_sn, void *ret_var);\n")
+        out.push_str("extern uint32_t ${prefix}_get_property_list(void *instance);\n")
+        out.push_str("extern void ${prefix}_free_property_list(void *instance, uint32_t count);\n")
+        out.push_str("extern uint8_t ${prefix}_validate_property(\n")
+        out.push_str("    void *instance, int32_t *variant_type, const void *name_sn,\n")
+        out.push_str("    uint32_t *hint, void *hint_string, uint32_t *usage);\n")
+        out.push_str("extern void ${prefix}_notification(void *instance, int32_t what, uint8_t reversed);\n")
+        out.push_str("extern void ${prefix}_to_string(void *instance, uint8_t *r_is_valid, void *out_string);\n")
+        out.push_str("extern void ${prefix}_reference(void *instance);\n")
+        out.push_str("extern void ${prefix}_unreference(void *instance);\n")
+    }
     out.push_str("extern int32_t ${prefix}_select_virtual(int64_t class_tag, const void *name_sn, uint32_t hash);\n")
     for v in virtuals {
         let (vname, has_ret) = parse_virtual_spec(v)
@@ -112,8 +119,11 @@ pub fn emit_callback_forwarder_c_ex(
     out.push_str("extern int32_t ${prefix}_method_call(\n")
     out.push_str("    int64_t method_tag, void *instance, const void *const *args,\n")
     out.push_str("    int64_t arg_count, void *ret_var);\n")
-    out.push_str("extern void ${prefix}_method_ptrcall(\n")
-    out.push_str("    int64_t method_tag, void *instance, const void *const *args, void *ret_ptr);\n\n")
+    if !minimal_mode {
+        out.push_str("extern void ${prefix}_method_ptrcall(\n")
+        out.push_str("    int64_t method_tag, void *instance, const void *const *args, void *ret_ptr);\n")
+    }
+    out.push_str("\n")
 
     out.push_str("static const void *const k_empty_args = NULL;\n")
     out.push_str("static uint8_t k_empty_ret[64];\n\n")
@@ -139,11 +149,13 @@ pub fn emit_callback_forwarder_c_ex(
     out.push_str("    ${prefix}_free_instance(class_tag, instance);\n")
     out.push_str("    gdblood_cb_check_trap(\"free_instance\");\n}\n\n")
 
-    out.push_str("static void *forward_recreate_instance(int64_t class_tag, void *object_ptr) {\n")
-    out.push_str("    gdblood_cb_enter_thread();\n")
-    out.push_str("    void *inst = ${prefix}_recreate_instance(class_tag, object_ptr);\n")
-    out.push_str("    gdblood_cb_check_trap(\"recreate_instance\");\n")
-    out.push_str("    return inst;\n}\n\n")
+    if !minimal_mode {
+        out.push_str("static void *forward_recreate_instance(int64_t class_tag, void *object_ptr) {\n")
+        out.push_str("    gdblood_cb_enter_thread();\n")
+        out.push_str("    void *inst = ${prefix}_recreate_instance(class_tag, object_ptr);\n")
+        out.push_str("    gdblood_cb_check_trap(\"recreate_instance\");\n")
+        out.push_str("    return inst;\n}\n\n")
+    }
 
     out.push_str("static uint8_t forward_set_property(void *instance, const void *name_sn, const void *value_var) {\n")
     out.push_str("    gdblood_cb_enter_thread();\n")
@@ -157,57 +169,59 @@ pub fn emit_callback_forwarder_c_ex(
     out.push_str("    gdblood_cb_check_trap(\"get_property\");\n")
     out.push_str("    return ok;\n}\n\n")
 
-    out.push_str("static uint8_t forward_property_can_revert(void *instance, const void *name_sn) {\n")
-    out.push_str("    gdblood_cb_enter_thread();\n")
-    out.push_str("    uint8_t ok = ${prefix}_property_can_revert(instance, name_sn);\n")
-    out.push_str("    gdblood_cb_check_trap(\"property_can_revert\");\n")
-    out.push_str("    return ok;\n}\n\n")
+    if !minimal_mode {
+        out.push_str("static uint8_t forward_property_can_revert(void *instance, const void *name_sn) {\n")
+        out.push_str("    gdblood_cb_enter_thread();\n")
+        out.push_str("    uint8_t ok = ${prefix}_property_can_revert(instance, name_sn);\n")
+        out.push_str("    gdblood_cb_check_trap(\"property_can_revert\");\n")
+        out.push_str("    return ok;\n}\n\n")
 
-    out.push_str("static uint8_t forward_property_get_revert(void *instance, const void *name_sn, void *ret_var) {\n")
-    out.push_str("    gdblood_cb_enter_thread();\n")
-    out.push_str("    uint8_t ok = ${prefix}_property_get_revert(instance, name_sn, ret_var);\n")
-    out.push_str("    gdblood_cb_check_trap(\"property_get_revert\");\n")
-    out.push_str("    return ok;\n}\n\n")
+        out.push_str("static uint8_t forward_property_get_revert(void *instance, const void *name_sn, void *ret_var) {\n")
+        out.push_str("    gdblood_cb_enter_thread();\n")
+        out.push_str("    uint8_t ok = ${prefix}_property_get_revert(instance, name_sn, ret_var);\n")
+        out.push_str("    gdblood_cb_check_trap(\"property_get_revert\");\n")
+        out.push_str("    return ok;\n}\n\n")
 
-    out.push_str("static uint32_t forward_get_property_list(void *instance) {\n")
-    out.push_str("    gdblood_cb_enter_thread();\n")
-    out.push_str("    uint32_t count = ${prefix}_get_property_list(instance);\n")
-    out.push_str("    gdblood_cb_check_trap(\"get_property_list\");\n")
-    out.push_str("    return count;\n}\n\n")
+        out.push_str("static uint32_t forward_get_property_list(void *instance) {\n")
+        out.push_str("    gdblood_cb_enter_thread();\n")
+        out.push_str("    uint32_t count = ${prefix}_get_property_list(instance);\n")
+        out.push_str("    gdblood_cb_check_trap(\"get_property_list\");\n")
+        out.push_str("    return count;\n}\n\n")
 
-    out.push_str("static void forward_free_property_list(void *instance, uint32_t count) {\n")
-    out.push_str("    gdblood_cb_enter_thread();\n")
-    out.push_str("    ${prefix}_free_property_list(instance, count);\n")
-    out.push_str("    gdblood_cb_check_trap(\"free_property_list\");\n}\n\n")
+        out.push_str("static void forward_free_property_list(void *instance, uint32_t count) {\n")
+        out.push_str("    gdblood_cb_enter_thread();\n")
+        out.push_str("    ${prefix}_free_property_list(instance, count);\n")
+        out.push_str("    gdblood_cb_check_trap(\"free_property_list\");\n}\n\n")
 
-    out.push_str("static uint8_t forward_validate_property(\n")
-    out.push_str("    void *instance, int32_t *variant_type, const void *name_sn,\n")
-    out.push_str("    uint32_t *hint, void *hint_string, uint32_t *usage) {\n")
-    out.push_str("    gdblood_cb_enter_thread();\n")
-    out.push_str("    uint8_t ok = ${prefix}_validate_property(\n")
-    out.push_str("        instance, variant_type, name_sn, hint, hint_string, usage);\n")
-    out.push_str("    gdblood_cb_check_trap(\"validate_property\");\n")
-    out.push_str("    return ok;\n}\n\n")
+        out.push_str("static uint8_t forward_validate_property(\n")
+        out.push_str("    void *instance, int32_t *variant_type, const void *name_sn,\n")
+        out.push_str("    uint32_t *hint, void *hint_string, uint32_t *usage) {\n")
+        out.push_str("    gdblood_cb_enter_thread();\n")
+        out.push_str("    uint8_t ok = ${prefix}_validate_property(\n")
+        out.push_str("        instance, variant_type, name_sn, hint, hint_string, usage);\n")
+        out.push_str("    gdblood_cb_check_trap(\"validate_property\");\n")
+        out.push_str("    return ok;\n}\n\n")
 
-    out.push_str("static void forward_notification(void *instance, int32_t what, uint8_t reversed) {\n")
-    out.push_str("    gdblood_cb_enter_thread();\n")
-    out.push_str("    ${prefix}_notification(instance, what, reversed);\n")
-    out.push_str("    gdblood_cb_check_trap(\"notification\");\n}\n\n")
+        out.push_str("static void forward_notification(void *instance, int32_t what, uint8_t reversed) {\n")
+        out.push_str("    gdblood_cb_enter_thread();\n")
+        out.push_str("    ${prefix}_notification(instance, what, reversed);\n")
+        out.push_str("    gdblood_cb_check_trap(\"notification\");\n}\n\n")
 
-    out.push_str("static void forward_to_string(void *instance, uint8_t *r_is_valid, void *out_string) {\n")
-    out.push_str("    gdblood_cb_enter_thread();\n")
-    out.push_str("    ${prefix}_to_string(instance, r_is_valid, out_string);\n")
-    out.push_str("    gdblood_cb_check_trap(\"to_string\");\n}\n\n")
+        out.push_str("static void forward_to_string(void *instance, uint8_t *r_is_valid, void *out_string) {\n")
+        out.push_str("    gdblood_cb_enter_thread();\n")
+        out.push_str("    ${prefix}_to_string(instance, r_is_valid, out_string);\n")
+        out.push_str("    gdblood_cb_check_trap(\"to_string\");\n}\n\n")
 
-    out.push_str("static void forward_reference(void *instance) {\n")
-    out.push_str("    gdblood_cb_enter_thread();\n")
-    out.push_str("    ${prefix}_reference(instance);\n")
-    out.push_str("    gdblood_cb_check_trap(\"reference\");\n}\n\n")
+        out.push_str("static void forward_reference(void *instance) {\n")
+        out.push_str("    gdblood_cb_enter_thread();\n")
+        out.push_str("    ${prefix}_reference(instance);\n")
+        out.push_str("    gdblood_cb_check_trap(\"reference\");\n}\n\n")
 
-    out.push_str("static void forward_unreference(void *instance) {\n")
-    out.push_str("    gdblood_cb_enter_thread();\n")
-    out.push_str("    ${prefix}_unreference(instance);\n")
-    out.push_str("    gdblood_cb_check_trap(\"unreference\");\n}\n\n")
+        out.push_str("static void forward_unreference(void *instance) {\n")
+        out.push_str("    gdblood_cb_enter_thread();\n")
+        out.push_str("    ${prefix}_unreference(instance);\n")
+        out.push_str("    gdblood_cb_check_trap(\"unreference\");\n}\n\n")
+    }
 
     for i in 0..virtuals.len() {
         let (vname, has_ret) = parse_virtual_spec(virtuals[i])
@@ -250,13 +264,15 @@ pub fn emit_callback_forwarder_c_ex(
     out.push_str("    gdblood_cb_check_trap(\"method_call\");\n")
     out.push_str("    return err;\n}\n\n")
 
-    out.push_str("static void forward_method_ptrcall(\n")
-    out.push_str("    int64_t method_tag, void *instance, const void *const *args, void *ret_ptr) {\n")
-    out.push_str("    gdblood_cb_enter_thread();\n")
-    out.push_str("    ${prefix}_method_ptrcall(\n")
-    out.push_str("        method_tag, instance, args ? args : &k_empty_args,\n")
-    out.push_str("        ret_ptr ? ret_ptr : (void *)k_empty_ret);\n")
-    out.push_str("    gdblood_cb_check_trap(\"method_ptrcall\");\n}\n\n")
+    if !minimal_mode {
+        out.push_str("static void forward_method_ptrcall(\n")
+        out.push_str("    int64_t method_tag, void *instance, const void *const *args, void *ret_ptr) {\n")
+        out.push_str("    gdblood_cb_enter_thread();\n")
+        out.push_str("    ${prefix}_method_ptrcall(\n")
+        out.push_str("        method_tag, instance, args ? args : &k_empty_args,\n")
+        out.push_str("        ret_ptr ? ret_ptr : (void *)k_empty_ret);\n")
+        out.push_str("    gdblood_cb_check_trap(\"method_ptrcall\");\n}\n\n")
+    }
 
     out.push_str("static gdblood_call_virtual_fn resolve_virtual_callback(\n")
     out.push_str("    int64_t class_tag, const void *name_sn, uint32_t hash) {\n")
@@ -276,27 +292,52 @@ pub fn emit_callback_forwarder_c_ex(
     out.push_str("        get_proc_address, library, r_initialization, 2,\n")
     out.push_str("        forward_on_init, forward_on_deinit);\n")
     out.push_str("    if (!ok) { return 0; }\n")
-    out.push_str("    gdblood_sys_set_dispatch_callbacks(\n")
-    out.push_str("        forward_create_instance, forward_free_instance,\n")
-    out.push_str("        forward_set_property, forward_get_property,\n")
-    out.push_str("        resolve_virtual_callback, forward_notification, forward_method_call);\n")
-    out.push_str("    gdblood_sys_set_extended_callbacks(\n")
-    out.push_str("        forward_property_can_revert, forward_property_get_revert,\n")
-    out.push_str("        forward_to_string, forward_reference, forward_unreference,\n")
-    out.push_str("        forward_method_ptrcall);\n")
-    if virtual_with_data {
-        out.push_str("    gdblood_sys_set_lifecycle_callbacks(\n")
-        out.push_str("        forward_recreate_instance, forward_get_property_list,\n")
-        out.push_str("        forward_free_property_list, forward_validate_property,\n")
-        out.push_str("        forward_get_virtual_call_data, forward_call_virtual_with_data);\n")
+    if minimal_mode {
+        out.push_str("    gdblood_sys_set_dispatch_callbacks(\n")
+        out.push_str("        forward_create_instance, forward_free_instance,\n")
+        out.push_str("        forward_set_property, forward_get_property,\n")
+        out.push_str("        resolve_virtual_callback, NULL, forward_method_call);\n")
+        out.push_str("    gdblood_sys_set_extended_callbacks(NULL, NULL, NULL, NULL, NULL, NULL);\n")
+        if virtual_with_data {
+            out.push_str("    gdblood_sys_set_lifecycle_callbacks(\n")
+            out.push_str("        NULL, NULL, NULL, NULL,\n")
+            out.push_str("        forward_get_virtual_call_data, forward_call_virtual_with_data);\n")
+        } else {
+            out.push_str("    gdblood_sys_set_lifecycle_callbacks(NULL, NULL, NULL, NULL, NULL, NULL);\n")
+        }
     } else {
-        out.push_str("    gdblood_sys_set_lifecycle_callbacks(\n")
-        out.push_str("        forward_recreate_instance, forward_get_property_list,\n")
-        out.push_str("        forward_free_property_list, forward_validate_property, NULL, NULL);\n")
+        out.push_str("    gdblood_sys_set_dispatch_callbacks(\n")
+        out.push_str("        forward_create_instance, forward_free_instance,\n")
+        out.push_str("        forward_set_property, forward_get_property,\n")
+        out.push_str("        resolve_virtual_callback, forward_notification, forward_method_call);\n")
+        out.push_str("    gdblood_sys_set_extended_callbacks(\n")
+        out.push_str("        forward_property_can_revert, forward_property_get_revert,\n")
+        out.push_str("        forward_to_string, forward_reference, forward_unreference,\n")
+        out.push_str("        forward_method_ptrcall);\n")
+        if virtual_with_data {
+            out.push_str("    gdblood_sys_set_lifecycle_callbacks(\n")
+            out.push_str("        forward_recreate_instance, forward_get_property_list,\n")
+            out.push_str("        forward_free_property_list, forward_validate_property,\n")
+            out.push_str("        forward_get_virtual_call_data, forward_call_virtual_with_data);\n")
+        } else {
+            out.push_str("    gdblood_sys_set_lifecycle_callbacks(\n")
+            out.push_str("        forward_recreate_instance, forward_get_property_list,\n")
+            out.push_str("        forward_free_property_list, forward_validate_property, NULL, NULL);\n")
+        }
     }
     out.push_str("    return 1;\n}\n")
 
     .Some(out.into_str_lossy())
+}
+
+/// Callback forwarder generator with optional `virtual_call_with_data`.
+pub fn emit_callback_forwarder_c_ex(
+    prefix: str,
+    virtuals: Vec<str>,
+    callbacks_header_src: str,
+    virtual_with_data: bool,
+) -> Option<str> {
+    emit_callback_forwarder_c_with_options(prefix, virtuals, callbacks_header_src, virtual_with_data, false)
 }
 
 /// Default callback forwarder generator without `virtual_call_with_data`.
@@ -305,5 +346,5 @@ pub fn emit_callback_forwarder_c(
     virtuals: Vec<str>,
     callbacks_header_src: str,
 ) -> Option<str> {
-    emit_callback_forwarder_c_ex(prefix, virtuals, callbacks_header_src, false)
+    emit_callback_forwarder_c_with_options(prefix, virtuals, callbacks_header_src, false, false)
 }

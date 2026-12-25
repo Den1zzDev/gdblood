@@ -34,6 +34,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     let callback_prefix = "gdblood_ext"
     let callback_virtuals: Vec<str> = ["_ready", "_process"]
     let virtual_with_data = false
+    let minimal_mode = false
     let positionals: Vec<str> = []
 
     let i: u64 = 0
@@ -84,6 +85,9 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
         } else if a == "--virtual-with-data" {
             virtual_with_data = true
             i += 1
+        } else if a == "--minimal" {
+            minimal_mode = true
+            i += 1
         } else if a.starts_with("--") {
             std.sys.Stdio.eprintln("gdblood_codegen: unknown or incomplete flag: ${a}")
             return 2
@@ -110,8 +114,8 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
                     return 1
                 }
             }
-            let .Some(cb_src) = emit_callback_forwarder_c_ex(
-                callback_prefix, callback_virtuals, header_src, virtual_with_data,
+            let .Some(cb_src) = emit_callback_forwarder_c_with_options(
+                callback_prefix, callback_virtuals, header_src, virtual_with_data, minimal_mode,
             ) else {
                 std.sys.Stdio.eprintln("gdblood_codegen: missing callback ABI markers in ${callbacks_header_path}")
                 return 1

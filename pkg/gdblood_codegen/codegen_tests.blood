@@ -240,6 +240,20 @@ extern uint8_t gdblood_sys_init(void *a, void *b, void *c, int32_t d, gdblood_in
     assert ret_src.contains("gdblood_demo_virtual_get_minimum_size(void *instance, const void *const *args, void *ret)")
     assert ret_src.contains("forward_get_virtual_call_data")
     assert ret_src.contains("forward_call_virtual_with_data")
+
+    let .Some(min_src) = emit_callback_forwarder_c_with_options(
+        "gdblood_demo",
+        ["_ready", "_process"],
+        header_stub,
+        false,
+        true,
+    ) else {
+        assert false
+        return
+    }
+    assert !min_src.contains("gdblood_demo_recreate_instance")
+    assert !min_src.contains("gdblood_demo_method_ptrcall")
+    assert min_src.contains("gdblood_sys_set_extended_callbacks(NULL, NULL, NULL, NULL, NULL, NULL)")
 }
 
 test "plan_method_call enforces !is_double on float Vector2/Vector3 helpers" {

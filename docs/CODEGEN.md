@@ -53,6 +53,7 @@ blood run gdblood_codegen.main -- \
 - `--prefix <symbol_prefix>`: Sets the exported C symbol prefix used by `--emit-callbacks` (default `gdblood_ext`).
 - `--virtuals <csv>`: Lists virtual method callbacks wired by `--emit-callbacks` (default `_ready,_process`). Append `:ret` (for example `_get_minimum_size:ret`) to forward a return-value `void *ret` parameter.
 - `--virtual-with-data`: Wires `get_virtual_call_data` and `call_virtual_with_data` in `gdblood_sys_set_lifecycle_callbacks`.
+- `--minimal`: Omits optional lifecycle/editor/ptrcall callbacks (`recreate_instance`, `property_can_revert`, `property_get_revert`, `get_property_list`, `free_property_list`, `validate_property`, `notification`, `to_string`, `reference`, `unreference`, `method_ptrcall`) so new extensions only need to export core callbacks (`on_init`, `on_deinit`, `create_instance`, `free_instance`, `set_property`, `get_property`, `select_virtual`, virtual slots, and `method_call`).
 
 Before writing any binding files, `verify_math_builtin_offsets` checks every computed `@repr(C)` field offset and total struct size against `extension_api.json`. This check covers nested structs including `Basis`, `Transform2D`, `Transform3D`, `Projection`, `AABB`, `Plane`, `Quaternion`, `Rect2`, and `Rect2i`, and it exits with status `1` on any mismatch.
 

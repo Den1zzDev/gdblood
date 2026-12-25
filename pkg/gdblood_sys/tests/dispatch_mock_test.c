@@ -11,17 +11,51 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L && !defined(__STDC_NO_THREADS__)
 #include <threads.h>
+#define MOCK_THREAD_MODE 1
+#elif defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#define MOCK_THREAD_MODE 3
+#else
+#include <pthread.h>
+#define MOCK_THREAD_MODE 2
+#endif
 
 static _Atomic int g_live_strings = 0;
 static _Atomic int g_live_string_names = 0;
 static _Atomic int g_live_variants = 0;
+#if MOCK_THREAD_MODE == 1
 static mtx_t g_sn_mtx;
 static once_flag g_sn_once = ONCE_FLAG_INIT;
+static void mock_sn_init(void) { (void)mtx_init(&g_sn_mtx, mtx_plain); }
+static void mock_sn_lock(void) { call_once(&g_sn_once, mock_sn_init); mtx_lock(&g_sn_mtx); }
+static void mock_sn_unlock(void) { mtx_unlock(&g_sn_mtx); }
+#elif MOCK_THREAD_MODE == 3
+static INIT_ONCE g_sn_once = INIT_ONCE_STATIC_INIT;
+static CRITICAL_SECTION g_sn_cs;
+static BOOL CALLBACK mock_sn_init_win(PINIT_ONCE o, PVOID p, PVOID *c) {
+    (void)o; (void)p; (void)c;
+    InitializeCriticalSection(&g_sn_cs);
+    return TRUE;
+}
+static void mock_sn_lock(void) {
+    InitOnceExecuteOnce(&g_sn_once, mock_sn_init_win, NULL, NULL);
+    EnterCriticalSection(&g_sn_cs);
+}
+static void mock_sn_unlock(void) { LeaveCriticalSection(&g_sn_cs); }
+#else
+static pthread_mutex_t g_sn_mtx = PTHREAD_MUTEX_INITIALIZER;
+static void mock_sn_lock(void) { pthread_mutex_lock(&g_sn_mtx); }
+static void mock_sn_unlock(void) { pthread_mutex_unlock(&g_sn_mtx); }
+#endif
 #define MOCK_SN_CAP 4096
 static char g_sn_table[MOCK_SN_CAP][256];
 static int g_sn_count = 0;
-static void mock_sn_init(void) { (void)mtx_init(&g_sn_mtx, mtx_plain); }
 static int g_get_method_bind_calls = 0;
 static int g_register_class_calls = 0;
 static int g_register_prop_calls = 0;
@@ -122,8 +156,7 @@ static GDExtensionInt mock_string_to_utf8(
 
 static void mock_string_name_new_utf8(
     GDExtensionUninitializedStringNamePtr r_dest, const char *p_contents, GDExtensionInt p_size) {
-    call_once(&g_sn_once, mock_sn_init);
-    mtx_lock(&g_sn_mtx);
+    mock_sn_lock();
     size_t n = p_size < 255 ? (size_t)p_size : 255;
     char *entry = NULL;
     for (int i = 0; i < g_sn_count; ++i) {
@@ -138,7 +171,7 @@ static void mock_string_name_new_utf8(
         if (n > 0 && p_contents) memcpy(entry, p_contents, n);
         entry[n] = '\0';
     }
-    mtx_unlock(&g_sn_mtx);
+    mock_sn_unlock();
     memcpy(r_dest, &entry, sizeof(entry));
     g_live_string_names++;
 }
@@ -798,9 +831,14 @@ static int worker_thread_fn(void *arg) {
     gdblood_sys_string_name_new_utf8(&sn, (const uint8_t *)"worker_sn", 9);
     assert(gdblood_sys_string_name_equals_utf8(&sn, (const uint8_t *)"worker_sn", 9) == 1);
     gdblood_sys_string_name_destroy(&sn);
-    // Worker exits WITHOUT calling gdblood_sys_reset_thread_caches() — C11 TSS must clean up!
+    // Worker exits WITHOUT calling gdblood_sys_reset_thread_caches() — TLS destructor must clean up!
     return 0;
 }
+#if MOCK_THREAD_MODE == 3
+static DWORD WINAPI worker_thread_win(LPVOID arg) { return (DWORD)worker_thread_fn(arg); }
+#elif MOCK_THREAD_MODE == 2
+static void *worker_thread_posix(void *arg) { return worker_thread_fn(arg) == 0 ? NULL : (void *)1; }
+#endif
 
 int main(void) {
     GDExtensionInitialization init;
@@ -842,11 +880,25 @@ int main(void) {
     }
     assert(gdblood_sys_string_name_cache_cap() >= 512);
 
-    // Worker-thread automatic C11 TSS cleanup test (no manual reset on worker).
+    // Worker-thread automatic TLS cleanup test (C11 TSS, pthread, or Win32 FLS).
+#if MOCK_THREAD_MODE == 1
     thrd_t thr;
     assert(thrd_create(&thr, worker_thread_fn, NULL) == thrd_success);
     int res = 0;
     assert(thrd_join(thr, &res) == thrd_success && res == 0);
+#elif MOCK_THREAD_MODE == 3
+    HANDLE thr = CreateThread(NULL, 0, worker_thread_win, NULL, 0, NULL);
+    assert(thr != NULL);
+    assert(WaitForSingleObject(thr, INFINITE) == WAIT_OBJECT_0);
+    DWORD res = 1;
+    assert(GetExitCodeThread(thr, &res) && res == 0);
+    CloseHandle(thr);
+#else
+    pthread_t thr;
+    assert(pthread_create(&thr, NULL, worker_thread_posix, NULL) == 0);
+    void *res = (void *)1;
+    assert(pthread_join(thr, &res) == 0 && res == NULL);
+#endif
 
     // Staged emit_signal cleans up live Variants on abort and errors on overflow.
     gdblood_sys_emit_signal_begin((void *)(uintptr_t)0x1000, (const uint8_t *)"sig", 3);

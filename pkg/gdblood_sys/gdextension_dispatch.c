@@ -84,6 +84,7 @@ typedef struct { gdblood_vec4_t x, y, z, w; } gdblood_projection_t;
 typedef struct { float r, g, b, a; } gdblood_color_t;
 
 // Exact ABI size assertions for both float_64 and double_64 build configs.
+_Static_assert(sizeof(void *) == 8, "gdblood requires a 64-bit target (LP64 or LLP64)");
 _Static_assert(sizeof(gdblood_string_t) == 8, "String size mismatch");
 _Static_assert(sizeof(gdblood_string_name_t) == 8, "StringName size mismatch");
 _Static_assert(sizeof(gdblood_node_path_t) == 8, "NodePath size mismatch");

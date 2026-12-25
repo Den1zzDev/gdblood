@@ -28,47 +28,74 @@ jobs:
         run: python3 scripts/check_invariants.py
 
   c-dispatch:
-    name: C11 GDExtension Dispatch
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    name: C11 GDExtension Dispatch (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - name: Install Clang
+      - name: Install Clang (Linux)
+        if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y clang
-      - name: Compile gdextension_dispatch.c (float_64, double_64, pthread TLS) with -Werror
+      - name: Compile gdextension_dispatch.c (float_64, double_64, TLS fallbacks) with -Werror
+        shell: bash
         run: |
-          clang -std=c11 -O2 -Wall -Wextra -Werror -fPIC \
+          set -euo pipefail
+          EXTRA_PIC=""
+          if [[ "${RUNNER_OS}" != "Windows" ]]; then
+            EXTRA_PIC="-fPIC"
+          fi
+          clang -std=c11 -O2 -Wall -Wextra -Werror ${EXTRA_PIC} \
             -Ipkg/gdblood_sys \
             -Ipkg/gdblood_sys/godot_headers \
             -c pkg/gdblood_sys/gdextension_dispatch.c \
-            -o /tmp/gdextension_dispatch.o
-          clang -std=c11 -O2 -Wall -Wextra -Werror -fPIC \
+            -o "${RUNNER_TEMP}/gdextension_dispatch.o"
+          clang -std=c11 -O2 -Wall -Wextra -Werror ${EXTRA_PIC} \
             -DREAL_T_IS_DOUBLE \
             -Ipkg/gdblood_sys \
             -Ipkg/gdblood_sys/godot_headers \
             -c pkg/gdblood_sys/gdextension_dispatch.c \
-            -o /tmp/gdextension_dispatch_double.o
-          clang -std=c11 -O2 -Wall -Wextra -Werror -fPIC \
+            -o "${RUNNER_TEMP}/gdextension_dispatch_double.o"
+          clang -std=c11 -O2 -Wall -Wextra -Werror ${EXTRA_PIC} \
             -U__STDC_NO_THREADS__ -D__STDC_NO_THREADS__=1 \
             -Ipkg/gdblood_sys \
             -Ipkg/gdblood_sys/godot_headers \
             -c pkg/gdblood_sys/gdextension_dispatch.c \
-            -o /tmp/gdextension_dispatch_pthread.o
+            -o "${RUNNER_TEMP}/gdextension_dispatch_fallback_tls.o"
       - name: Compile hello_callbacks.c with -Werror
+        shell: bash
         run: |
-          clang -std=c11 -O2 -Wall -Wextra -Werror -fPIC \
+          set -euo pipefail
+          EXTRA_PIC=""
+          if [[ "${RUNNER_OS}" != "Windows" ]]; then
+            EXTRA_PIC="-fPIC"
+          fi
+          clang -std=c11 -O2 -Wall -Wextra -Werror ${EXTRA_PIC} \
             -c examples/hello_gdblood/hello_callbacks.c \
-            -o /tmp/hello_callbacks.o
-      - name: Run C11 dispatch mock tests (ASan + UBSan)
+            -o "${RUNNER_TEMP}/hello_callbacks.o"
+      - name: Run C11 dispatch mock tests
+        shell: bash
         run: |
-          clang -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+          set -euo pipefail
+          SAN_FLAGS=""
+          LINK_FLAGS=""
+          if [[ "${RUNNER_OS}" == "Linux" ]]; then
+            SAN_FLAGS="-fsanitize=address,undefined"
+            LINK_FLAGS="-lm"
+          elif [[ "${RUNNER_OS}" == "macOS" ]]; then
+            LINK_FLAGS="-lm -pthread"
+          fi
+          clang -std=c11 -Wall -Wextra -Werror -g ${SAN_FLAGS} \
             -Ipkg/gdblood_sys \
             -Ipkg/gdblood_sys/godot_headers \
             pkg/gdblood_sys/gdextension_dispatch.c \
             pkg/gdblood_sys/tests/dispatch_mock_test.c \
-            -lm \
-            -o /tmp/gdblood_dispatch_mock_test
-          /tmp/gdblood_dispatch_mock_test
+            ${LINK_FLAGS} \
+            -o "${RUNNER_TEMP}/gdblood_dispatch_mock_test"
+          "${RUNNER_TEMP}/gdblood_dispatch_mock_test"
 
   blood:
     name: Blood Check, Lint, Test, and Build

@@ -6,8 +6,10 @@
 
 #if defined(_MSC_VER) && !defined(__cplusplus)
 #define GDBLOOD_CB_TLS __declspec(thread)
-#else
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
 #define GDBLOOD_CB_TLS _Thread_local
+#else
+#define GDBLOOD_CB_TLS __thread
 #endif
 
 typedef void (*gdblood_init_level_fn)(int32_t level);

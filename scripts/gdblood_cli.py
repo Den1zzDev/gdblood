@@ -14,6 +14,7 @@ import argparse
 import json
 import os
 import pathlib
+import platform
 import re
 import shutil
 import subprocess
@@ -37,13 +38,39 @@ def find_blood() -> str:
     raise SystemExit("error: could not find `blood` executable (set BLOOD=/path/to/blood)")
 
 
+def detect_platform(target_triple: str | None = None) -> tuple[str, str]:
+    """Returns `(os_key, arch_key)` matching Godot's `.gdextension` tags."""
+    if target_triple:
+        t = target_triple.lower()
+        os_key = "windows" if "windows" in t else ("macos" if ("apple" in t or "darwin" in t) else "linux")
+        arch_key = "arm64" if ("aarch64" in t or "arm64" in t) else "x86_64"
+        return os_key, arch_key
+    sys_name = platform.system().lower()
+    machine = platform.machine().lower()
+    os_key = "windows" if "win" in sys_name else ("macos" if sys_name == "darwin" else "linux")
+    arch_key = "arm64" if machine in ("arm64", "aarch64") else "x86_64"
+    return os_key, arch_key
+
+
+def shared_lib_filename(name: str, os_key: str, debug: bool) -> str:
+    suffix = ".debug" if debug else ""
+    if os_key == "windows":
+        return f"{name}{suffix}.dll"
+    if os_key == "macos":
+        return f"lib{name}{suffix}.dylib"
+    return f"lib{name}{suffix}.so"
+
+
 def find_godot(explicit: str | None) -> str | None:
     candidates = [
         explicit,
         os.environ.get("GODOT"),
         shutil.which("godot"),
         shutil.which("godot4"),
+        shutil.which("godot.exe"),
         str(pathlib.Path.home() / ".local/share/Ryko.GodotHub/godot-versions/4.8-stable/Godot_v4.8-stable_linux.x86_64"),
+        "/Applications/Godot.app/Contents/MacOS/Godot",
+        str(pathlib.Path.home() / "Applications/Godot.app/Contents/MacOS/Godot"),
     ]
     for c in candidates:
         if c and pathlib.Path(c).is_file() and os.access(c, os.X_OK):
@@ -435,8 +462,21 @@ reloadable = false
 
 [libraries]
 
+; Linux (x86_64 tested in CI; arm64 cross-platform ready)
 linux.debug.x86_64 = "res://bin/lib{name}.debug.so"
 linux.release.x86_64 = "res://bin/lib{name}.so"
+linux.debug.arm64 = "res://bin/lib{name}.debug.so"
+linux.release.arm64 = "res://bin/lib{name}.so"
+
+; macOS (universal / arm64 / x86_64; C11 dispatch tested on macOS CI)
+macos.debug = "res://bin/lib{name}.debug.dylib"
+macos.release = "res://bin/lib{name}.dylib"
+
+; Windows (x86_64 / arm64; C11 dispatch tested on Windows CI)
+windows.debug.x86_64 = "res://bin/{name}.debug.dll"
+windows.release.x86_64 = "res://bin/{name}.dll"
+windows.debug.arm64 = "res://bin/{name}.debug.dll"
+windows.release.arm64 = "res://bin/{name}.dll"
 """,
         encoding="utf-8",
     )
@@ -586,6 +626,9 @@ def cmd_build(args: argparse.Namespace) -> int:
         emit_minimal_callbacks(cb_path, meta["prefix"], meta.get("virtuals", "_ready,_process"))
 
     blood = find_blood()
+    target = getattr(args, "target", None)
+    os_key, _arch_key = detect_platform(target)
+    extra_target = ["--target", target] if target else []
     mode = "all"
     if args.debug:
         mode = "debug"
@@ -593,38 +636,21 @@ def cmd_build(args: argparse.Namespace) -> int:
         mode = "release"
 
     if mode in ("debug", "all"):
+        out_debug = bin_dir / shared_lib_filename(name, os_key, debug=True)
         run(
-            [
-                blood,
-                "build",
-                name,
-                "--dev",
-                "--emit",
-                "cdylib",
-                "-o",
-                str(bin_dir / f"lib{name}.debug.so"),
-            ],
+            [blood, "build", name, "--dev", "--emit", "cdylib", *extra_target, "-o", str(out_debug)],
             cwd=project_dir,
         )
     if mode in ("release", "all"):
+        out_rel = bin_dir / shared_lib_filename(name, os_key, debug=False)
         run(
             [
-                blood,
-                "build",
-                name,
-                "--release",
-                "--opt",
-                "3",
-                "--lto",
-                "thin",
-                "--emit",
-                "cdylib",
-                "-o",
-                str(bin_dir / f"lib{name}.so"),
+                blood, "build", name, "--release", "--opt", "3", "--lto", "thin",
+                "--emit", "cdylib", *extra_target, "-o", str(out_rel),
             ],
             cwd=project_dir,
         )
-    print(f"ok: built {name} ({mode}) -> {bin_dir}")
+    print(f"ok: built {name} ({mode}, {os_key}) -> {bin_dir}")
     return 0
 
 
@@ -675,6 +701,7 @@ def main() -> int:
     grp.add_argument("--release", action="store_true", help="Build --release optimized library only")
     grp.add_argument("--all", action="store_true", help="Build both debug and release libraries (default)")
     p_build.add_argument("--regen-callbacks", action="store_true", help="Regenerate *_callbacks.c before building")
+    p_build.add_argument("--target", default=None, help="Optional LLVM target triple passed to `blood build --target`")
     p_build.set_defaults(func=cmd_build)
 
     p_verify = sub.add_parser("verify", help="Run blood check/test, build, and headless Godot 4.8 verification")

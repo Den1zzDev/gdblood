@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install Clang
         run: sudo apt-get update && sudo apt-get install -y clang
-      - name: Compile gdextension_dispatch.c (float_64 & double_64) with -Werror
+      - name: Compile gdextension_dispatch.c (float_64, double_64, pthread TLS) with -Werror
         run: |
           clang -std=c11 -O2 -Wall -Wextra -Werror -fPIC \
             -Ipkg/gdblood_sys \
@@ -48,6 +48,12 @@ jobs:
             -Ipkg/gdblood_sys/godot_headers \
             -c pkg/gdblood_sys/gdextension_dispatch.c \
             -o /tmp/gdextension_dispatch_double.o
+          clang -std=c11 -O2 -Wall -Wextra -Werror -fPIC \
+            -U__STDC_NO_THREADS__ -D__STDC_NO_THREADS__=1 \
+            -Ipkg/gdblood_sys \
+            -Ipkg/gdblood_sys/godot_headers \
+            -c pkg/gdblood_sys/gdextension_dispatch.c \
+            -o /tmp/gdextension_dispatch_pthread.o
       - name: Compile hello_callbacks.c with -Werror
         run: |
           clang -std=c11 -O2 -Wall -Wextra -Werror -fPIC \
@@ -101,8 +107,27 @@ jobs:
           blood check
           blood lint
           blood test
-      - name: Build release hello_gdblood cdylib
+      - name: Build release and debug hello_gdblood cdylibs
         run: |
           mkdir -p examples/hello_gdblood/godot_project/bin
           blood build hello_gdblood --release --opt 3 --lto thin --emit cdylib \
             -o examples/hello_gdblood/godot_project/bin/libhello_gdblood.so
+          blood build hello_gdblood --dev --emit cdylib \
+            -o examples/hello_gdblood/godot_project/bin/libhello_gdblood.debug.so
+      - name: Test external downstream package consumption
+        run: ./scripts/test_downstream.sh
+      - name: Install Godot 4.8.stable and run headless verifier
+        env:
+          GODOT_VERSION: "4.8-stable"
+          GODOT_ZIP: "Godot_v4.8-stable_linux.x86_64.zip"
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/${GODOT_ZIP}"
+          curl -fsSL "$url" -o "${tmp}/${GODOT_ZIP}"
+          unzip -q "${tmp}/${GODOT_ZIP}" -d "${tmp}/godot"
+          GODOT_BIN="${tmp}/godot/Godot_v4.8-stable_linux.x86_64"
+          chmod +x "${GODOT_BIN}"
+          "${GODOT_BIN}" --headless --import --path examples/hello_gdblood/godot_project
+          "${GODOT_BIN}" --headless --path examples/hello_gdblood/godot_project --quit-after 30

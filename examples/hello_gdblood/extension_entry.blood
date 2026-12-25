@@ -126,6 +126,10 @@ pub fn gdblood_hello_get_property(
         gdblood.load_f64_into_variant(std.ffi.Ptr.as_const(instance), OFFSET_SPIN_SPEED, ret_var)
         return 1
     }
+    if gdblood.string_name_ptr_equals(name_sn, "runtime_tag") {
+        gdblood.write_variant_str(ret_var, "blood-v0.1.0")
+        return 1
+    }
     if gdblood.string_name_ptr_equals(name_sn, "target_node") {
         gdblood.load_object_into_variant(std.ffi.Ptr.as_const(instance), OFFSET_TARGET_NODE_PTR, ret_var)
         return 1
@@ -164,9 +168,20 @@ pub fn gdblood_hello_property_get_revert(
 }
 
 @export("gdblood_hello_get_property_list")
-pub fn gdblood_hello_get_property_list(instance: std.ffi.MutPtr<u8>) -> u32 {
-    let _ = instance
-    0
+pub fn gdblood_hello_get_property_list(instance: std.ffi.MutPtr<u8>) -> u32 needs { gdblood_sys.GdExtensionDispatch } {
+    if instance.is_null() {
+        return 0
+    }
+    gdblood.begin_property_list()
+    gdblood.add_property_list_entry(
+        "runtime_tag",
+        .String,
+        "",
+        gdblood.PROPERTY_HINT_NONE.to_u32(),
+        "",
+        gdblood.PROPERTY_USAGE_EDITOR.to_u32(),
+    )
+    1
 }
 
 @export("gdblood_hello_free_property_list")
@@ -183,13 +198,16 @@ pub fn gdblood_hello_validate_property(
     hint: std.ffi.MutPtr<u32>,
     hint_string: std.ffi.MutPtr<u8>,
     usage: std.ffi.MutPtr<u32>,
-) -> u8 {
-    let _ = instance
+) -> u8 needs { gdblood_sys.GdExtensionDispatch } {
     let _ = variant_type
-    let _ = name_sn
-    let _ = hint
     let _ = hint_string
     let _ = usage
+    if instance.is_null() {
+        return 0
+    }
+    if gdblood.string_name_ptr_equals(name_sn, "spin_speed") && !hint.is_null() {
+        return 1
+    }
     0
 }
 
@@ -405,36 +423,122 @@ priv fn run_live_runtime_self_test(owner_raw: std.ffi.MutPtr<u8>) -> bool needs 
     }
     gdblood.GdRef.release(move r1)
 
-    // 5. Linear Array, Dictionary, and PackedByteArray round-trips.
+    // 5. Linear Array, Dictionary, PackedByteArray, StringName, NodePath, Variant, Callable, Signal round-trips.
     let arr = gdblood.GdArray.new()
     arr.push_i64(42)
     arr.push_str("blood")
-    let arr_ok = arr.len() == 2
+    arr.push_bool(true)
+    let popped = arr.pop_back()
+    let pop_ok = match popped {
+        .Some(pv) => {
+            let b = pv.as_bool()
+            let t_ok = pv.get_type() is .Some(.Bool)
+            let s_ok = pv.stringify() == "true"
+            gdblood.GdVariant.release(move pv)
+            b && t_ok && s_ok
+        }
+        .None => false
+    }
+    let arr_ok = arr.len() == 2 && pop_ok
     gdblood.GdArray.release(move arr)
     if !arr_ok {
-        return fail_self_test("GdArray len != 2")
+        return fail_self_test("GdArray push_bool/pop_back failed")
     }
 
     let dict = gdblood.GdDictionary.new()
     let _ = dict.set_str_i64("answer", 42)
     let _ = dict.set_str_str("lang", "Blood")
-    let dict_ok = dict.len() == 2
+    let _ = dict.set_str_f64("pi", 3.14)
+    let _ = dict.set_str_bool("fast", true)
+    let dkeys = dict.keys()
+    let dvals = dict.values()
+    let erased = dict.erase_str("pi")
+    let dict_ok = dict.len() == 3 && dict.has_str("answer") && !dict.has_str("pi") &&
+        erased && dkeys.len() == 4 && dvals.len() == 4
+    gdblood.GdArray.release(move dkeys)
+    gdblood.GdArray.release(move dvals)
     gdblood.GdDictionary.release(move dict)
     if !dict_ok {
-        return fail_self_test("GdDictionary len != 2")
+        return fail_self_test("GdDictionary extended ops failed")
     }
 
     let pba = gdblood.GdPackedArray.new(.PackedByteArray)
     let payload: [u8] = "gdblood!"
     let _ = pba.copy_in_bytes(payload)
-    let out = pba.copy_out_bytes(8)
-    let pba_ok = pba.len() == 8 && out.view_of() == payload
+    let out = pba.copy_out_all_bytes()
+    let pba_ok = !pba.is_empty() && pba.len() == 8 && pba.elem_size() == 1 && out.view_of() == payload
     gdblood.GdPackedArray.release(move pba)
     if !pba_ok {
         return fail_self_test("GdPackedArray round-trip failed")
     }
 
-    // 6. Verify O(1) dense method-bind slots hit on repeated calls.
+    let sn = gdblood.GdStringName.from_str("HelloSpinner")
+    let sn_ok = sn.to_str() == "HelloSpinner"
+    gdblood.GdStringName.release(move sn)
+    if !sn_ok {
+        return fail_self_test("GdStringName round-trip failed")
+    }
+
+    let np = gdblood.GdNodePath.from_str("Player/Sprite2D")
+    let np_ok = np.to_str() == "Player/Sprite2D"
+    gdblood.GdNodePath.release(move np)
+    if !np_ok {
+        return fail_self_test("GdNodePath round-trip failed")
+    }
+
+    let v_i = gdblood.GdVariant.from_i64(7)
+    let v_dup = v_i.duplicate(false)
+    let v_ok = v_dup.get_type() is .Some(.Int) && v_dup.as_i64() == 7 &&
+        v_dup.booleanize() && v_dup.hash() == v_i.hash() && v_dup.stringify() == "7"
+    gdblood.GdVariant.release(move v_dup)
+    gdblood.GdVariant.release(move v_i)
+    if !v_ok {
+        return fail_self_test("GdVariant getters/duplicate/hash failed")
+    }
+
+    let cb = gdblood.GdCallable.from_object_method(owner_raw, "get_burst_count")
+    let cb_ok = cb.is_valid() && !cb.is_custom() && cb.method_name() == "get_burst_count"
+    let cb_ret = cb.call_0()
+    let cb_val = cb_ret.as_i64()
+    gdblood.GdVariant.release(move cb_ret)
+    let sig = gdblood.GdSignal.from_object_name(owner_raw, "burst_triggered")
+    let sig_ok = !sig.is_null() && sig.name() == "burst_triggered"
+    let conn_rc = sig.connect(cb, 0)
+    let is_conn = sig.is_connected(cb)
+    sig.disconnect(cb)
+    let is_disconn = !sig.is_connected(cb)
+    gdblood.GdSignal.release(move sig)
+    gdblood.GdCallable.release(move cb)
+    if !cb_ok || cb_val != 1 || !sig_ok || conn_rc != 0 || !is_conn || !is_disconn {
+        return fail_self_test("GdCallable/GdSignal round-trip failed")
+    }
+
+    // 6. Verify InstanceSlotTable and instance bindings work inside live Godot nodes.
+    let slots: gdblood.InstanceSlotTable<i64> = gdblood.InstanceSlotTable.with_capacity(4)
+    let slot_h = slots.insert(12345)
+    let slot_ok = slots.is_live(slot_h) && (slots.get_cloned(slot_h) is .Some(sv) && sv == 12345)
+    let _ = slots.remove(slot_h)
+    if !slot_ok || slots.is_live(slot_h) {
+        return fail_self_test("InstanceSlotTable live check failed")
+    }
+
+    let obj_gd: gdblood.Gd<gdblood.Object> = gdblood.Gd.from_raw(owner_raw)
+    obj_gd.set_instance_binding(owner_raw, owner_raw)
+    let bound_ok = match obj_gd.get_instance_binding(owner_raw) {
+        .Some(p) => !p.is_null()
+        .None => false
+    }
+    obj_gd.free_instance_binding(owner_raw)
+    if !bound_ok {
+        return fail_self_test("instance binding round-trip failed")
+    }
+
+    // 7. Verify TLS cleanup backend is active on this platform.
+    if gdblood_sys.GdExtensionDispatch.tls_cleanup_mode() == 0 {
+        return fail_self_test("tls_cleanup_mode was 0")
+    }
+
+    // 8. Verify O(1) dense method-bind slots hit on repeated calls.
     let _pos_again = node2d.get_position()
     if gdblood.method_bind_slot_hits() == 0 {
         return fail_self_test("method_bind_slot_hits was 0")

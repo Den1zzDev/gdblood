@@ -254,3 +254,48 @@ test "pure-Blood Godot utility and builtin math match Godot 4.8 semantics" {
     assert c.gd_to_html(true) == "ff0080ff"
     assert GodotUtility.is_equal_approx(c.gd_srgb_to_linear().gd_linear_to_srgb().b.to_f64(), 0.5)
 }
+
+test "double_64 math structs match Godot REAL_T_IS_DOUBLE ABI sizes and round-trip" {
+    assert std.mem.size_of<Vector2d>() == 16
+    assert std.mem.size_of<Rect2d>() == 32
+    assert std.mem.size_of<Vector3d>() == 24
+    assert std.mem.size_of<Vector4d>() == 32
+    assert std.mem.size_of<Transform2Dd>() == 48
+    assert std.mem.size_of<Planed>() == 32
+    assert std.mem.size_of<Quaterniond>() == 32
+    assert std.mem.size_of<Aabbd>() == 48
+    assert std.mem.size_of<Basisd>() == 72
+    assert std.mem.size_of<Transform3Dd>() == 96
+    assert std.mem.size_of<Projectiond>() == 128
+
+    let v2 = Vector2d { x: 1.1234567890123, y: -9.8765432109876 }
+    let b2: [u8; 16] = [0u8; 16]
+    encode_vector2_double64_into(mut b2, v2)
+    let v2_out = decode_vector2_double64(b2)
+    assert v2_out.x == v2.x && v2_out.y == v2.y
+
+    let xf = Transform3Dd {
+        basis: Basisd {
+            x: Vector3d { x: 1.0, y: 0.0, z: 0.0 }
+            y: Vector3d { x: 0.0, y: 1.0, z: 0.0 }
+            z: Vector3d { x: 0.0, y: 0.0, z: 1.0 }
+        }
+        origin: Vector3d { x: 100000.25, y: -200000.5, z: 300000.75 }
+    }
+    let bx: [u8; 96] = [0u8; 96]
+    encode_transform3d_double64_into(mut bx, xf)
+    let xf_out = decode_transform3d_double64(bx)
+    assert xf_out.basis.x.x == 1.0 && xf_out.basis.y.y == 1.0 && xf_out.basis.z.z == 1.0
+    assert xf_out.origin.x == 100000.25 && xf_out.origin.y == -200000.5 && xf_out.origin.z == 300000.75
+}
+
+test "inline linear handle sizes match Godot 4.8 ABI" {
+    assert std.mem.size_of<GdString>() == 8
+    assert std.mem.size_of<GdStringName>() == 8
+    assert std.mem.size_of<GdNodePath>() == 8
+    assert std.mem.size_of<GdArray>() == 8
+    assert std.mem.size_of<GdDictionary>() == 8
+    assert std.mem.size_of<GdCallable>() == 16
+    assert std.mem.size_of<GdSignal>() == 16
+    assert std.mem.size_of<GdVariant>() == 40
+}

@@ -223,7 +223,23 @@ extern uint8_t gdblood_sys_init(void *a, void *b, void *c, int32_t d, gdblood_in
     assert c_src.contains("gdblood_demo_method_ptrcall")
     assert c_src.contains("forward_virtual_ready")
     assert c_src.contains("forward_virtual_process")
+    assert c_src.contains("blood_thread_enter")
+    assert c_src.contains("blood_cdylib_last_trap")
+    assert c_src.contains("gdblood_sys_report_trap")
     assert emit_callback_forwarder_c("gdblood_demo", ["_ready"], "no markers") is .None
+
+    let .Some(ret_src) = emit_callback_forwarder_c_ex(
+        "gdblood_demo",
+        ["_ready", "_get_minimum_size:ret"],
+        header_stub,
+        true,
+    ) else {
+        assert false
+        return
+    }
+    assert ret_src.contains("gdblood_demo_virtual_get_minimum_size(void *instance, const void *const *args, void *ret)")
+    assert ret_src.contains("forward_get_virtual_call_data")
+    assert ret_src.contains("forward_call_virtual_with_data")
 }
 
 test "plan_method_call enforces !is_double on float Vector2/Vector3 helpers" {

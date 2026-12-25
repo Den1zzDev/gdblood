@@ -12,7 +12,7 @@ Write Godot `4.8` gameplay logic in [Blood](https://github.com/anomalyco/blood) 
 
 Both Blood and `gdblood` are experimental pre-1.0 projects. We aim to get better every day, though today it fits prototypes, learning Blood, and testing hot simulation code rather than shipping a commercial game.
 
-The primary repository lives on [GitCafe (`git.cafe/den1zz/gdblood`)](https://git.cafe/den1zz/gdblood), and [GitHub (`github.com/Den1zzDev/gdblood`)](https://github.com/Den1zzDev/gdblood) mirrors it.
+The repository lives on [GitHub (`github.com/Den1zzDev/gdblood`)](https://github.com/Den1zzDev/gdblood) and is mirrored on [GitCafe (`git.cafe/den1zz/gdblood`)](https://git.cafe/den1zz/gdblood).
 
 [![CI](https://github.com/Den1zzDev/gdblood/actions/workflows/ci.yml/badge.svg)](https://github.com/Den1zzDev/gdblood/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -99,7 +99,7 @@ Install these tools first:
 Clone the repository and run the verification script, which builds the `HelloSpinner` extension and runs the Godot `4.8` test scene:
 
 ```sh
-git clone https://git.cafe/den1zz/gdblood.git
+git clone https://github.com/Den1zzDev/gdblood.git
 cd gdblood
 GODOT=/path/to/Godot_v4.8-stable_linux.x86_64 ./scripts/verify.sh
 ```
@@ -120,16 +120,19 @@ You can also open `examples/hello_gdblood/godot_project/project.godot` directly 
 
 - **Explicit registration instead of macros**: You call registration functions directly instead of writing attributes like `#[derive(GodotClass)]`.
 - **Small default class set**: Default codegen emits 13 common classes (`Object`, `RefCounted`, `Resource`, `Node`, `CanvasItem`, `Node2D`, `Node3D`, `Control`, `Sprite2D`, `Viewport`, `SceneTree`, `Engine`, and `MainLoop`), all 16 math types, 22 global enums, 102 utility functions, and 14 native struct descriptors. Pass `--all-classes` to `gdblood_codegen` to emit all 1,069 Godot `4.8` classes.
-- **Single-precision (`float_64`) codecs only**: The C layer and codegen accept `double_64`, but `pkg/gdblood/variant.blood` only encodes `f32` math values right now.
-- **One tested platform**: Tests currently cover only Linux `x86_64`. `hello_gdblood.gdextension` declares paths for Linux `arm64`, macOS, and Windows `x86_64`, none of which have test runs yet.
+- **`double_64` codec layer**: `pkg/gdblood/variant_double64.blood` provides exact `f64` layout structs and little-endian codecs matching Godot's `-DREAL_T_IS_DOUBLE` ABI, while default generated engine bindings target `float_64`.
+- **One tested platform**: Tests currently cover only Linux `x86_64`. Cross-platform TLS fallbacks (`pthread` and Win32 FLS) compile, but Linux `arm64`, macOS, and Windows `x86_64` do not yet have CI test runs.
 - **Small generated C file per extension**: Because of Blood `0.0.22` Foreign Function Interface (FFI) limits, each extension compiles a generated C11 callback forwarder (`hello_callbacks.c`). `gdblood_codegen --emit-callbacks` writes it for you.
 
 ## Go deeper
 
 If you want to contribute, extend the bindings, or inspect the C Application Binary Interface (ABI) internals, read these docs:
 
+- [Quickstart](docs/QUICKSTART.md): Create a new Godot `4.8` GDExtension in Blood from scratch.
 - [Architecture](docs/ARCHITECTURE.md): Layer split, Blood `0.0.22` FFI limits, thread-local caches, and internal C11 microbenchmarks.
 - [Code generation](docs/CODEGEN.md): `extension_api.json` sections, CLI flags, generated file counts, and Godot upgrade steps.
+- [Changelog](CHANGELOG.md): Release notes and known limitations for `v0.1.0`.
+- [Benchmarks](benchmarks/run_bench.sh): Reproducible local build-size, codegen-timing, and Godot `sim_step` harness.
 - [Contributing](CONTRIBUTING.md): Setup, verification commands, repository rules, and pull request workflow.
 - [Security](SECURITY.md): Private vulnerability reporting, C-ABI protections, and experimental toolchain warnings.
 - [Agent guide](AGENTS.md): Repository map and automated invariant rules.

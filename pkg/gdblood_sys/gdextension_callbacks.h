@@ -83,6 +83,9 @@ extern void gdblood_sys_set_lifecycle_callbacks(
     gdblood_validate_property_fn validate_property_cb,
     gdblood_get_virtual_call_data_fn get_virtual_call_data_cb,
     gdblood_call_virtual_with_data_fn call_virtual_with_data_cb);
+
+extern void gdblood_sys_report_trap(
+    const char *context, int32_t code, const char *message);
 // END GDBLOOD_CALLBACK_ABI
 
 #endif  // GDBLOOD_SYS_GDEXTENSION_CALLBACKS_H_

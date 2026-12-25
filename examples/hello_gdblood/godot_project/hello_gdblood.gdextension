@@ -6,11 +6,14 @@ reloadable = true
 
 [libraries]
 
+; Tested in CI on Linux x86_64.
 linux.debug.x86_64 = "res://bin/libhello_gdblood.debug.so"
 linux.release.x86_64 = "res://bin/libhello_gdblood.so"
-linux.debug.arm64 = "res://bin/libhello_gdblood.linux.debug.arm64.so"
-linux.release.arm64 = "res://bin/libhello_gdblood.linux.release.arm64.so"
-macos.debug = "res://bin/libhello_gdblood.macos.debug.framework"
-macos.release = "res://bin/libhello_gdblood.macos.release.framework"
-windows.debug.x86_64 = "res://bin/libhello_gdblood.windows.debug.x86_64.dll"
-windows.release.x86_64 = "res://bin/libhello_gdblood.windows.release.x86_64.dll"
+
+; Experimental / untested targets (not yet built in CI):
+; linux.debug.arm64 = "res://bin/libhello_gdblood.linux.debug.arm64.so"
+; linux.release.arm64 = "res://bin/libhello_gdblood.linux.release.arm64.so"
+; macos.debug = "res://bin/libhello_gdblood.macos.debug.framework"
+; macos.release = "res://bin/libhello_gdblood.macos.release.framework"
+; windows.debug.x86_64 = "res://bin/libhello_gdblood.windows.debug.x86_64.dll"
+; windows.release.x86_64 = "res://bin/libhello_gdblood.windows.release.x86_64.dll"

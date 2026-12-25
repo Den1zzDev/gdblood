@@ -29,8 +29,18 @@ extern "C" {
 // Internal C-ABI symbols are resolved at link time inside the same shared library.
 #if defined(__GNUC__) || defined(__clang__)
 #define GDBLOOD_SYS_VIS __attribute__((visibility("hidden")))
+#elif defined(_MSC_VER)
+#define GDBLOOD_SYS_VIS
 #else
 #define GDBLOOD_SYS_VIS
+#endif
+
+#if defined(_MSC_VER) && !defined(__cplusplus)
+#define GDBLOOD_THREAD_LOCAL __declspec(thread)
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+#define GDBLOOD_THREAD_LOCAL _Thread_local
+#else
+#define GDBLOOD_THREAD_LOCAL __thread
 #endif
 
 #ifdef REAL_T_IS_DOUBLE
@@ -652,6 +662,58 @@ int32_t gdblood_sys_emit_signal_commit(void);
 // Direct raw-handle helpers (for Blood callbacks receiving C Variant/arg arrays).
 void gdblood_sys_string_set_variant(void *out_var, const uint8_t *utf8, size_t len);
 int32_t gdblood_sys_string_name_equals_utf8(const void *sn_ptr, const uint8_t *utf8, size_t len);
+
+// Direct container & builtin handle helpers (safe Blood wrapper backing).
+void gdblood_sys_array_push_bool(void *array_ptr, uint8_t value);
+void gdblood_sys_array_push_object(void *array_ptr, void *object_ptr);
+uint8_t gdblood_sys_array_pop_back(void *array_ptr, void *out_var);
+uint8_t gdblood_sys_dictionary_erase(void *dict_ptr, const void *key_var);
+uint8_t gdblood_sys_dictionary_erase_str(void *dict_ptr, const uint8_t *key, size_t key_len);
+uint8_t gdblood_sys_dictionary_has_str(const void *dict_ptr, const uint8_t *key, size_t key_len);
+void gdblood_sys_dictionary_keys(const void *dict_ptr, void *out_array);
+void gdblood_sys_dictionary_values(const void *dict_ptr, void *out_array);
+uint8_t gdblood_sys_dictionary_set_str_f64(
+    void *dict_ptr, const uint8_t *key, size_t key_len, double value);
+uint8_t gdblood_sys_dictionary_set_str_bool(
+    void *dict_ptr, const uint8_t *key, size_t key_len, uint8_t value);
+uint8_t gdblood_sys_dictionary_set_str_variant(
+    void *dict_ptr, const uint8_t *key, size_t key_len, const void *val_var);
+uint64_t gdblood_sys_packed_elem_size(int32_t variant_type);
+
+// Callable & Signal builtin handle helpers.
+void gdblood_sys_callable_new_object_method(
+    void *out_callable, void *object_ptr, const uint8_t *method_utf8, size_t method_len);
+void gdblood_sys_callable_destroy(void *callable_ptr);
+uint8_t gdblood_sys_callable_is_valid(const void *callable_ptr);
+uint8_t gdblood_sys_callable_is_custom(const void *callable_ptr);
+int64_t gdblood_sys_callable_get_object_id(const void *callable_ptr);
+int64_t gdblood_sys_callable_get_method_last(const void *callable_ptr);
+void gdblood_sys_callable_call_var(
+    const void *callable_ptr, const void *const *args, int64_t arg_count, void *out_var);
+void gdblood_sys_callable_call_deferred_var(
+    const void *callable_ptr, const void *const *args, int64_t arg_count);
+void gdblood_sys_callable_call_0(const void *callable_ptr, void *out_var);
+void gdblood_sys_callable_call_deferred_0(const void *callable_ptr);
+
+void gdblood_sys_signal_new_object_name(
+    void *out_signal, void *object_ptr, const uint8_t *signal_utf8, size_t signal_len);
+void gdblood_sys_signal_destroy(void *signal_ptr);
+uint8_t gdblood_sys_signal_is_null(const void *signal_ptr);
+int64_t gdblood_sys_signal_get_object_id(const void *signal_ptr);
+int64_t gdblood_sys_signal_get_name_last(const void *signal_ptr);
+int64_t gdblood_sys_signal_connect(
+    const void *signal_ptr, const void *callable_ptr, int64_t flags);
+void gdblood_sys_signal_disconnect(const void *signal_ptr, const void *callable_ptr);
+uint8_t gdblood_sys_signal_is_connected(const void *signal_ptr, const void *callable_ptr);
+
+// Default no-op instance binding callbacks helper for safe Blood tagging.
+void gdblood_sys_object_set_instance_binding_simple(
+    void *object_ptr, void *token, void *binding);
+void *gdblood_sys_object_get_instance_binding_simple(
+    void *object_ptr, void *token);
+
+// Diagnostics: returns the active TLS cleanup backend (1=C11 tss, 2=pthread, 3=Win32 FLS, 0=none).
+uint8_t gdblood_sys_tls_cleanup_mode(void);
 
 // Alignment-safe helpers for reading/writing raw arguments and slot buffers
 // inside Blood callbacks. Kept in C11 because Blood 0.0.22 forbids `std.Unsafe`

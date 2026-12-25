@@ -66,6 +66,167 @@ pub fn GdString.release(move s: GdString) needs { gdblood_sys.GdExtensionDispatc
     )
 }
 
+/// Owned linear Godot `StringName` handle (8 inline bytes, destroyed via `release`).
+@repr(C) pub linear struct GdStringName {
+    @align(8) pub raw: [u8; 8]
+}
+
+pub fn GdStringName.from_str(value: str) -> GdStringName needs { gdblood_sys.GdExtensionDispatch } {
+    let sn = GdStringName { raw: [0u8; 8] }
+    let src: [u8] = value
+    gdblood_sys.GdExtensionDispatch.string_name_new_utf8_buf(mut sn.raw, src)
+    sn
+}
+
+pub fn GdStringName.to_str(sn: GdStringName) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    let len = gdblood_sys.GdExtensionDispatch.string_name_to_utf8_len_buf(sn.raw)
+    if len <= 0 {
+        return ""
+    }
+    let target = len.to_u64()
+    if target <= 256 {
+        let stack: [u8; 256] = [0u8; 256]
+        let written = gdblood_sys.GdExtensionDispatch.string_name_to_utf8_copy_buf(sn.raw, mut stack[0..target])
+        if written <= 0 {
+            return ""
+        }
+        return std.text.from_utf8_lossy(stack[0..std.num.min(written.to_u64(), target)])
+    }
+    let out = std.bytes.Bytes.zeroed(target)
+    let written = gdblood_sys.GdExtensionDispatch.string_name_to_utf8_copy_buf(sn.raw, mut out.slice_mut(0, target))
+    finish_utf8_heap_read(move out, written, target)
+}
+
+pub fn GdStringName.release(move sn: GdStringName) needs { gdblood_sys.GdExtensionDispatch } {
+    let GdStringName { raw } = move sn
+    gdblood_sys.GdExtensionDispatch.string_name_destroy_buf(mut raw)
+}
+
+/// Owned linear Godot `NodePath` handle (8 inline bytes, destroyed via `release`).
+@repr(C) pub linear struct GdNodePath {
+    @align(8) pub raw: [u8; 8]
+}
+
+pub fn GdNodePath.from_str(value: str) -> GdNodePath needs { gdblood_sys.GdExtensionDispatch } {
+    let np = GdNodePath { raw: [0u8; 8] }
+    let src: [u8] = value
+    gdblood_sys.GdExtensionDispatch.node_path_new_utf8_buf(mut np.raw, src)
+    np
+}
+
+pub fn GdNodePath.to_str(np: GdNodePath) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    let len = gdblood_sys.GdExtensionDispatch.node_path_to_utf8_len_buf(np.raw)
+    if len <= 0 {
+        return ""
+    }
+    let target = len.to_u64()
+    if target <= 256 {
+        let stack: [u8; 256] = [0u8; 256]
+        let written = gdblood_sys.GdExtensionDispatch.node_path_to_utf8_copy_buf(np.raw, mut stack[0..target])
+        if written <= 0 {
+            return ""
+        }
+        return std.text.from_utf8_lossy(stack[0..std.num.min(written.to_u64(), target)])
+    }
+    let out = std.bytes.Bytes.zeroed(target)
+    let written = gdblood_sys.GdExtensionDispatch.node_path_to_utf8_copy_buf(np.raw, mut out.slice_mut(0, target))
+    finish_utf8_heap_read(move out, written, target)
+}
+
+pub fn GdNodePath.release(move np: GdNodePath) needs { gdblood_sys.GdExtensionDispatch } {
+    let GdNodePath { raw } = move np
+    gdblood_sys.GdExtensionDispatch.node_path_destroy_buf(mut raw)
+}
+
+/// Owned linear Godot `Callable` handle (16 inline bytes, destroyed via `release`).
+@repr(C) pub linear struct GdCallable {
+    @align(8) pub raw: [u8; 16]
+}
+
+pub fn GdCallable.from_object_method(object_raw: std.ffi.MutPtr<u8>, method_name: str) -> GdCallable needs { gdblood_sys.GdExtensionDispatch } {
+    let c = GdCallable { raw: [0u8; 16] }
+    let m: [u8] = method_name
+    gdblood_sys.GdExtensionDispatch.callable_new_object_method(mut c.raw, object_raw, m)
+    c
+}
+
+@inline
+pub fn GdCallable.is_valid(c: GdCallable) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.callable_is_valid(c.raw) != 0
+}
+
+@inline
+pub fn GdCallable.is_custom(c: GdCallable) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.callable_is_custom(c.raw) != 0
+}
+
+@inline
+pub fn GdCallable.object_id(c: GdCallable) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.callable_get_object_id(c.raw)
+}
+
+pub fn GdCallable.method_name(c: GdCallable) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    take_last_utf8(gdblood_sys.GdExtensionDispatch.callable_get_method_last(c.raw))
+}
+
+pub fn GdCallable.call_0(c: GdCallable) -> GdVariant needs { gdblood_sys.GdExtensionDispatch } {
+    let out = GdVariant { raw: [0u8; 40] }
+    gdblood_sys.GdExtensionDispatch.callable_call_0(c.raw, mut out.raw)
+    out
+}
+
+pub fn GdCallable.call_deferred_0(c: GdCallable) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.callable_call_deferred_0(c.raw)
+}
+
+pub fn GdCallable.release(move c: GdCallable) needs { gdblood_sys.GdExtensionDispatch } {
+    let GdCallable { raw } = move c
+    gdblood_sys.GdExtensionDispatch.callable_destroy(mut raw)
+}
+
+/// Owned linear Godot `Signal` handle (16 inline bytes, destroyed via `release`).
+@repr(C) pub linear struct GdSignal {
+    @align(8) pub raw: [u8; 16]
+}
+
+pub fn GdSignal.from_object_name(object_raw: std.ffi.MutPtr<u8>, signal_name: str) -> GdSignal needs { gdblood_sys.GdExtensionDispatch } {
+    let s = GdSignal { raw: [0u8; 16] }
+    let n: [u8] = signal_name
+    gdblood_sys.GdExtensionDispatch.signal_new_object_name(mut s.raw, object_raw, n)
+    s
+}
+
+@inline
+pub fn GdSignal.is_null(s: GdSignal) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.signal_is_null(s.raw) != 0
+}
+
+@inline
+pub fn GdSignal.object_id(s: GdSignal) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.signal_get_object_id(s.raw)
+}
+
+pub fn GdSignal.name(s: GdSignal) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    take_last_utf8(gdblood_sys.GdExtensionDispatch.signal_get_name_last(s.raw))
+}
+
+pub fn GdSignal.connect(s: GdSignal, callable: GdCallable, flags: i64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.signal_connect(s.raw, callable.raw, flags)
+}
+
+pub fn GdSignal.disconnect(s: GdSignal, callable: GdCallable) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.signal_disconnect(s.raw, callable.raw)
+}
+
+pub fn GdSignal.is_connected(s: GdSignal, callable: GdCallable) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.signal_is_connected(s.raw, callable.raw) != 0
+}
+
+pub fn GdSignal.release(move s: GdSignal) needs { gdblood_sys.GdExtensionDispatch } {
+    let GdSignal { raw } = move s
+    gdblood_sys.GdExtensionDispatch.signal_destroy(mut raw)
+}
+
 /// Owned linear Godot `Variant` handle (40 inline bytes; 24 bytes used on `float_64`, 40 on `double_64`).
 @repr(C) pub linear struct GdVariant {
     @align(8) pub raw: [u8; 40]
@@ -107,6 +268,85 @@ pub fn GdVariant.from_raw_bytes(src: [u8]) -> GdVariant {
     let n = std.num.min(40u64, src.len())
     copy_into_fixed(mut v.raw, src, n)
     v
+}
+
+pub fn GdVariant.from_bytes(vt: gdblood_sys.VariantType, src: [u8]) -> Option<GdVariant> needs { gdblood_sys.GdExtensionDispatch } {
+    let v = GdVariant { raw: [0u8; 40] }
+    if gdblood_sys.GdExtensionDispatch.variant_from_bytes_buf(vt.to_raw_tag(), mut v.raw, src) == 0 {
+        GdVariant.release(move v)
+        return .None
+    }
+    .Some(v)
+}
+
+@inline
+pub fn GdVariant.get_type(v: GdVariant) -> Option<gdblood_sys.VariantType> needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.VariantType.from_raw_tag(gdblood_sys.GdExtensionDispatch.variant_get_type_buf(v.raw))
+}
+
+@inline
+pub fn GdVariant.as_bool(v: GdVariant) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_to_bool_buf(v.raw) != 0
+}
+
+@inline
+pub fn GdVariant.as_i64(v: GdVariant) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_to_i64_buf(v.raw)
+}
+
+@inline
+pub fn GdVariant.as_f64(v: GdVariant) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_to_f64_buf(v.raw)
+}
+
+pub fn GdVariant.as_str(v: GdVariant) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    take_last_utf8(gdblood_sys.GdExtensionDispatch.variant_read_utf8_buf(v.raw))
+}
+
+@inline
+pub fn GdVariant.as_rid(v: GdVariant) -> Rid needs { gdblood_sys.GdExtensionDispatch } {
+    Rid.from_id(gdblood_sys.GdExtensionDispatch.variant_to_rid_buf(v.raw))
+}
+
+@inline
+pub fn GdVariant.as_object_raw(v: GdVariant) -> Option<std.ffi.MutPtr<u8>> needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_to_object_buf(v.raw)
+}
+
+pub fn GdVariant.as_bytes(v: GdVariant, vt: gdblood_sys.VariantType) -> std.bytes.Bytes needs { gdblood_sys.GdExtensionDispatch } {
+    let sz = vt.byte_size_float_64()
+    let out = std.bytes.Bytes.zeroed(sz)
+    let _ = gdblood_sys.GdExtensionDispatch.variant_to_bytes_buf(vt.to_raw_tag(), v.raw, mut out.slice_mut(0, sz))
+    out
+}
+
+@inline
+pub fn GdVariant.hash(v: GdVariant) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_hash_buf(v.raw)
+}
+
+@inline
+pub fn GdVariant.booleanize(v: GdVariant) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_booleanize_buf(v.raw) != 0
+}
+
+pub fn GdVariant.stringify(v: GdVariant) -> str needs { gdblood_sys.GdExtensionDispatch } {
+    take_last_utf8(gdblood_sys.GdExtensionDispatch.variant_stringify_last_buf(v.raw))
+}
+
+pub fn GdVariant.duplicate(v: GdVariant, deep: bool) -> GdVariant needs { gdblood_sys.GdExtensionDispatch } {
+    let out = GdVariant { raw: [0u8; 40] }
+    gdblood_sys.GdExtensionDispatch.variant_duplicate_buf(v.raw, mut out.raw, if deep { 1 } else { 0 })
+    out
+}
+
+pub fn GdVariant.evaluate(op: i32, a: GdVariant, b: GdVariant) -> Option<GdVariant> needs { gdblood_sys.GdExtensionDispatch } {
+    let out = GdVariant { raw: [0u8; 40] }
+    if gdblood_sys.GdExtensionDispatch.variant_evaluate_buf(op, a.raw, b.raw, mut out.raw) == 0 {
+        GdVariant.release(move out)
+        return .None
+    }
+    .Some(out)
 }
 
 pub fn GdVariant.release(move v: GdVariant) needs { gdblood_sys.GdExtensionDispatch } {
@@ -167,6 +407,40 @@ pub fn GdArray.push_str(mut a: GdArray, value: str) needs { gdblood_sys.GdExtens
     gdblood_sys.GdExtensionDispatch.array_push_string_utf8(mut a.raw, src)
 }
 
+pub fn GdArray.push_bool(mut a: GdArray, value: bool) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.array_push_bool(mut a.raw, if value { 1 } else { 0 })
+}
+
+pub fn GdArray.push_object_raw(mut a: GdArray, object_raw: std.ffi.MutPtr<u8>) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.array_push_object(mut a.raw, object_raw)
+}
+
+pub fn GdArray.set_variant_raw(mut a: GdArray, index: i64, var_bytes: [u8]) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.array_set_variant(mut a.raw, index, var_bytes) != 0
+}
+
+pub fn GdArray.pop_back(mut a: GdArray) -> Option<GdVariant> needs { gdblood_sys.GdExtensionDispatch } {
+    let out = GdVariant { raw: [0u8; 40] }
+    if gdblood_sys.GdExtensionDispatch.array_pop_back(mut a.raw, mut out.raw) == 0 {
+        GdVariant.release(move out)
+        return .None
+    }
+    .Some(out)
+}
+
+pub fn GdArray.set_typed(
+    mut a: GdArray,
+    elem_type: gdblood_sys.VariantType,
+    class_name: str,
+) needs { gdblood_sys.GdExtensionDispatch } {
+    let cls: [u8] = class_name
+    let nil_v = GdVariant.nil()
+    gdblood_sys.GdExtensionDispatch.array_set_typed(
+        mut a.raw, elem_type.to_raw_tag(), cls, nil_v.raw,
+    )
+    GdVariant.release(move nil_v)
+}
+
 pub fn GdArray.get_variant(a: GdArray, index: i64) -> Option<GdVariant> needs { gdblood_sys.GdExtensionDispatch } {
     let out = GdVariant { raw: [0u8; 40] }
     if gdblood_sys.GdExtensionDispatch.array_get_variant(a.raw, index, mut out.raw) == 0 {
@@ -224,6 +498,61 @@ pub fn GdDictionary.set_str_str(mut d: GdDictionary, key: str, value: str) -> bo
     gdblood_sys.GdExtensionDispatch.dictionary_set_str_utf8(mut d.raw, k, v) != 0
 }
 
+pub fn GdDictionary.set_str_f64(mut d: GdDictionary, key: str, value: f64) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let k: [u8] = key
+    gdblood_sys.GdExtensionDispatch.dictionary_set_str_f64(mut d.raw, k, value) != 0
+}
+
+pub fn GdDictionary.set_str_bool(mut d: GdDictionary, key: str, value: bool) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let k: [u8] = key
+    gdblood_sys.GdExtensionDispatch.dictionary_set_str_bool(mut d.raw, k, if value { 1 } else { 0 }) != 0
+}
+
+pub fn GdDictionary.set_str_variant_raw(mut d: GdDictionary, key: str, val_bytes: [u8]) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let k: [u8] = key
+    gdblood_sys.GdExtensionDispatch.dictionary_set_str_variant(mut d.raw, k, val_bytes) != 0
+}
+
+pub fn GdDictionary.has_str(d: GdDictionary, key: str) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let k: [u8] = key
+    gdblood_sys.GdExtensionDispatch.dictionary_has_str(d.raw, k) != 0
+}
+
+pub fn GdDictionary.erase_str(mut d: GdDictionary, key: str) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let k: [u8] = key
+    gdblood_sys.GdExtensionDispatch.dictionary_erase_str(mut d.raw, k) != 0
+}
+
+pub fn GdDictionary.keys(d: GdDictionary) -> GdArray needs { gdblood_sys.GdExtensionDispatch } {
+    let out = GdArray { raw: [0u8; 8] }
+    gdblood_sys.GdExtensionDispatch.dictionary_keys(d.raw, mut out.raw)
+    out
+}
+
+pub fn GdDictionary.values(d: GdDictionary) -> GdArray needs { gdblood_sys.GdExtensionDispatch } {
+    let out = GdArray { raw: [0u8; 8] }
+    gdblood_sys.GdExtensionDispatch.dictionary_values(d.raw, mut out.raw)
+    out
+}
+
+pub fn GdDictionary.set_typed(
+    mut d: GdDictionary,
+    key_type: gdblood_sys.VariantType,
+    key_class: str,
+    val_type: gdblood_sys.VariantType,
+    val_class: str,
+) needs { gdblood_sys.GdExtensionDispatch } {
+    let kc: [u8] = key_class
+    let vc: [u8] = val_class
+    let nil_v = GdVariant.nil()
+    gdblood_sys.GdExtensionDispatch.dictionary_set_typed(
+        mut d.raw,
+        key_type.to_raw_tag(), kc, nil_v.raw,
+        val_type.to_raw_tag(), vc, nil_v.raw,
+    )
+    GdVariant.release(move nil_v)
+}
+
 pub fn GdDictionary.get_str_variant(d: GdDictionary, key: str) -> Option<GdVariant> needs { gdblood_sys.GdExtensionDispatch } {
     let k: [u8] = key
     let out = GdVariant { raw: [0u8; 40] }
@@ -255,6 +584,29 @@ pub fn GdPackedArray.new(variant_type: gdblood_sys.VariantType) -> GdPackedArray
 @inline
 pub fn GdPackedArray.len(p: GdPackedArray) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
     gdblood_sys.GdExtensionDispatch.packed_size(p.variant_type.to_raw_tag(), p.raw)
+}
+
+@inline
+pub fn GdPackedArray.is_empty(p: GdPackedArray) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    p.len() == 0
+}
+
+pub fn GdPackedArray.resize(mut p: GdPackedArray, new_size: i64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.packed_resize(p.variant_type.to_raw_tag(), mut p.raw, new_size)
+}
+
+@inline
+pub fn GdPackedArray.elem_size(p: GdPackedArray) -> u64 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.packed_elem_size(p.variant_type.to_raw_tag())
+}
+
+pub fn GdPackedArray.copy_out_all_bytes(p: GdPackedArray) -> std.bytes.Bytes needs { gdblood_sys.GdExtensionDispatch } {
+    let count = p.len()
+    let esz = p.elem_size()
+    if count <= 0 || esz == 0 {
+        return std.bytes.Bytes.zeroed(0)
+    }
+    p.copy_out_bytes(count.to_u64() * esz)
 }
 
 pub fn GdPackedArray.clear(mut p: GdPackedArray) needs { gdblood_sys.GdExtensionDispatch } {

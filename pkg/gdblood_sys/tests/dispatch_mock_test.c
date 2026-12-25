@@ -1263,6 +1263,10 @@ int main(void) {
     assert(gdblood_sys_ptr_array_read_i64(fused_args, -1) == 0);
     assert(gdblood_sys_ptr_array_read_ptr(NULL, 0) == NULL);
 
+    // TLS cleanup backend & trap reporting helper.
+    assert(gdblood_sys_tls_cleanup_mode() != 0);
+    gdblood_sys_report_trap("mock_test", 9, "simulated trap");
+
     // Reset main thread caches and verify zero leaked Variants, Strings, or StringNames.
     gdblood_sys_reset_thread_caches();
     assert(g_live_variants == 0);

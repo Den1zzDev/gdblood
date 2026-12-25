@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Release Artifacts (Linux x86_64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BLOOD_VERSION: "0.0.22"
+      BLOOD_ARCHIVE: "blood-0.0.22-linux-x86_64.tar.gz"
+      BLOOD_SHA256: "f2189452575967f00d754e8a9c67dc6a915f9d8e8110b65514dcf52547e20b7b"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Clang
+        run: sudo apt-get update && sudo apt-get install -y clang
+      - name: Install Blood 0.0.22
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          base="https://github.com/anomalyco/blood/releases/download/v${BLOOD_VERSION}"
+          curl -fsSL "${base}/${BLOOD_ARCHIVE}" -o "${tmp}/${BLOOD_ARCHIVE}"
+          echo "${BLOOD_SHA256}  ${tmp}/${BLOOD_ARCHIVE}" | sha256sum -c -
+          install_dir="${HOME}/.local/blood"
+          mkdir -p "${install_dir}"
+          tar -xzf "${tmp}/${BLOOD_ARCHIVE}" -C "${install_dir}"
+          echo "${install_dir}" >> "${GITHUB_PATH}"
+      - name: Verify repository and build release artifacts
+        run: |
+          set -euo pipefail
+          ./scripts/verify.sh
+          mkdir -p dist
+          blood build gdblood_codegen --release --opt 3 --lto thin --emit exe \
+            -o dist/gdblood_codegen-linux-x86_64
+          cp examples/hello_gdblood/godot_project/bin/libhello_gdblood.so \
+            dist/libhello_gdblood-linux-x86_64.so
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist/*

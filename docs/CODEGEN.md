@@ -39,7 +39,7 @@ blood run gdblood_codegen.main -- \
   [--no-global-constants] [--no-class-enums] [--no-utilities] \
   [--no-builtins] [--no-native-structures] \
   [--emit-callbacks path/to/callbacks.c] \
-  [--prefix gdblood_ext] [--virtuals _ready,_process] \
+  [--prefix gdblood_ext] [--virtuals _ready,_process] [--virtual-with-data] \
   [extension_api.json [output_dir]]
 ```
 
@@ -49,9 +49,10 @@ blood run gdblood_codegen.main -- \
 - `--classes <csv>`: Replaces the `engine_classes` allowlist and adds transitive base classes unless you pass `--no-parent-closure`.
 - `--no-parent-closure`: Disables automatic insertion of ancestor classes.
 - `--no-global-constants`, `--no-class-enums`, `--no-utilities`, `--no-builtins`, `--no-native-structures`: Omit the corresponding generated sections.
-- `--emit-callbacks <path>`: Runs `callback_forwarder_emitter.blood` to write a C11 callback forwarder matching `pkg/gdblood_sys/gdextension_dispatch.h`.
+- `--emit-callbacks <path>`: Runs `callback_forwarder_emitter.blood` to write a C11 callback forwarder matching `pkg/gdblood_sys/gdextension_dispatch.h`, including foreign-thread registration (`blood_thread_enter`) and trap reporting (`blood_cdylib_last_trap` -> `gdblood_sys_report_trap`).
 - `--prefix <symbol_prefix>`: Sets the exported C symbol prefix used by `--emit-callbacks` (default `gdblood_ext`).
-- `--virtuals <csv>`: Lists virtual method callbacks wired by `--emit-callbacks` (default `_ready,_process`).
+- `--virtuals <csv>`: Lists virtual method callbacks wired by `--emit-callbacks` (default `_ready,_process`). Append `:ret` (for example `_get_minimum_size:ret`) to forward a return-value `void *ret` parameter.
+- `--virtual-with-data`: Wires `get_virtual_call_data` and `call_virtual_with_data` in `gdblood_sys_set_lifecycle_callbacks`.
 
 Before writing any binding files, `verify_math_builtin_offsets` checks every computed `@repr(C)` field offset and total struct size against `extension_api.json`. This check covers nested structs including `Basis`, `Transform2D`, `Transform3D`, `Projection`, `AABB`, `Plane`, `Quaternion`, `Rect2`, and `Rect2i`, and it exits with status `1` on any mismatch.
 

@@ -30,7 +30,7 @@ Godot `4.8` exposes 179 `GDExtensionInterface*` typedefs in `gdextension_interfa
 
 *(Alignment-safe memory, pointer-array, and slot accessors live in `pkg/gdblood_sys/gdextension_dispatch.c` rather than pure Blood using `std.Unsafe`: Blood `0.0.22` forbids external dependencies from holding `.Unsafe`, so keeping them in C11 lets downstream apps depend on `gdblood` without triggering `service_wiring` rejections.)*
 
-To match Godot's exact layout and calling conventions, `pkg/gdblood_sys/gdextension_dispatch.c` compiles against the official header with `-std=c11 -O3 -Wall -Wextra -fPIC` in package builds (the verification gate also compiles it with `-O2 -Werror` for both `float_64` and `REAL_T_IS_DOUBLE`). `gdextension_dispatch.h` wraps its prototypes in `#pragma GCC visibility push(hidden)` so Blood calls stay direct inside the shared object. It loads 84 of the 178 runtime procs (64 named `gdblood_load_symbol` calls and 20 `packed_*` operator-index procs). It defines 343 `gdblood_sys_*` C symbols; `pkg/gdblood_sys/gdextension_interface.blood` wraps them in 355 Blood declarations because some symbols have extra `@ptr` slice aliases.
+To match Godot's exact layout and calling conventions, `pkg/gdblood_sys/gdextension_dispatch.c` compiles against the official header with `-std=c11 -O3 -Wall -Wextra -fPIC` in package builds (the verification gate also compiles it with `-O2 -Werror` for `float_64`, `REAL_T_IS_DOUBLE`, and forced pthread TLS fallback). `gdextension_dispatch.h` wraps its prototypes in `#pragma GCC visibility push(hidden)` on GCC/Clang (and guards `_Thread_local` / visibility for MSVC) so Blood calls stay direct inside the shared object. It loads 84 of the 178 runtime procs (64 named `gdblood_load_symbol` calls and 20 `packed_*` operator-index procs). It defines 363 unique `gdblood_sys_*` C symbols; `pkg/gdblood_sys/gdextension_interface.blood` wraps them in 396 `extern service` Blood declarations because some symbols have extra `@ptr` slice aliases.
 
 ## Verified `@repr(C)` ABI mirrors
 
@@ -70,7 +70,7 @@ If you prefer storing movable Blood values without manual byte offsets, use `gdb
 
 - **Dynamic hash tables**: Open-addressed power-of-2 tables store `MethodBind*` pointers (`mb_entries`, starting at 1,024 slots) and interned `StringName` values (`sn_entries`, starting at 256 slots). Both grow up to `1 << 20` entries at a 70% load factor and invalidate via an epoch counter on re-initialization or `CORE` deinitialization.
 - **Dense slot arrays**: Flat arrays (`mb_slots`, `class_tag_slots`, `util_slots`, `builtin_slots`, up to `1 << 18` entries) let generated `ptrcall_slot_*`, `cast_to_class_slot`, `utility_call_begin_slot`, and `builtin_call_begin_slot` code index directly in O(1).
-- **Automatic cleanup**: C11 `<threads.h>` `tss_create` registers `gdblood_tls_destructor` to free per-thread caches, interned `StringName` entries, and heap UTF-8 buffers when a worker thread exits.
+- **Automatic cleanup**: Uses C11 `<threads.h>` `tss_create` when available, with POSIX `pthread_key_create` fallback (for toolchains without `<threads.h>` such as Apple Clang/macOS) and Win32 `FlsAlloc` fallback on Windows to free per-thread caches, interned `StringName` entries, and heap UTF-8 buffers when a worker thread exits. `gdblood_sys_tls_cleanup_mode()` reports the active backend.
 
 ## Staged registration, signals, and dispatch calls
 
@@ -90,7 +90,7 @@ During `gdblood_sys_init`, the dispatch layer validates every required function 
 - `gdblood_sys_register_class` and `gdblood_sys_register_class_ex` leave `create_instance_func` set to `NULL` for `is_virtual` and `is_abstract` classes and guard `free_instance_func` to match.
 - `gdblood_sys_set_extended_callbacks` and lifecycle setters bind `property_can_revert`, `property_get_revert`, `to_string`, `reference`, `unreference`, `method_ptrcall`, `recreate_instance`, property lists, and `validate_property`.
 - `gdblood_trampoline_method_call` copies `r_error->argument` and `r_error->expected` populated by `gdblood_sys_set_call_error`.
-- `gdblood_codegen --emit-callbacks` generates the extension's C11 forwarder (`examples/hello_gdblood/hello_callbacks.c`, 164 lines).
+- `gdblood_codegen --emit-callbacks` generates the extension's C11 forwarder (`examples/hello_gdblood/hello_callbacks.c`, 311 lines), supporting `:ret` return-value virtuals, optional `--virtual-with-data`, once-per-thread `blood_thread_enter()` registration, and `blood_cdylib_last_trap()` -> `gdblood_sys_report_trap()` error forwarding into Godot.
 
 ## Standalone C11 mock test suite
 

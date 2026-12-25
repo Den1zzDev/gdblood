@@ -4,14 +4,24 @@
 #include "gdextension_dispatch.h"
 #include "gdextension_interface.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L && !defined(__STDC_NO_THREADS__)
 #include <threads.h>
-#define GDBLOOD_HAS_C11_TSS 1
+#define GDBLOOD_TLS_MODE 1
+#elif defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#define GDBLOOD_TLS_MODE 3
+#elif defined(__unix__) || defined(__APPLE__)
+#include <pthread.h>
+#define GDBLOOD_TLS_MODE 2
 #else
-#define GDBLOOD_HAS_C11_TSS 0
+#define GDBLOOD_TLS_MODE 0
 #endif
 
 #if defined(__GNUC__) || defined(__clang__)
@@ -33,7 +43,23 @@
 #define GDBLOOD_HASH_CONTAINER_CLEAR 3218959716LL
 #define GDBLOOD_HASH_CONTAINER_RESIZE 848867239LL
 #define GDBLOOD_HASH_ARRAY_PUSH_BACK 3316032543LL
+#define GDBLOOD_HASH_ARRAY_POP_BACK 1321915136LL
 #define GDBLOOD_HASH_DICT_HAS 3680194679LL
+#define GDBLOOD_HASH_DICT_ERASE 1776646889LL
+#define GDBLOOD_HASH_DICT_KEYS 4144163970LL
+#define GDBLOOD_HASH_DICT_VALUES 4144163970LL
+#define GDBLOOD_HASH_CALLABLE_IS_VALID 3918633141LL
+#define GDBLOOD_HASH_CALLABLE_IS_CUSTOM 3918633141LL
+#define GDBLOOD_HASH_CALLABLE_GET_OBJECT_ID 3173160232LL
+#define GDBLOOD_HASH_CALLABLE_GET_METHOD 1825232092LL
+#define GDBLOOD_HASH_CALLABLE_CALL 3643564216LL
+#define GDBLOOD_HASH_CALLABLE_CALL_DEFERRED 3286317445LL
+#define GDBLOOD_HASH_SIGNAL_IS_NULL 3918633141LL
+#define GDBLOOD_HASH_SIGNAL_GET_OBJECT_ID 3173160232LL
+#define GDBLOOD_HASH_SIGNAL_GET_NAME 1825232092LL
+#define GDBLOOD_HASH_SIGNAL_CONNECT 979702392LL
+#define GDBLOOD_HASH_SIGNAL_DISCONNECT 3470848906LL
+#define GDBLOOD_HASH_SIGNAL_IS_CONNECTED 4129521963LL
 
 #define GDBLOOD_MAX_STAGED_ARGS 16
 #define GDBLOOD_MAX_NAME_BYTES 128
@@ -332,7 +358,25 @@ typedef struct {
     GDExtensionPtrBuiltInMethod bm_container_clear[GDEXTENSION_VARIANT_TYPE_VARIANT_MAX];
     GDExtensionPtrBuiltInMethod bm_container_resize[GDEXTENSION_VARIANT_TYPE_VARIANT_MAX];
     GDExtensionPtrBuiltInMethod bm_array_push_back;
+    GDExtensionPtrBuiltInMethod bm_array_pop_back;
     GDExtensionPtrBuiltInMethod bm_dict_has;
+    GDExtensionPtrBuiltInMethod bm_dict_erase;
+    GDExtensionPtrBuiltInMethod bm_dict_keys;
+    GDExtensionPtrBuiltInMethod bm_dict_values;
+    GDExtensionPtrConstructor ctor_callable_obj_sn;
+    GDExtensionPtrBuiltInMethod bm_callable_is_valid;
+    GDExtensionPtrBuiltInMethod bm_callable_is_custom;
+    GDExtensionPtrBuiltInMethod bm_callable_get_object_id;
+    GDExtensionPtrBuiltInMethod bm_callable_get_method;
+    GDExtensionPtrBuiltInMethod bm_callable_call;
+    GDExtensionPtrBuiltInMethod bm_callable_call_deferred;
+    GDExtensionPtrConstructor ctor_signal_obj_sn;
+    GDExtensionPtrBuiltInMethod bm_signal_is_null;
+    GDExtensionPtrBuiltInMethod bm_signal_get_object_id;
+    GDExtensionPtrBuiltInMethod bm_signal_get_name;
+    GDExtensionPtrBuiltInMethod bm_signal_connect;
+    GDExtensionPtrBuiltInMethod bm_signal_disconnect;
+    GDExtensionPtrBuiltInMethod bm_signal_is_connected;
 
     // Blood lifecycle & dispatch callbacks.
     gdblood_init_level_fn on_init;
@@ -549,10 +593,18 @@ typedef struct {
     int32_t pending_err_expected;
 } gdblood_tls_state_t;
 
-static _Thread_local gdblood_tls_state_t *g_tls;
-#if GDBLOOD_HAS_C11_TSS
+static GDBLOOD_THREAD_LOCAL gdblood_tls_state_t *g_tls;
+#if GDBLOOD_TLS_MODE == 1
 static once_flag g_tss_once = ONCE_FLAG_INIT;
 static tss_t g_tss_key;
+static uint8_t g_tss_ready;
+#elif GDBLOOD_TLS_MODE == 2
+static pthread_once_t g_tss_once = PTHREAD_ONCE_INIT;
+static pthread_key_t g_tss_key;
+static uint8_t g_tss_ready;
+#elif GDBLOOD_TLS_MODE == 3
+static INIT_ONCE g_tss_once = INIT_ONCE_STATIC_INIT;
+static DWORD g_fls_index = FLS_OUT_OF_INDEXES;
 static uint8_t g_tss_ready;
 #endif
 
@@ -729,13 +781,36 @@ static void gdblood_tls_destructor(void *ptr) {
     free(tls);
 }
 
-#if GDBLOOD_HAS_C11_TSS
+#if GDBLOOD_TLS_MODE == 1
 static void gdblood_init_tss_key(void) {
     if (tss_create(&g_tss_key, gdblood_tls_destructor) == thrd_success) {
         g_tss_ready = 1;
     }
 }
+#elif GDBLOOD_TLS_MODE == 2
+static void gdblood_init_tss_key(void) {
+    if (pthread_key_create(&g_tss_key, gdblood_tls_destructor) == 0) {
+        g_tss_ready = 1;
+    }
+}
+#elif GDBLOOD_TLS_MODE == 3
+static void WINAPI gdblood_fls_destructor(void *ptr) {
+    gdblood_tls_destructor(ptr);
+}
+static BOOL CALLBACK gdblood_init_fls_key(PINIT_ONCE once, PVOID param, PVOID *ctx) {
+    (void)once; (void)param; (void)ctx;
+    DWORD idx = FlsAlloc(gdblood_fls_destructor);
+    if (idx != FLS_OUT_OF_INDEXES) {
+        g_fls_index = idx;
+        g_tss_ready = 1;
+    }
+    return TRUE;
+}
 #endif
+
+uint8_t gdblood_sys_tls_cleanup_mode(void) {
+    return (uint8_t)GDBLOOD_TLS_MODE;
+}
 
 static gdblood_tls_state_t *gdblood_get_tls(void) {
     gdblood_tls_state_t *tls = g_tls;
@@ -748,10 +823,20 @@ static gdblood_tls_state_t *gdblood_get_tls(void) {
             return NULL;
         }
         g_tls = tls;
-#if GDBLOOD_HAS_C11_TSS
+#if GDBLOOD_TLS_MODE == 1
         call_once(&g_tss_once, gdblood_init_tss_key);
         if (g_tss_ready) {
             tss_set(g_tss_key, tls);
+        }
+#elif GDBLOOD_TLS_MODE == 2
+        pthread_once(&g_tss_once, gdblood_init_tss_key);
+        if (g_tss_ready) {
+            pthread_setspecific(g_tss_key, tls);
+        }
+#elif GDBLOOD_TLS_MODE == 3
+        InitOnceExecuteOnce(&g_tss_once, gdblood_init_fls_key, NULL, NULL);
+        if (g_tss_ready) {
+            FlsSetValue(g_fls_index, tls);
         }
 #endif
     } else {
@@ -1320,19 +1405,95 @@ static void gdblood_cache_container_methods(void) {
         }
     }
     gdblood_string_name_t push_sn = {{0}};
+    gdblood_string_name_t pop_sn = {{0}};
     gdblood_string_name_t has_sn = {{0}};
+    gdblood_string_name_t erase_sn = {{0}};
+    gdblood_string_name_t keys_sn = {{0}};
+    gdblood_string_name_t values_sn = {{0}};
     g_rt.string_name_new_utf8(&push_sn, "push_back", 9);
+    g_rt.string_name_new_utf8(&pop_sn, "pop_back", 8);
     g_rt.string_name_new_utf8(&has_sn, "has", 3);
+    g_rt.string_name_new_utf8(&erase_sn, "erase", 5);
+    g_rt.string_name_new_utf8(&keys_sn, "keys", 4);
+    g_rt.string_name_new_utf8(&values_sn, "values", 6);
     g_rt.bm_array_push_back = g_rt.variant_get_ptr_builtin_method(
         GDEXTENSION_VARIANT_TYPE_ARRAY, &push_sn, GDBLOOD_HASH_ARRAY_PUSH_BACK);
+    g_rt.bm_array_pop_back = g_rt.variant_get_ptr_builtin_method(
+        GDEXTENSION_VARIANT_TYPE_ARRAY, &pop_sn, GDBLOOD_HASH_ARRAY_POP_BACK);
     g_rt.bm_dict_has = g_rt.variant_get_ptr_builtin_method(
         GDEXTENSION_VARIANT_TYPE_DICTIONARY, &has_sn, GDBLOOD_HASH_DICT_HAS);
+    g_rt.bm_dict_erase = g_rt.variant_get_ptr_builtin_method(
+        GDEXTENSION_VARIANT_TYPE_DICTIONARY, &erase_sn, GDBLOOD_HASH_DICT_ERASE);
+    g_rt.bm_dict_keys = g_rt.variant_get_ptr_builtin_method(
+        GDEXTENSION_VARIANT_TYPE_DICTIONARY, &keys_sn, GDBLOOD_HASH_DICT_KEYS);
+    g_rt.bm_dict_values = g_rt.variant_get_ptr_builtin_method(
+        GDEXTENSION_VARIANT_TYPE_DICTIONARY, &values_sn, GDBLOOD_HASH_DICT_VALUES);
 
     gdblood_destroy_string_name_safe(&push_sn);
+    gdblood_destroy_string_name_safe(&pop_sn);
     gdblood_destroy_string_name_safe(&has_sn);
+    gdblood_destroy_string_name_safe(&erase_sn);
+    gdblood_destroy_string_name_safe(&keys_sn);
+    gdblood_destroy_string_name_safe(&values_sn);
     gdblood_destroy_string_name_safe(&size_sn);
     gdblood_destroy_string_name_safe(&clear_sn);
     gdblood_destroy_string_name_safe(&resize_sn);
+
+    // Callable & Signal constructors and builtin methods.
+    if (g_rt.variant_get_ptr_constructor) {
+        g_rt.ctor_callable_obj_sn = g_rt.variant_get_ptr_constructor(
+            GDEXTENSION_VARIANT_TYPE_CALLABLE, 2);
+        g_rt.ctor_signal_obj_sn = g_rt.variant_get_ptr_constructor(
+            GDEXTENSION_VARIANT_TYPE_SIGNAL, 2);
+    }
+    gdblood_string_name_t m_sn = {{0}};
+    g_rt.string_name_new_utf8(&m_sn, "is_valid", 8);
+    g_rt.bm_callable_is_valid = g_rt.variant_get_ptr_builtin_method(
+        GDEXTENSION_VARIANT_TYPE_CALLABLE, &m_sn, GDBLOOD_HASH_CALLABLE_IS_VALID);
+    gdblood_destroy_string_name_safe(&m_sn);
+    g_rt.string_name_new_utf8(&m_sn, "is_custom", 9);
+    g_rt.bm_callable_is_custom = g_rt.variant_get_ptr_builtin_method(
+        GDEXTENSION_VARIANT_TYPE_CALLABLE, &m_sn, GDBLOOD_HASH_CALLABLE_IS_CUSTOM);
+    gdblood_destroy_string_name_safe(&m_sn);
+    g_rt.string_name_new_utf8(&m_sn, "get_object_id", 13);
+    g_rt.bm_callable_get_object_id = g_rt.variant_get_ptr_builtin_method(
+        GDEXTENSION_VARIANT_TYPE_CALLABLE, &m_sn, GDBLOOD_HASH_CALLABLE_GET_OBJECT_ID);
+    g_rt.bm_signal_get_object_id = g_rt.variant_get_ptr_builtin_method(
+        GDEXTENSION_VARIANT_TYPE_SIGNAL, &m_sn, GDBLOOD_HASH_SIGNAL_GET_OBJECT_ID);
+    gdblood_destroy_string_name_safe(&m_sn);
+    g_rt.string_name_new_utf8(&m_sn, "get_method", 10);
+    g_rt.bm_callable_get_method = g_rt.variant_get_ptr_builtin_method(
+        GDEXTENSION_VARIANT_TYPE_CALLABLE, &m_sn, GDBLOOD_HASH_CALLABLE_GET_METHOD);
+    gdblood_destroy_string_name_safe(&m_sn);
+    g_rt.string_name_new_utf8(&m_sn, "call", 4);
+    g_rt.bm_callable_call = g_rt.variant_get_ptr_builtin_method(
+        GDEXTENSION_VARIANT_TYPE_CALLABLE, &m_sn, GDBLOOD_HASH_CALLABLE_CALL);
+    gdblood_destroy_string_name_safe(&m_sn);
+    g_rt.string_name_new_utf8(&m_sn, "call_deferred", 13);
+    g_rt.bm_callable_call_deferred = g_rt.variant_get_ptr_builtin_method(
+        GDEXTENSION_VARIANT_TYPE_CALLABLE, &m_sn, GDBLOOD_HASH_CALLABLE_CALL_DEFERRED);
+    gdblood_destroy_string_name_safe(&m_sn);
+
+    g_rt.string_name_new_utf8(&m_sn, "is_null", 7);
+    g_rt.bm_signal_is_null = g_rt.variant_get_ptr_builtin_method(
+        GDEXTENSION_VARIANT_TYPE_SIGNAL, &m_sn, GDBLOOD_HASH_SIGNAL_IS_NULL);
+    gdblood_destroy_string_name_safe(&m_sn);
+    g_rt.string_name_new_utf8(&m_sn, "get_name", 8);
+    g_rt.bm_signal_get_name = g_rt.variant_get_ptr_builtin_method(
+        GDEXTENSION_VARIANT_TYPE_SIGNAL, &m_sn, GDBLOOD_HASH_SIGNAL_GET_NAME);
+    gdblood_destroy_string_name_safe(&m_sn);
+    g_rt.string_name_new_utf8(&m_sn, "connect", 7);
+    g_rt.bm_signal_connect = g_rt.variant_get_ptr_builtin_method(
+        GDEXTENSION_VARIANT_TYPE_SIGNAL, &m_sn, GDBLOOD_HASH_SIGNAL_CONNECT);
+    gdblood_destroy_string_name_safe(&m_sn);
+    g_rt.string_name_new_utf8(&m_sn, "disconnect", 10);
+    g_rt.bm_signal_disconnect = g_rt.variant_get_ptr_builtin_method(
+        GDEXTENSION_VARIANT_TYPE_SIGNAL, &m_sn, GDBLOOD_HASH_SIGNAL_DISCONNECT);
+    gdblood_destroy_string_name_safe(&m_sn);
+    g_rt.string_name_new_utf8(&m_sn, "is_connected", 12);
+    g_rt.bm_signal_is_connected = g_rt.variant_get_ptr_builtin_method(
+        GDEXTENSION_VARIANT_TYPE_SIGNAL, &m_sn, GDBLOOD_HASH_SIGNAL_IS_CONNECTED);
+    gdblood_destroy_string_name_safe(&m_sn);
 }
 
 uint8_t gdblood_sys_init(
@@ -1650,6 +1811,26 @@ void gdblood_sys_print_error(
         return;
     }
     gdblood_log_with_stack_cstrs(1, desc, desc_len, func, func_len, file, file_len, line);
+}
+
+void gdblood_sys_report_trap(const char *context, int32_t code, const char *message) {
+    if (!g_rt.print_error) {
+        return;
+    }
+    const char *ctx = context ? context : "callback";
+    const char *msg = (message && message[0] != '\0') ? message : "unknown Blood trap";
+    char buf[256];
+    int n = snprintf(buf, sizeof(buf), "gdblood: Blood trap in %s (code=%d): %s", ctx, (int)code, msg);
+    if (n < 0) {
+        return;
+    }
+    size_t len = (size_t)n < sizeof(buf) ? (size_t)n : (sizeof(buf) - 1);
+    gdblood_log_with_stack_cstrs(
+        1,
+        (const uint8_t *)buf, len,
+        (const uint8_t *)ctx, strlen(ctx),
+        (const uint8_t *)"gdblood_callbacks", 17,
+        0);
 }
 
 void *gdblood_sys_mem_alloc(size_t bytes) {
@@ -3331,6 +3512,331 @@ void gdblood_sys_array_push_string_utf8(void *array_ptr, const uint8_t *utf8, si
     g_rt.bm_array_push_back(array_ptr, args, NULL, 1);
     gdblood_destroy_variant_local(&v);
     gdblood_destroy_string_local(&str);
+}
+
+void gdblood_sys_array_push_bool(void *array_ptr, uint8_t value) {
+    if (GDBLOOD_UNLIKELY(!array_ptr || !g_rt.bm_array_push_back ||
+                         !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_BOOL])) { return; }
+    GDExtensionBool b = value ? 1 : 0;
+    gdblood_variant_t v;
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_BOOL](&v, &b);
+    GDExtensionConstTypePtr args[1] = {&v};
+    g_rt.bm_array_push_back(array_ptr, args, NULL, 1);
+    gdblood_destroy_variant_local(&v);
+}
+
+void gdblood_sys_array_push_object(void *array_ptr, void *object_ptr) {
+    if (GDBLOOD_UNLIKELY(!array_ptr || !g_rt.bm_array_push_back ||
+                         !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_OBJECT])) { return; }
+    gdblood_variant_t v;
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_OBJECT](&v, &object_ptr);
+    GDExtensionConstTypePtr args[1] = {&v};
+    g_rt.bm_array_push_back(array_ptr, args, NULL, 1);
+    gdblood_destroy_variant_local(&v);
+}
+
+uint8_t gdblood_sys_array_pop_back(void *array_ptr, void *out_var) {
+    if (GDBLOOD_UNLIKELY(!array_ptr || !out_var || !g_rt.bm_array_pop_back)) { return 0; }
+    if (gdblood_sys_array_size(array_ptr) <= 0) { return 0; }
+    memset(out_var, 0, sizeof(gdblood_variant_t));
+    g_rt.bm_array_pop_back(array_ptr, NULL, out_var, 0);
+    return 1;
+}
+
+uint8_t gdblood_sys_dictionary_erase(void *dict_ptr, const void *key_var) {
+    if (GDBLOOD_UNLIKELY(!dict_ptr || !key_var || !g_rt.bm_dict_erase)) { return 0; }
+    GDExtensionConstTypePtr args[1] = {key_var};
+    GDExtensionBool erased = 0;
+    g_rt.bm_dict_erase(dict_ptr, args, &erased, 1);
+    return (uint8_t)erased;
+}
+
+uint8_t gdblood_sys_dictionary_erase_str(void *dict_ptr, const uint8_t *key, size_t key_len) {
+    if (GDBLOOD_UNLIKELY(!dict_ptr || !g_rt.bm_dict_erase || !g_rt.string_new_utf8 ||
+                         !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING])) { return 0; }
+    gdblood_string_t str;
+    gdblood_variant_t k;
+    g_rt.string_new_utf8(&str, (const char *)(key ? key : (const uint8_t *)""), (GDExtensionInt)key_len);
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING](&k, &str);
+    uint8_t ok = gdblood_sys_dictionary_erase(dict_ptr, &k);
+    gdblood_destroy_variant_local(&k);
+    gdblood_destroy_string_local(&str);
+    return ok;
+}
+
+uint8_t gdblood_sys_dictionary_has_str(const void *dict_ptr, const uint8_t *key, size_t key_len) {
+    if (GDBLOOD_UNLIKELY(!dict_ptr || !g_rt.bm_dict_has || !g_rt.string_new_utf8 ||
+                         !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING])) { return 0; }
+    gdblood_string_t str;
+    gdblood_variant_t k;
+    g_rt.string_new_utf8(&str, (const char *)(key ? key : (const uint8_t *)""), (GDExtensionInt)key_len);
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING](&k, &str);
+    uint8_t found = gdblood_sys_dictionary_has(dict_ptr, &k);
+    gdblood_destroy_variant_local(&k);
+    gdblood_destroy_string_local(&str);
+    return found;
+}
+
+void gdblood_sys_dictionary_keys(const void *dict_ptr, void *out_array) {
+    if (!out_array) { return; }
+    memset(out_array, 0, sizeof(gdblood_array_t));
+    if (GDBLOOD_UNLIKELY(!dict_ptr || !g_rt.bm_dict_keys)) {
+        gdblood_sys_array_new(out_array);
+        return;
+    }
+    g_rt.bm_dict_keys((GDExtensionTypePtr)dict_ptr, NULL, out_array, 0);
+}
+
+void gdblood_sys_dictionary_values(const void *dict_ptr, void *out_array) {
+    if (!out_array) { return; }
+    memset(out_array, 0, sizeof(gdblood_array_t));
+    if (GDBLOOD_UNLIKELY(!dict_ptr || !g_rt.bm_dict_values)) {
+        gdblood_sys_array_new(out_array);
+        return;
+    }
+    g_rt.bm_dict_values((GDExtensionTypePtr)dict_ptr, NULL, out_array, 0);
+}
+
+uint8_t gdblood_sys_dictionary_set_str_f64(
+    void *dict_ptr, const uint8_t *key, size_t key_len, double value) {
+    if (GDBLOOD_UNLIKELY(!dict_ptr || !g_rt.dictionary_operator_index || !g_rt.string_new_utf8 ||
+                         !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING] ||
+                         !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_FLOAT])) { return 0; }
+    gdblood_string_t str;
+    gdblood_variant_t k;
+    gdblood_variant_t v;
+    g_rt.string_new_utf8(&str, (const char *)(key ? key : (const uint8_t *)""), (GDExtensionInt)key_len);
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING](&k, &str);
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_FLOAT](&v, &value);
+    gdblood_variant_t *slot = (gdblood_variant_t *)g_rt.dictionary_operator_index(dict_ptr, &k);
+    uint8_t ok = 0;
+    if (slot) {
+        if (g_rt.variant_destroy) { g_rt.variant_destroy(slot); }
+        if (g_rt.variant_new_copy) { g_rt.variant_new_copy(slot, &v); }
+        ok = 1;
+    }
+    gdblood_destroy_variant_local(&v);
+    gdblood_destroy_variant_local(&k);
+    gdblood_destroy_string_local(&str);
+    return ok;
+}
+
+uint8_t gdblood_sys_dictionary_set_str_bool(
+    void *dict_ptr, const uint8_t *key, size_t key_len, uint8_t value) {
+    if (GDBLOOD_UNLIKELY(!dict_ptr || !g_rt.dictionary_operator_index || !g_rt.string_new_utf8 ||
+                         !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING] ||
+                         !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_BOOL])) { return 0; }
+    GDExtensionBool b = value ? 1 : 0;
+    gdblood_string_t str;
+    gdblood_variant_t k;
+    gdblood_variant_t v;
+    g_rt.string_new_utf8(&str, (const char *)(key ? key : (const uint8_t *)""), (GDExtensionInt)key_len);
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING](&k, &str);
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_BOOL](&v, &b);
+    gdblood_variant_t *slot = (gdblood_variant_t *)g_rt.dictionary_operator_index(dict_ptr, &k);
+    uint8_t ok = 0;
+    if (slot) {
+        if (g_rt.variant_destroy) { g_rt.variant_destroy(slot); }
+        if (g_rt.variant_new_copy) { g_rt.variant_new_copy(slot, &v); }
+        ok = 1;
+    }
+    gdblood_destroy_variant_local(&v);
+    gdblood_destroy_variant_local(&k);
+    gdblood_destroy_string_local(&str);
+    return ok;
+}
+
+uint8_t gdblood_sys_dictionary_set_str_variant(
+    void *dict_ptr, const uint8_t *key, size_t key_len, const void *val_var) {
+    if (GDBLOOD_UNLIKELY(!dict_ptr || !val_var || !g_rt.dictionary_operator_index || !g_rt.string_new_utf8 ||
+                         !g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING])) { return 0; }
+    gdblood_string_t str;
+    gdblood_variant_t k;
+    g_rt.string_new_utf8(&str, (const char *)(key ? key : (const uint8_t *)""), (GDExtensionInt)key_len);
+    g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING](&k, &str);
+    uint8_t ok = gdblood_sys_dictionary_set_variant(dict_ptr, &k, val_var);
+    gdblood_destroy_variant_local(&k);
+    gdblood_destroy_string_local(&str);
+    return ok;
+}
+
+uint64_t gdblood_sys_packed_elem_size(int32_t variant_type) {
+    return (uint64_t)gdblood_packed_elem_size(variant_type);
+}
+
+// --- Callable & Signal builtin helpers ---
+
+void gdblood_sys_callable_new_object_method(
+    void *out_callable, void *object_ptr, const uint8_t *method_utf8, size_t method_len) {
+    if (!out_callable) { return; }
+    memset(out_callable, 0, sizeof(gdblood_callable_t));
+    if (GDBLOOD_UNLIKELY(!g_rt.ctor_callable_obj_sn || !g_rt.string_name_new_utf8)) { return; }
+    gdblood_string_name_t sn = {{0}};
+    g_rt.string_name_new_utf8(
+        &sn, (const char *)(method_utf8 ? method_utf8 : (const uint8_t *)""), (GDExtensionInt)method_len);
+    GDExtensionConstTypePtr args[2] = {&object_ptr, &sn};
+    g_rt.ctor_callable_obj_sn(out_callable, args);
+    gdblood_destroy_string_name_safe(&sn);
+}
+
+void gdblood_sys_callable_destroy(void *callable_ptr) {
+    gdblood_destroy_type_safe(GDEXTENSION_VARIANT_TYPE_CALLABLE, callable_ptr);
+}
+
+uint8_t gdblood_sys_callable_is_valid(const void *callable_ptr) {
+    if (GDBLOOD_UNLIKELY(!callable_ptr || !g_rt.bm_callable_is_valid)) { return 0; }
+    GDExtensionBool ok = 0;
+    g_rt.bm_callable_is_valid((GDExtensionTypePtr)callable_ptr, NULL, &ok, 0);
+    return (uint8_t)ok;
+}
+
+uint8_t gdblood_sys_callable_is_custom(const void *callable_ptr) {
+    if (GDBLOOD_UNLIKELY(!callable_ptr || !g_rt.bm_callable_is_custom)) { return 0; }
+    GDExtensionBool ok = 0;
+    g_rt.bm_callable_is_custom((GDExtensionTypePtr)callable_ptr, NULL, &ok, 0);
+    return (uint8_t)ok;
+}
+
+int64_t gdblood_sys_callable_get_object_id(const void *callable_ptr) {
+    if (GDBLOOD_UNLIKELY(!callable_ptr || !g_rt.bm_callable_get_object_id)) { return 0; }
+    int64_t id = 0;
+    g_rt.bm_callable_get_object_id((GDExtensionTypePtr)callable_ptr, NULL, &id, 0);
+    return id;
+}
+
+int64_t gdblood_sys_callable_get_method_last(const void *callable_ptr) {
+    if (GDBLOOD_UNLIKELY(!callable_ptr || !g_rt.bm_callable_get_method)) { return 0; }
+    gdblood_string_name_t sn = {{0}};
+    g_rt.bm_callable_get_method((GDExtensionTypePtr)callable_ptr, NULL, &sn, 0);
+    int64_t len = gdblood_capture_string_name_utf8(&sn);
+    gdblood_destroy_string_name_safe(&sn);
+    return len;
+}
+
+void gdblood_sys_callable_call_var(
+    const void *callable_ptr, const void *const *args, int64_t arg_count, void *out_var) {
+    if (!out_var) { return; }
+    memset(out_var, 0, sizeof(gdblood_variant_t));
+    if (GDBLOOD_UNLIKELY(!callable_ptr || !g_rt.bm_callable_call)) { return; }
+    g_rt.bm_callable_call(
+        (GDExtensionTypePtr)callable_ptr,
+        (const GDExtensionConstTypePtr *)args,
+        out_var,
+        (GDExtensionInt)arg_count);
+}
+
+void gdblood_sys_callable_call_deferred_var(
+    const void *callable_ptr, const void *const *args, int64_t arg_count) {
+    if (GDBLOOD_UNLIKELY(!callable_ptr || !g_rt.bm_callable_call_deferred)) { return; }
+    g_rt.bm_callable_call_deferred(
+        (GDExtensionTypePtr)callable_ptr,
+        (const GDExtensionConstTypePtr *)args,
+        NULL,
+        (GDExtensionInt)arg_count);
+}
+
+void gdblood_sys_callable_call_0(const void *callable_ptr, void *out_var) {
+    gdblood_sys_callable_call_var(callable_ptr, NULL, 0, out_var);
+}
+
+void gdblood_sys_callable_call_deferred_0(const void *callable_ptr) {
+    gdblood_sys_callable_call_deferred_var(callable_ptr, NULL, 0);
+}
+
+void gdblood_sys_signal_new_object_name(
+    void *out_signal, void *object_ptr, const uint8_t *signal_utf8, size_t signal_len) {
+    if (!out_signal) { return; }
+    memset(out_signal, 0, sizeof(gdblood_signal_t));
+    if (GDBLOOD_UNLIKELY(!g_rt.ctor_signal_obj_sn || !g_rt.string_name_new_utf8)) { return; }
+    gdblood_string_name_t sn = {{0}};
+    g_rt.string_name_new_utf8(
+        &sn, (const char *)(signal_utf8 ? signal_utf8 : (const uint8_t *)""), (GDExtensionInt)signal_len);
+    GDExtensionConstTypePtr args[2] = {&object_ptr, &sn};
+    g_rt.ctor_signal_obj_sn(out_signal, args);
+    gdblood_destroy_string_name_safe(&sn);
+}
+
+void gdblood_sys_signal_destroy(void *signal_ptr) {
+    gdblood_destroy_type_safe(GDEXTENSION_VARIANT_TYPE_SIGNAL, signal_ptr);
+}
+
+uint8_t gdblood_sys_signal_is_null(const void *signal_ptr) {
+    if (GDBLOOD_UNLIKELY(!signal_ptr || !g_rt.bm_signal_is_null)) { return 1; }
+    GDExtensionBool is_null = 1;
+    g_rt.bm_signal_is_null((GDExtensionTypePtr)signal_ptr, NULL, &is_null, 0);
+    return (uint8_t)is_null;
+}
+
+int64_t gdblood_sys_signal_get_object_id(const void *signal_ptr) {
+    if (GDBLOOD_UNLIKELY(!signal_ptr || !g_rt.bm_signal_get_object_id)) { return 0; }
+    int64_t id = 0;
+    g_rt.bm_signal_get_object_id((GDExtensionTypePtr)signal_ptr, NULL, &id, 0);
+    return id;
+}
+
+int64_t gdblood_sys_signal_get_name_last(const void *signal_ptr) {
+    if (GDBLOOD_UNLIKELY(!signal_ptr || !g_rt.bm_signal_get_name)) { return 0; }
+    gdblood_string_name_t sn = {{0}};
+    g_rt.bm_signal_get_name((GDExtensionTypePtr)signal_ptr, NULL, &sn, 0);
+    int64_t len = gdblood_capture_string_name_utf8(&sn);
+    gdblood_destroy_string_name_safe(&sn);
+    return len;
+}
+
+int64_t gdblood_sys_signal_connect(
+    const void *signal_ptr, const void *callable_ptr, int64_t flags) {
+    if (GDBLOOD_UNLIKELY(!signal_ptr || !callable_ptr || !g_rt.bm_signal_connect)) { return -1; }
+    GDExtensionConstTypePtr args[2] = {callable_ptr, &flags};
+    int64_t rc = -1;
+    g_rt.bm_signal_connect((GDExtensionTypePtr)signal_ptr, args, &rc, 2);
+    return rc;
+}
+
+void gdblood_sys_signal_disconnect(const void *signal_ptr, const void *callable_ptr) {
+    if (GDBLOOD_UNLIKELY(!signal_ptr || !callable_ptr || !g_rt.bm_signal_disconnect)) { return; }
+    GDExtensionConstTypePtr args[1] = {callable_ptr};
+    g_rt.bm_signal_disconnect((GDExtensionTypePtr)signal_ptr, args, NULL, 1);
+}
+
+uint8_t gdblood_sys_signal_is_connected(const void *signal_ptr, const void *callable_ptr) {
+    if (GDBLOOD_UNLIKELY(!signal_ptr || !callable_ptr || !g_rt.bm_signal_is_connected)) { return 0; }
+    GDExtensionConstTypePtr args[1] = {callable_ptr};
+    GDExtensionBool connected = 0;
+    g_rt.bm_signal_is_connected((GDExtensionTypePtr)signal_ptr, args, &connected, 1);
+    return (uint8_t)connected;
+}
+
+// Default no-op instance binding callbacks so Blood code can attach raw tagged pointers safely.
+static void *gdblood_simple_binding_create(void *p_token, void *p_instance) {
+    (void)p_token;
+    (void)p_instance;
+    return NULL;
+}
+static void gdblood_simple_binding_free(void *p_token, void *p_instance, void *p_binding) {
+    (void)p_token;
+    (void)p_instance;
+    (void)p_binding;
+}
+static GDExtensionBool gdblood_simple_binding_reference(
+    void *p_token, void *p_binding, GDExtensionBool p_reference) {
+    (void)p_token;
+    (void)p_binding;
+    (void)p_reference;
+    return 1;
+}
+static const GDExtensionInstanceBindingCallbacks g_simple_binding_cbs = {
+    gdblood_simple_binding_create,
+    gdblood_simple_binding_free,
+    gdblood_simple_binding_reference,
+};
+
+void gdblood_sys_object_set_instance_binding_simple(
+    void *object_ptr, void *token, void *binding) {
+    gdblood_sys_object_set_instance_binding(object_ptr, token, binding, &g_simple_binding_cbs);
+}
+
+void *gdblood_sys_object_get_instance_binding_simple(void *object_ptr, void *token) {
+    return gdblood_sys_object_get_instance_binding(object_ptr, token, &g_simple_binding_cbs);
 }
 
 uint8_t gdblood_sys_dictionary_set_str_i64(

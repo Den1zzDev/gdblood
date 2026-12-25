@@ -4,6 +4,12 @@
 #include <stdint.h>
 #include <stddef.h>
 
+#if defined(_MSC_VER) && !defined(__cplusplus)
+#define GDBLOOD_CB_TLS __declspec(thread)
+#else
+#define GDBLOOD_CB_TLS _Thread_local
+#endif
+
 typedef void (*gdblood_init_level_fn)(int32_t level);
 typedef void (*gdblood_deinit_level_fn)(int32_t level);
 typedef void *(*gdblood_create_instance_fn)(int64_t class_tag, uint8_t notify_postinitialize);
@@ -79,6 +85,29 @@ extern void gdblood_sys_set_lifecycle_callbacks(
     gdblood_get_virtual_call_data_fn get_virtual_call_data_cb,
     gdblood_call_virtual_with_data_fn call_virtual_with_data_cb);
 
+extern void gdblood_sys_report_trap(
+    const char *context, int32_t code, const char *message);
+
+// Blood cdylib runtime thread & trap hooks.
+extern int32_t blood_thread_enter(void);
+extern int32_t blood_last_trap_code(void);
+extern const char *blood_last_trap_msg(void);
+extern int32_t blood_cdylib_last_trap(void);
+
+static GDBLOOD_CB_TLS uint8_t gdblood_cb_thread_entered = 0;
+static inline void gdblood_cb_enter_thread(void) {
+    if (!gdblood_cb_thread_entered) {
+        gdblood_cb_thread_entered = 1;
+        (void)blood_thread_enter();
+    }
+}
+
+static inline void gdblood_cb_check_trap(const char *context) {
+    if (blood_cdylib_last_trap() != 0) {
+        gdblood_sys_report_trap(context, blood_last_trap_code(), blood_last_trap_msg());
+    }
+}
+
 // Blood @export entry points.
 extern void gdblood_hello_on_init(int32_t level);
 extern void gdblood_hello_on_deinit(int32_t level);
@@ -110,34 +139,152 @@ extern void gdblood_hello_method_ptrcall(
 static const void *const k_empty_args = NULL;
 static uint8_t k_empty_ret[64];
 
+static void forward_on_init(int32_t level) {
+    gdblood_cb_enter_thread();
+    gdblood_hello_on_init(level);
+    gdblood_cb_check_trap("on_init");
+}
+
+static void forward_on_deinit(int32_t level) {
+    gdblood_cb_enter_thread();
+    gdblood_hello_on_deinit(level);
+    gdblood_cb_check_trap("on_deinit");
+}
+
+static void *forward_create_instance(int64_t class_tag, uint8_t notify_postinitialize) {
+    gdblood_cb_enter_thread();
+    void *inst = gdblood_hello_create_instance(class_tag, notify_postinitialize);
+    gdblood_cb_check_trap("create_instance");
+    return inst;
+}
+
+static void forward_free_instance(int64_t class_tag, void *instance) {
+    gdblood_cb_enter_thread();
+    gdblood_hello_free_instance(class_tag, instance);
+    gdblood_cb_check_trap("free_instance");
+}
+
+static void *forward_recreate_instance(int64_t class_tag, void *object_ptr) {
+    gdblood_cb_enter_thread();
+    void *inst = gdblood_hello_recreate_instance(class_tag, object_ptr);
+    gdblood_cb_check_trap("recreate_instance");
+    return inst;
+}
+
+static uint8_t forward_set_property(void *instance, const void *name_sn, const void *value_var) {
+    gdblood_cb_enter_thread();
+    uint8_t ok = gdblood_hello_set_property(instance, name_sn, value_var);
+    gdblood_cb_check_trap("set_property");
+    return ok;
+}
+
+static uint8_t forward_get_property(void *instance, const void *name_sn, void *ret_var) {
+    gdblood_cb_enter_thread();
+    uint8_t ok = gdblood_hello_get_property(instance, name_sn, ret_var);
+    gdblood_cb_check_trap("get_property");
+    return ok;
+}
+
+static uint8_t forward_property_can_revert(void *instance, const void *name_sn) {
+    gdblood_cb_enter_thread();
+    uint8_t ok = gdblood_hello_property_can_revert(instance, name_sn);
+    gdblood_cb_check_trap("property_can_revert");
+    return ok;
+}
+
+static uint8_t forward_property_get_revert(void *instance, const void *name_sn, void *ret_var) {
+    gdblood_cb_enter_thread();
+    uint8_t ok = gdblood_hello_property_get_revert(instance, name_sn, ret_var);
+    gdblood_cb_check_trap("property_get_revert");
+    return ok;
+}
+
+static uint32_t forward_get_property_list(void *instance) {
+    gdblood_cb_enter_thread();
+    uint32_t count = gdblood_hello_get_property_list(instance);
+    gdblood_cb_check_trap("get_property_list");
+    return count;
+}
+
+static void forward_free_property_list(void *instance, uint32_t count) {
+    gdblood_cb_enter_thread();
+    gdblood_hello_free_property_list(instance, count);
+    gdblood_cb_check_trap("free_property_list");
+}
+
+static uint8_t forward_validate_property(
+    void *instance, int32_t *variant_type, const void *name_sn,
+    uint32_t *hint, void *hint_string, uint32_t *usage) {
+    gdblood_cb_enter_thread();
+    uint8_t ok = gdblood_hello_validate_property(
+        instance, variant_type, name_sn, hint, hint_string, usage);
+    gdblood_cb_check_trap("validate_property");
+    return ok;
+}
+
+static void forward_notification(void *instance, int32_t what, uint8_t reversed) {
+    gdblood_cb_enter_thread();
+    gdblood_hello_notification(instance, what, reversed);
+    gdblood_cb_check_trap("notification");
+}
+
+static void forward_to_string(void *instance, uint8_t *r_is_valid, void *out_string) {
+    gdblood_cb_enter_thread();
+    gdblood_hello_to_string(instance, r_is_valid, out_string);
+    gdblood_cb_check_trap("to_string");
+}
+
+static void forward_reference(void *instance) {
+    gdblood_cb_enter_thread();
+    gdblood_hello_reference(instance);
+    gdblood_cb_check_trap("reference");
+}
+
+static void forward_unreference(void *instance) {
+    gdblood_cb_enter_thread();
+    gdblood_hello_unreference(instance);
+    gdblood_cb_check_trap("unreference");
+}
+
 static void forward_virtual_ready(void *instance, const void *const *args, void *ret) {
+    gdblood_cb_enter_thread();
     (void)ret;
     gdblood_hello_virtual_ready(instance, args ? args : &k_empty_args);
+    gdblood_cb_check_trap("virtual_ready");
 }
 
 static void forward_virtual_process(void *instance, const void *const *args, void *ret) {
+    gdblood_cb_enter_thread();
     (void)ret;
     gdblood_hello_virtual_process(instance, args ? args : &k_empty_args);
+    gdblood_cb_check_trap("virtual_process");
 }
 
 static int32_t forward_method_call(
     int64_t method_tag, void *instance, const void *const *args,
     int64_t arg_count, void *ret_var) {
-    return gdblood_hello_method_call(
+    gdblood_cb_enter_thread();
+    int32_t err = gdblood_hello_method_call(
         method_tag, instance, args ? args : &k_empty_args, arg_count,
         ret_var ? ret_var : (void *)k_empty_ret);
+    gdblood_cb_check_trap("method_call");
+    return err;
 }
 
 static void forward_method_ptrcall(
     int64_t method_tag, void *instance, const void *const *args, void *ret_ptr) {
+    gdblood_cb_enter_thread();
     gdblood_hello_method_ptrcall(
         method_tag, instance, args ? args : &k_empty_args,
         ret_ptr ? ret_ptr : (void *)k_empty_ret);
+    gdblood_cb_check_trap("method_ptrcall");
 }
 
 static gdblood_call_virtual_fn resolve_virtual_callback(
     int64_t class_tag, const void *name_sn, uint32_t hash) {
+    gdblood_cb_enter_thread();
     int32_t slot = gdblood_hello_select_virtual(class_tag, name_sn, hash);
+    gdblood_cb_check_trap("select_virtual");
     if (slot == 1) { return forward_virtual_ready; }
     if (slot == 2) { return forward_virtual_process; }
     return NULL;
@@ -147,18 +294,18 @@ uint8_t gdblood_hello_bootstrap(
     void *get_proc_address, void *library, void *r_initialization) {
     uint8_t ok = gdblood_sys_init(
         get_proc_address, library, r_initialization, 2,
-        gdblood_hello_on_init, gdblood_hello_on_deinit);
+        forward_on_init, forward_on_deinit);
     if (!ok) { return 0; }
     gdblood_sys_set_dispatch_callbacks(
-        gdblood_hello_create_instance, gdblood_hello_free_instance,
-        gdblood_hello_set_property, gdblood_hello_get_property,
-        resolve_virtual_callback, gdblood_hello_notification, forward_method_call);
+        forward_create_instance, forward_free_instance,
+        forward_set_property, forward_get_property,
+        resolve_virtual_callback, forward_notification, forward_method_call);
     gdblood_sys_set_extended_callbacks(
-        gdblood_hello_property_can_revert, gdblood_hello_property_get_revert,
-        gdblood_hello_to_string, gdblood_hello_reference, gdblood_hello_unreference,
+        forward_property_can_revert, forward_property_get_revert,
+        forward_to_string, forward_reference, forward_unreference,
         forward_method_ptrcall);
     gdblood_sys_set_lifecycle_callbacks(
-        gdblood_hello_recreate_instance, gdblood_hello_get_property_list,
-        gdblood_hello_free_property_list, gdblood_hello_validate_property, NULL, NULL);
+        forward_recreate_instance, forward_get_property_list,
+        forward_free_property_list, forward_validate_property, NULL, NULL);
     return 1;
 }

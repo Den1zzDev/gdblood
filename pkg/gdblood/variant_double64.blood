@@ -1,0 +1,247 @@
+namespace gdblood
+
+// Safe little-endian binary codecs for Godot `double_64` (`-DREAL_T_IS_DOUBLE`)
+// math structs, matching the C `_Static_assert` sizes in `gdextension_dispatch.c`:
+//   Vector2d=16, Rect2d=32, Vector3d=24, Transform2Dd=48, Vector4d=32,
+//   Planed=32, Quaterniond=32, Aabbd=48, Basisd=72, Transform3Dd=96, Projectiond=128.
+// Note: `Color` stays 4 x `f32` (16 bytes) in both `float_64` and `double_64`.
+
+@inline
+priv fn get_f64_le(data: [u8], at: u64) -> f64 {
+    std.f64.from_bits(std.bytes.load_u64_le(data, at))
+}
+
+@repr(C) @derive(Copy)
+pub struct Vector2d {
+    pub x: f64 = 0.0
+    pub y: f64 = 0.0
+}
+
+@repr(C) @derive(Copy)
+pub struct Rect2d {
+    pub position: Vector2d = Vector2d {}
+    pub size: Vector2d = Vector2d {}
+}
+
+@repr(C) @derive(Copy)
+pub struct Vector3d {
+    pub x: f64 = 0.0
+    pub y: f64 = 0.0
+    pub z: f64 = 0.0
+}
+
+@repr(C) @derive(Copy)
+pub struct Vector4d {
+    pub x: f64 = 0.0
+    pub y: f64 = 0.0
+    pub z: f64 = 0.0
+    pub w: f64 = 0.0
+}
+
+@repr(C) @derive(Copy)
+pub struct Transform2Dd {
+    pub x: Vector2d = Vector2d {}
+    pub y: Vector2d = Vector2d {}
+    pub origin: Vector2d = Vector2d {}
+}
+
+@repr(C) @derive(Copy)
+pub struct Planed {
+    pub normal: Vector3d = Vector3d {}
+    pub d: f64 = 0.0
+}
+
+@repr(C) @derive(Copy)
+pub struct Quaterniond {
+    pub x: f64 = 0.0
+    pub y: f64 = 0.0
+    pub z: f64 = 0.0
+    pub w: f64 = 1.0
+}
+
+@repr(C) @derive(Copy)
+pub struct Aabbd {
+    pub position: Vector3d = Vector3d {}
+    pub size: Vector3d = Vector3d {}
+}
+
+@repr(C)
+pub struct Basisd {
+    pub x: Vector3d = Vector3d {}
+    pub y: Vector3d = Vector3d {}
+    pub z: Vector3d = Vector3d {}
+}
+
+@repr(C)
+pub struct Transform3Dd {
+    pub basis: Basisd = Basisd {}
+    pub origin: Vector3d = Vector3d {}
+}
+
+@repr(C)
+pub struct Projectiond {
+    pub x: Vector4d = Vector4d {}
+    pub y: Vector4d = Vector4d {}
+    pub z: Vector4d = Vector4d {}
+    pub w: Vector4d = Vector4d {}
+}
+
+// --- Encoders ---
+
+@inline
+pub fn encode_vector2_double64_into(mut dst: [u8], v: Vector2d) {
+    std.bytes.store_u64_le_slice(mut dst, 0, std.f64.to_bits(v.x))
+    std.bytes.store_u64_le_slice(mut dst, 8, std.f64.to_bits(v.y))
+}
+
+@inline
+pub fn encode_rect2_double64_into(mut dst: [u8], v: Rect2d) {
+    std.bytes.store_u64_le_slice(mut dst, 0, std.f64.to_bits(v.position.x))
+    std.bytes.store_u64_le_slice(mut dst, 8, std.f64.to_bits(v.position.y))
+    std.bytes.store_u64_le_slice(mut dst, 16, std.f64.to_bits(v.size.x))
+    std.bytes.store_u64_le_slice(mut dst, 24, std.f64.to_bits(v.size.y))
+}
+
+@inline
+pub fn encode_vector3_double64_into(mut dst: [u8], v: Vector3d) {
+    std.bytes.store_u64_le_slice(mut dst, 0, std.f64.to_bits(v.x))
+    std.bytes.store_u64_le_slice(mut dst, 8, std.f64.to_bits(v.y))
+    std.bytes.store_u64_le_slice(mut dst, 16, std.f64.to_bits(v.z))
+}
+
+@inline
+pub fn encode_vector4_double64_into(mut dst: [u8], v: Vector4d) {
+    std.bytes.store_u64_le_slice(mut dst, 0, std.f64.to_bits(v.x))
+    std.bytes.store_u64_le_slice(mut dst, 8, std.f64.to_bits(v.y))
+    std.bytes.store_u64_le_slice(mut dst, 16, std.f64.to_bits(v.z))
+    std.bytes.store_u64_le_slice(mut dst, 24, std.f64.to_bits(v.w))
+}
+
+@inline
+pub fn encode_transform2d_double64_into(mut dst: [u8], v: Transform2Dd) {
+    encode_vector2_double64_into(mut dst[0..16], v.x)
+    encode_vector2_double64_into(mut dst[16..32], v.y)
+    encode_vector2_double64_into(mut dst[32..48], v.origin)
+}
+
+@inline
+pub fn encode_plane_double64_into(mut dst: [u8], v: Planed) {
+    encode_vector3_double64_into(mut dst[0..24], v.normal)
+    std.bytes.store_u64_le_slice(mut dst, 24, std.f64.to_bits(v.d))
+}
+
+@inline
+pub fn encode_quaternion_double64_into(mut dst: [u8], v: Quaterniond) {
+    std.bytes.store_u64_le_slice(mut dst, 0, std.f64.to_bits(v.x))
+    std.bytes.store_u64_le_slice(mut dst, 8, std.f64.to_bits(v.y))
+    std.bytes.store_u64_le_slice(mut dst, 16, std.f64.to_bits(v.z))
+    std.bytes.store_u64_le_slice(mut dst, 24, std.f64.to_bits(v.w))
+}
+
+@inline
+pub fn encode_aabb_double64_into(mut dst: [u8], v: Aabbd) {
+    encode_vector3_double64_into(mut dst[0..24], v.position)
+    encode_vector3_double64_into(mut dst[24..48], v.size)
+}
+
+@inline
+pub fn encode_basis_double64_into(mut dst: [u8], v: Basisd) {
+    encode_vector3_double64_into(mut dst[0..24], v.x)
+    encode_vector3_double64_into(mut dst[24..48], v.y)
+    encode_vector3_double64_into(mut dst[48..72], v.z)
+}
+
+@inline
+pub fn encode_transform3d_double64_into(mut dst: [u8], v: Transform3Dd) {
+    encode_basis_double64_into(mut dst[0..72], v.basis)
+    encode_vector3_double64_into(mut dst[72..96], v.origin)
+}
+
+@inline
+pub fn encode_projection_double64_into(mut dst: [u8], v: Projectiond) {
+    encode_vector4_double64_into(mut dst[0..32], v.x)
+    encode_vector4_double64_into(mut dst[32..64], v.y)
+    encode_vector4_double64_into(mut dst[64..96], v.z)
+    encode_vector4_double64_into(mut dst[96..128], v.w)
+}
+
+// --- Decoders ---
+
+pub fn decode_vector2_double64(data: [u8]) -> Vector2d {
+    Vector2d { x: get_f64_le(data, 0), y: get_f64_le(data, 8) }
+}
+
+pub fn decode_rect2_double64(data: [u8]) -> Rect2d {
+    Rect2d {
+        position: decode_vector2_double64(data[0..16])
+        size: decode_vector2_double64(data[16..32])
+    }
+}
+
+pub fn decode_vector3_double64(data: [u8]) -> Vector3d {
+    Vector3d { x: get_f64_le(data, 0), y: get_f64_le(data, 8), z: get_f64_le(data, 16) }
+}
+
+pub fn decode_vector4_double64(data: [u8]) -> Vector4d {
+    Vector4d {
+        x: get_f64_le(data, 0)
+        y: get_f64_le(data, 8)
+        z: get_f64_le(data, 16)
+        w: get_f64_le(data, 24)
+    }
+}
+
+pub fn decode_transform2d_double64(data: [u8]) -> Transform2Dd {
+    Transform2Dd {
+        x: decode_vector2_double64(data[0..16])
+        y: decode_vector2_double64(data[16..32])
+        origin: decode_vector2_double64(data[32..48])
+    }
+}
+
+pub fn decode_plane_double64(data: [u8]) -> Planed {
+    Planed {
+        normal: decode_vector3_double64(data[0..24])
+        d: get_f64_le(data, 24)
+    }
+}
+
+pub fn decode_quaternion_double64(data: [u8]) -> Quaterniond {
+    Quaterniond {
+        x: get_f64_le(data, 0)
+        y: get_f64_le(data, 8)
+        z: get_f64_le(data, 16)
+        w: get_f64_le(data, 24)
+    }
+}
+
+pub fn decode_aabb_double64(data: [u8]) -> Aabbd {
+    Aabbd {
+        position: decode_vector3_double64(data[0..24])
+        size: decode_vector3_double64(data[24..48])
+    }
+}
+
+pub fn decode_basis_double64(data: [u8]) -> Basisd {
+    Basisd {
+        x: decode_vector3_double64(data[0..24])
+        y: decode_vector3_double64(data[24..48])
+        z: decode_vector3_double64(data[48..72])
+    }
+}
+
+pub fn decode_transform3d_double64(data: [u8]) -> Transform3Dd {
+    Transform3Dd {
+        basis: decode_basis_double64(data[0..72])
+        origin: decode_vector3_double64(data[72..96])
+    }
+}
+
+pub fn decode_projection_double64(data: [u8]) -> Projectiond {
+    Projectiond {
+        x: decode_vector4_double64(data[0..32])
+        y: decode_vector4_double64(data[32..64])
+        z: decode_vector4_double64(data[64..96])
+        w: decode_vector4_double64(data[96..128])
+    }
+}

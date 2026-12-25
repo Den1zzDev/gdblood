@@ -48,16 +48,25 @@ func _ready() -> void:
 
 	var found_export := false
 	var found_target := false
+	var found_dynamic := false
 	for prop in _spinner.get_property_list():
 		if prop.name == "spin_speed" and (prop.usage & PROPERTY_USAGE_EDITOR) != 0 and (prop.usage & PROPERTY_USAGE_STORAGE) != 0:
 			found_export = true
 		if prop.name == "target_node" and prop.type == TYPE_OBJECT and prop.class_name == "Node2D":
 			found_target = true
+		if prop.name == "runtime_tag" and prop.type == TYPE_STRING:
+			found_dynamic = true
 	if not found_export:
 		_fail("spin_speed is not exposed as an exported property")
 		return
 	if not found_target:
 		_fail("target_node is not exposed as a typed Node2D Object property")
+		return
+	if not found_dynamic:
+		_fail("runtime_tag dynamic property from get_property_list was not exposed")
+		return
+	if _spinner.get("runtime_tag") != "blood-v0.1.0":
+		_fail("expected runtime_tag='blood-v0.1.0', got %s" % _spinner.get("runtime_tag"))
 		return
 
 	_spinner.set("spin_speed", 4.0)

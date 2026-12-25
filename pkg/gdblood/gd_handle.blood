@@ -88,6 +88,41 @@ pub fn Gd.cast_to_raw<T, U>(handle: Gd<T>, class_tag: std.ffi.MutPtr<u8>) -> Opt
     }
 }
 
+/// Attaches a tagged opaque pointer binding to a Godot object using no-op lifecycle callbacks.
+@inline
+pub fn Gd.set_instance_binding<T>(
+    handle: Gd<T>,
+    token: std.ffi.MutPtr<u8>,
+    binding: std.ffi.MutPtr<u8>,
+) needs { gdblood_sys.GdExtensionDispatch } {
+    if !handle.raw.is_null() {
+        gdblood_sys.GdExtensionDispatch.object_set_instance_binding_simple(handle.raw, token, binding)
+    }
+}
+
+/// Retrieves a tagged opaque pointer binding previously attached with `set_instance_binding`.
+@inline
+pub fn Gd.get_instance_binding<T>(
+    handle: Gd<T>,
+    token: std.ffi.MutPtr<u8>,
+) -> Option<std.ffi.MutPtr<u8>> needs { gdblood_sys.GdExtensionDispatch } {
+    if handle.raw.is_null() {
+        return .None
+    }
+    gdblood_sys.GdExtensionDispatch.object_get_instance_binding_simple(handle.raw, token)
+}
+
+/// Detaches and frees an opaque instance binding on a Godot object.
+@inline
+pub fn Gd.free_instance_binding<T>(
+    handle: Gd<T>,
+    token: std.ffi.MutPtr<u8>,
+) needs { gdblood_sys.GdExtensionDispatch } {
+    if !handle.raw.is_null() {
+        gdblood_sys.GdExtensionDispatch.object_free_instance_binding(handle.raw, token)
+    }
+}
+
 /// Linear owning handle for Godot `RefCounted` objects (686 of 1,069 classes).
 ///
 /// Because Blood has no implicit `Drop`, marking `GdRef<T>` as `linear` lets the

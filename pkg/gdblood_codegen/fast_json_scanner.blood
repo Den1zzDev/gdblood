@@ -1,0 +1,382 @@
+namespace gdblood_codegen
+
+// AVX2-assisted pure-Blood JSON span scanner used by `parse_extension_api_filtered`.
+// Skips non-allowlisted `classes` and `builtin_classes` entries in Godot's 6.8 MB
+// `extension_api.json` with zero heap allocations and zero redundant AST construction.
+
+@inline
+priv fn is_json_ws(b: u8) -> bool {
+    b == 32 || b == 10 || b == 13 || b == 9
+}
+
+@inline
+priv fn skip_ws(buf: [u8], start: u64) -> u64 {
+    let n = buf.len()
+    let i = start
+    while i < n && is_json_ws(buf[i]) {
+        i += 1
+    }
+    i
+}
+
+/// Advances past a JSON string starting at `open_quote` (buf[open_quote] == '"').
+/// Returns the index immediately after the closing '"', or `buf.len()` on error.
+@inline
+priv fn skip_json_string(buf: [u8], open_quote: u64) -> u64 {
+    let n = buf.len()
+    let i = open_quote + 1
+    while i < n {
+        let hit = std.bytes.find_byte2(buf, i, n, 34u8, 92u8)
+        if hit >= n {
+            return n
+        }
+        if buf[hit] == 34u8 {
+            return hit + 1
+        }
+        // Skip backslash + escaped byte.
+        i = hit + 2
+    }
+    n
+}
+
+/// Scans a JSON object or array starting at `open_pos` (`'{'` or `'['`).
+/// Uses 32-byte SIMD (`u8x32`) to skip non-structural bytes outside strings.
+/// Returns the index immediately after the matching closing delimiter, or `buf.len()`.
+priv fn skip_json_balanced(buf: [u8], open_pos: u64, open_ch: u8, close_ch: u8) -> u64 {
+    let n = buf.len()
+    let i = open_pos + 1
+    let depth: u64 = 1
+    let v_quote = std.simd.u8x32.splat(34u8)
+    let v_open = std.simd.u8x32.splat(open_ch)
+    let v_close = std.simd.u8x32.splat(close_ch)
+    while i < n {
+        while i + 32 <= n {
+            let chunk = std.simd.u8x32.load_slice(buf, i)
+            let m = std.simd.boolx32.bitmask(
+                (chunk == v_quote) | (chunk == v_open) | (chunk == v_close),
+            )
+            if m != 0 {
+                i += std.u32.trailing_zeros(m).to_u64()
+                break
+            }
+            i += 32
+        }
+        if i >= n {
+            return n
+        }
+        let b = buf[i]
+        if b == 34u8 {
+            i = skip_json_string(buf, i)
+        } else if b == open_ch {
+            depth += 1
+            i += 1
+        } else if b == close_ch {
+            depth -= 1
+            i += 1
+            if depth == 0 {
+                return i
+            }
+        } else {
+            i += 1
+        }
+    }
+    n
+}
+
+/// Advances past any JSON value starting at `start` (after skipping whitespace).
+priv fn skip_json_value_fast(buf: [u8], start: u64) -> u64 {
+    let n = buf.len()
+    let i = skip_ws(buf, start)
+    if i >= n {
+        return n
+    }
+    let b = buf[i]
+    if b == 34u8 {
+        skip_json_string(buf, i)
+    } else if b == 123u8 {
+        skip_json_balanced(buf, i, 123u8, 125u8)
+    } else if b == 91u8 {
+        skip_json_balanced(buf, i, 91u8, 93u8)
+    } else {
+        let j = i + 1
+        while j < n {
+            let c = buf[j]
+            if c == 44u8 || c == 125u8 || c == 93u8 || is_json_ws(c) {
+                break
+            }
+            j += 1
+        }
+        j
+    }
+}
+
+/// Extracts `(raw_start, raw_end)` of top-level sections and element spans for
+/// allowlisted parsing. Falls back cleanly to full `parse_extension_api` if malformed.
+@derive(Copy)
+priv struct RawSpan {
+    start: u64
+    end: u64
+}
+
+@inline
+priv fn decode_span_or_empty(buf: [u8], sp: RawSpan) -> Option<str> {
+    let s = std.text.from_utf8_slice(buf[sp.start..sp.end]) catch {
+        Malformed { .. } => return .None
+    }
+    .Some(move s)
+}
+
+@inline
+priv fn slice_eq(buf: [u8], start: u64, end: u64, expected: str) -> bool {
+    let eb: [u8] = expected
+    buf[start..end] == eb
+}
+
+/// Reads the string value of an object's `"name"` field (and optional `"inherits"`).
+/// Stops scanning as soon as both are found, assuming unescaped ASCII class names.
+priv fn peek_object_identity(buf: [u8], obj_start: u64, obj_end: u64, want_inherits: bool) -> (RawSpan, RawSpan, bool) {
+    let name = RawSpan { start: 0, end: 0 }
+    let inherits = RawSpan { start: 0, end: 0 }
+    let got_name = false
+    let got_inherits = !want_inherits
+    let i = skip_ws(buf, obj_start + 1)
+    while i < obj_end {
+        if buf[i] == 125u8 {
+            break
+        }
+        if buf[i] == 44u8 {
+            i = skip_ws(buf, i + 1)
+            continue
+        }
+        if buf[i] != 34u8 {
+            return (name, inherits, false)
+        }
+        let key_s = i + 1
+        let key_after = skip_json_string(buf, i)
+        if key_after > obj_end || key_after < key_s + 1 {
+            return (name, inherits, false)
+        }
+        let key_e = key_after - 1
+        let j = skip_ws(buf, key_after)
+        if j >= obj_end || buf[j] != 58u8 {
+            return (name, inherits, false)
+        }
+        let val_s = skip_ws(buf, j + 1)
+        if slice_eq(buf, key_s, key_e, "name") && val_s < obj_end && buf[val_s] == 34u8 {
+            let val_after = skip_json_string(buf, val_s)
+            if val_after <= obj_end && val_after >= val_s + 2 {
+                name = RawSpan { start: val_s + 1, end: val_after - 1 }
+                got_name = true
+                i = skip_ws(buf, val_after)
+                if got_name && got_inherits {
+                    return (name, inherits, true)
+                }
+                continue
+            }
+            return (name, inherits, false)
+        }
+        if want_inherits && slice_eq(buf, key_s, key_e, "inherits") && val_s < obj_end && buf[val_s] == 34u8 {
+            let val_after = skip_json_string(buf, val_s)
+            if val_after <= obj_end && val_after >= val_s + 2 {
+                inherits = RawSpan { start: val_s + 1, end: val_after - 1 }
+                got_inherits = true
+                i = skip_ws(buf, val_after)
+                if got_name && got_inherits {
+                    return (name, inherits, true)
+                }
+                continue
+            }
+            return (name, inherits, false)
+        }
+        i = skip_ws(buf, skip_json_value_fast(buf, val_s))
+    }
+    (name, inherits, got_name)
+}
+
+/// Fast allowlist-aware parser for Godot's 6.8 MB `extension_api.json`.
+/// Parses all 10 top-level schema sections, expands class parent closure over the
+/// full 1,069-class inheritance graph, and only allocates AST nodes for allowlisted
+/// engine classes and builtin method types. Falls back to `parse_extension_api` if
+/// the input deviates from standard JSON layout.
+pub fn parse_extension_api_filtered(
+    json_bytes: [u8],
+    allow_builtin_methods: Set<str>,
+    initial_classes: Vec<str>,
+    close_parents: bool,
+) -> (ExtensionApi, Vec<str>, u64, u64) fails { std.json.Bad } {
+    let n = json_bytes.len()
+    let i = skip_ws(json_bytes, 0)
+    if i >= n || json_bytes[i] != 123u8 {
+        let full = parse_extension_api(json_bytes)?
+        return (move full, initial_classes.clone(), 0, 0)
+    }
+
+    let api = ExtensionApi {}
+    let total_classes: u64 = 0
+    let total_builtins: u64 = 0
+    let resolved_classes: Vec<str> = []
+
+    i = skip_ws(json_bytes, i + 1)
+    while i < n {
+        if json_bytes[i] == 125u8 {
+            break
+        }
+        if json_bytes[i] == 44u8 {
+            i = skip_ws(json_bytes, i + 1)
+            continue
+        }
+        if json_bytes[i] != 34u8 {
+            let full = parse_extension_api(json_bytes)?
+            return (move full, initial_classes.clone(), 0, 0)
+        }
+        let key_s = i + 1
+        let key_after = skip_json_string(json_bytes, i)
+        if key_after > n || key_after < key_s + 1 {
+            let full = parse_extension_api(json_bytes)?
+            return (move full, initial_classes.clone(), 0, 0)
+        }
+        let key_e = key_after - 1
+        let j = skip_ws(json_bytes, key_after)
+        if j >= n || json_bytes[j] != 58u8 {
+            let full = parse_extension_api(json_bytes)?
+            return (move full, initial_classes.clone(), 0, 0)
+        }
+        let val_s = skip_ws(json_bytes, j + 1)
+        let val_e = skip_json_value_fast(json_bytes, val_s)
+        if val_e > n || val_e <= val_s {
+            let full = parse_extension_api(json_bytes)?
+            return (move full, initial_classes.clone(), 0, 0)
+        }
+
+        if slice_eq(json_bytes, key_s, key_e, "header") {
+            api.header = parse_header(std.json.Cursor.new(json_bytes[val_s..val_e]))?
+        } else if slice_eq(json_bytes, key_s, key_e, "builtin_class_sizes") {
+            api.builtin_class_sizes = parse_builtin_size_configs(std.json.Cursor.new(json_bytes[val_s..val_e]))?
+        } else if slice_eq(json_bytes, key_s, key_e, "builtin_class_member_offsets") {
+            api.builtin_class_member_offsets = parse_builtin_member_offsets(std.json.Cursor.new(json_bytes[val_s..val_e]))?
+        } else if slice_eq(json_bytes, key_s, key_e, "global_constants") {
+            api.global_constants = parse_global_constants(std.json.Cursor.new(json_bytes[val_s..val_e]))?
+        } else if slice_eq(json_bytes, key_s, key_e, "global_enums") {
+            api.global_enums = parse_enum_list(std.json.Cursor.new(json_bytes[val_s..val_e]))?
+        } else if slice_eq(json_bytes, key_s, key_e, "utility_functions") {
+            api.utility_functions = parse_utility_functions(std.json.Cursor.new(json_bytes[val_s..val_e]))?
+        } else if slice_eq(json_bytes, key_s, key_e, "singletons") {
+            api.singletons = parse_singletons(std.json.Cursor.new(json_bytes[val_s..val_e]))?
+        } else if slice_eq(json_bytes, key_s, key_e, "native_structures") {
+            api.native_structures = parse_native_structures(std.json.Cursor.new(json_bytes[val_s..val_e]))?
+        } else if slice_eq(json_bytes, key_s, key_e, "builtin_classes") {
+            let p = skip_ws(json_bytes, val_s + 1)
+            while p < val_e {
+                if json_bytes[p] == 93u8 {
+                    break
+                }
+                if json_bytes[p] == 44u8 {
+                    p = skip_ws(json_bytes, p + 1)
+                    continue
+                }
+                let elem_e = skip_json_value_fast(json_bytes, p)
+                if json_bytes[p] != 123u8 || elem_e > val_e {
+                    break
+                }
+                total_builtins += 1
+                let (name_sp, _, ok) = peek_object_identity(json_bytes, p, elem_e, false)
+                if ok {
+                    let .Some(bname) = decode_span_or_empty(json_bytes, name_sp) else {
+                        let full = parse_extension_api(json_bytes)?
+                        return (move full, initial_classes.clone(), 0, 0)
+                    }
+                    if allow_builtin_methods.contains(bname) {
+                        api.builtin_classes.push(parse_builtin_class_obj(std.json.Cursor.new(json_bytes[p..elem_e]))?)
+                    }
+                }
+                p = skip_ws(json_bytes, elem_e)
+            }
+        } else if slice_eq(json_bytes, key_s, key_e, "classes") {
+            // Pass 1: collect (name, inherits, raw span) with zero method/arg allocations.
+            let spans: Vec<RawSpan> = []
+            let parent_map: Map<str, str> = Map.new()
+            let span_map: Map<str, u64> = Map.new()
+            let p = skip_ws(json_bytes, val_s + 1)
+            while p < val_e {
+                if json_bytes[p] == 93u8 {
+                    break
+                }
+                if json_bytes[p] == 44u8 {
+                    p = skip_ws(json_bytes, p + 1)
+                    continue
+                }
+                let elem_e = skip_json_value_fast(json_bytes, p)
+                if json_bytes[p] != 123u8 || elem_e > val_e {
+                    break
+                }
+                total_classes += 1
+                let (name_sp, inh_sp, ok) = peek_object_identity(json_bytes, p, elem_e, true)
+                if ok {
+                    let .Some(cname) = decode_span_or_empty(json_bytes, name_sp) else {
+                        let full = parse_extension_api(json_bytes)?
+                        return (move full, initial_classes.clone(), 0, 0)
+                    }
+                    let inh = if inh_sp.end > inh_sp.start {
+                        let .Some(ival) = decode_span_or_empty(json_bytes, inh_sp) else {
+                            let full = parse_extension_api(json_bytes)?
+                            return (move full, initial_classes.clone(), 0, 0)
+                        }
+                        move ival
+                    } else {
+                        ""
+                    }
+                    let idx_pos = spans.len()
+                    spans.push(RawSpan { start: p, end: elem_e })
+                    if cname != "" {
+                        if inh != "" {
+                            parent_map.insert(cname.clone(), move inh)
+                        }
+                        span_map.insert(move cname, idx_pos)
+                    }
+                }
+                p = skip_ws(json_bytes, elem_e)
+            }
+
+            // Expand parent closure in base-first order matching `close_engine_class_parents`.
+            if close_parents {
+                let seen: Set<str> = Set.new()
+                let expanded: Vec<str> = []
+                let queue: Vec<str> = []
+                for name in initial_classes {
+                    queue.push(name.clone())
+                }
+                while !queue.is_empty() {
+                    let cur = queue.pop() ?? ""
+                    if cur == "" || seen.contains(cur) || !span_map.contains(cur) {
+                        continue
+                    }
+                    let _ = seen.insert(cur.clone())
+                    if parent_map.get_view(cur) is .Some(pv) {
+                        let pstr = pv.to_owned()
+                        if pstr != "" && !seen.contains(pstr) {
+                            queue.push(move pstr)
+                        }
+                    }
+                    expanded.push(move cur)
+                }
+                expanded.reverse()
+                resolved_classes = move expanded
+            } else {
+                for name in initial_classes {
+                    resolved_classes.push(name.clone())
+                }
+            }
+
+            // Pass 2: parse only the selected class objects via `std.json.Cursor`.
+            for name in resolved_classes {
+                if span_map.lookup(name) is .Some(sidx) {
+                    let sp = spans[sidx]
+                    api.classes.push(parse_class_obj(std.json.Cursor.new(json_bytes[sp.start..sp.end]))?)
+                }
+            }
+        }
+        i = skip_ws(json_bytes, val_e)
+    }
+
+    (move api, move resolved_classes, total_classes, total_builtins)
+}

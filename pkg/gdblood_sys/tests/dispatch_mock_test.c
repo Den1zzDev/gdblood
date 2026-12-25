@@ -1251,6 +1251,18 @@ int main(void) {
     assert(stored_obj == (void *)(uintptr_t)0x7777);
     gdblood_sys_variant_destroy(var_buf);
 
+    // Fused ptr_array_read_* helpers (single C-ABI crossing for callback arguments).
+    double arg_d = 3.5;
+    int64_t arg_i = -42;
+    void *arg_p = (void *)(uintptr_t)0xCAFE;
+    const void *fused_args[4] = { &arg_d, &arg_i, &arg_p, NULL };
+    assert(gdblood_sys_ptr_array_read_f64(fused_args, 0) == 3.5);
+    assert(gdblood_sys_ptr_array_read_i64(fused_args, 1) == -42);
+    assert(gdblood_sys_ptr_array_read_ptr(fused_args, 2) == arg_p);
+    assert(gdblood_sys_ptr_array_read_f64(fused_args, 3) == 0.0);
+    assert(gdblood_sys_ptr_array_read_i64(fused_args, -1) == 0);
+    assert(gdblood_sys_ptr_array_read_ptr(NULL, 0) == NULL);
+
     // Reset main thread caches and verify zero leaked Variants, Strings, or StringNames.
     gdblood_sys_reset_thread_caches();
     assert(g_live_variants == 0);

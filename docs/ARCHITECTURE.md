@@ -56,8 +56,9 @@ Blood `cdylib` builds enforce three rules at the C boundary:
 - **Single-pointer `@ptr` buffers**: `extern service GdExtensionDispatch` annotates slice parameters with `@ptr [u8]` and `@ptr mut [u8]` so Blood slices and `Bytes` pass to C directly.
 - **Zero-copy strings**: Runtime, codegen, and example code slice strings via `let b: [u8] = s` rather than `std.bytes.of_str(s)` (`0` calls remain in `pkg/gdblood/` and `examples/`). Hot zero-argument string returns copy directly into a caller stack buffer (`ptrcall_slot_string_0_into_fast`), and cold Godot UTF-8 reads fall back to a single `Bytes.zeroed` buffer.
 - **Inline handles**: `GdString`, `GdVariant`, `GdArray`, `GdDictionary`, and `GdPackedArray` are inline fixed-size `@repr(C)` byte structs (8/40/8/8/24 B, 8-byte aligned) with zero hidden heap headers; `GdRef<T>` remains a linear owning handle.
+- **Pure-Blood math & utilities**: `pkg/gdblood/godot_math.blood` implements all 167 emitted const math methods (`Vector2`, `Rect2`, `Vector3`, `Transform2D`, `Quaternion`, `Color`) and 68 of 102 `GodotUtility` functions in pure Blood with `@inline` and zero `needs { GdExtensionDispatch }`, eliminating 128-byte stack buffer marshaling and C-ABI crossings for math-heavy gameplay code.
 - **Linear ownership types**: `gdblood.GdRef<T>` and the container handles enforce explicit `release` or ownership transfer, so the compiler rejects leaked handles.
-- **Single-crossing C fast paths**: Generated method/utility/builtin calls select direct `*_fast` C helpers when signatures match, fused `variant_load_slot_*`/`variant_store_slot_*` helpers handle property slot conversions, and direct container/signal helpers avoid temporary `Variant` handles. Staged fallback paths remain for uncommon signatures. Because Godot `4.8`'s `classdb_construct_object3("RefCounted")` starts with `ref_count() == 1`, `GdRef.construct` calls `init_ref()` only when `ref_count() == 0`. `gdextension_dispatch.c` resolves the four `mb_ref_*` method binds lazily on first use because `ClassDB` may not expose `RefCounted` during `library_init`.
+- **Single-crossing C fast paths**: Generated method/utility/builtin calls select direct `*_fast` C helpers when signatures match, fused `variant_load_slot_*`/`variant_store_slot_*` helpers handle property slot conversions, fused `ptr_array_read_{f64,i64,ptr}` helpers cut callback argument reads from two crossings to one, and direct container/signal helpers avoid temporary `Variant` handles. Staged fallback paths remain for uncommon signatures. Because Godot `4.8`'s `classdb_construct_object3("RefCounted")` starts with `ref_count() == 1`, `GdRef.construct` calls `init_ref()` only when `ref_count() == 0`. `gdextension_dispatch.c` resolves the four `mb_ref_*` method binds lazily on first use because `ClassDB` may not expose `RefCounted` during `library_init`.
 
 For per-instance data, `gdblood_hello_create_instance` allocates a 56 B `@repr(C)`-matched buffer via Godot's `mem_alloc2`. It checks both `owner` and `state_raw` for `NULL`, destroys `owner` if allocation fails, initializes `HelloSpinnerState`, and attaches it with `object_set_instance`. `encode_into`/`decode` and `load_state`/`store_state` use stack buffers and copy all 56 B in one C call (`slot_copy_out`/`slot_copy_in`), with zero per-update heap allocation; `gdblood_hello_free_instance` frees the buffer with `mem_free2`.
 
@@ -113,3 +114,18 @@ These measurements track internal `gdblood` changes between commits [`e05b783`](
 | `libhello_gdblood.so` size | 163.4 KB | not measured | 277.2 KB | +69.6% | 28 to 84 procs, 148 to 285 symbols |
 
 Across `pkg/gdblood/` and `examples/hello_gdblood/`, calls to `std.bytes.of_str` dropped from 591 to 0. On `e05b783`, `blood build --emit cdylib` produced byte-identical `163,416 B` binaries with default flags and `--release --opt 3 --lto thin`, while `--dev` produced `306,560 B`. With inline handles, fused property helpers, generated single-call fast paths, hidden C visibility, and the 19 alignment-safe memory/slot accessors in `gdextension_dispatch.c`, `load_state`/`store_state` no longer allocate temporary `Bytes` buffers per update and the package stays usable as an external dependency on Blood `0.0.22` (which rejects `std.Unsafe` in external packages).
+
+### Pure-Blood & SIMD codegen optimization pass (Blood `0.0.22`)
+
+Measured on Linux `x86_64` (AMD Ryzen AI MAX+ 395) with `blood profile --release` (median of 6 + 1 warmup) for `gdblood_codegen.main` and a 4M-iteration C11 microbenchmark for `gdextension_dispatch.c`:
+
+| Benchmark | Before | After | Change | Details |
+| --- | ---: | ---: | ---: | --- |
+| `gdblood_codegen.main` wall time | `37.82 ms` | **`9.68 ms`** | **3.91x faster** (`-74.41%`) | AVX2 `u8x32` JSON span scanner (`fast_json_scanner.blood`) |
+| `gdblood_codegen.main` cycles | `126.96M` | **`40.80M`** | **`-67.87%`** | Skips non-allowlisted classes & builtins with 0 AST allocs |
+| `gdblood_codegen.main` instructions | `310.06M` | **`102.65M`** | **`-66.89%`** | Direct slice `key_eq`, fewer `std.json.Cursor` skips |
+| `gdblood_codegen.main` heap allocs | `40.9K` | **`12.7K`** | **`-28,229` allocs** | RSS `18.6 MiB` -> `10.3 MiB` (`-44.6%`) |
+| C11 `ptrcall_void_string_name` (8 names) | `29.61 ms` (`7.40 ns/op`) | **`23.88 ms` (`5.97 ns/op`)** | **`-19.4%`** | 32-slot direct-mapped `64B` recent-name cache + inline `g_tls` |
+| C11 `emit_signal_f64_i64_fast` | `48.29 ms` (`12.07 ns/op`) | **`43.48 ms` (`10.87 ns/op`)** | **`-10.0%`** | Inline `g_tls` + `gdblood_destroy_variant_local` (no trailing `memset`) |
+| C11 `sn_equals` (8 names) | `16.91 ms` (`4.23 ns/op`) | **`16.10 ms` (`4.03 ns/op`)** | **`-4.8%`** | `uint64_t` raw handle comparison + 1-cache-line slots |
+| `libhello_gdblood.so` size | `316K` | **`315K`** (`322,136 B`) | `-1K` | `--release --opt 3 --lto thin` |

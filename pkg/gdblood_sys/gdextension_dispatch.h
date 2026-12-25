@@ -52,57 +52,9 @@ typedef struct { uint64_t opaque[2]; } gdblood_signal_t;
 typedef struct { uint64_t opaque[2]; } gdblood_packed_array_t;
 typedef struct { uint64_t opaque[GDBLOOD_VARIANT_WORDS]; } gdblood_variant_t;
 
-// Callback signatures implemented in Blood via @c_fn or @export.
-typedef void (*gdblood_init_level_fn)(int32_t level);
-typedef void (*gdblood_deinit_level_fn)(int32_t level);
-typedef void *(*gdblood_create_instance_fn)(int64_t class_tag, uint8_t notify_postinitialize);
-typedef void (*gdblood_free_instance_fn)(int64_t class_tag, void *instance);
-typedef void *(*gdblood_recreate_instance_fn)(int64_t class_tag, void *object_ptr);
-typedef uint8_t (*gdblood_set_property_fn)(void *instance, const void *name_sn, const void *value_var);
-typedef uint8_t (*gdblood_get_property_fn)(void *instance, const void *name_sn, void *ret_var);
-typedef uint8_t (*gdblood_property_can_revert_fn)(void *instance, const void *name_sn);
-typedef uint8_t (*gdblood_property_get_revert_fn)(void *instance, const void *name_sn, void *ret_var);
-typedef uint32_t (*gdblood_get_property_list_fn)(void *instance);
-typedef void (*gdblood_free_property_list_fn)(void *instance, uint32_t count);
-typedef uint8_t (*gdblood_validate_property_fn)(
-    void *instance,
-    int32_t *variant_type,
-    const void *name_sn,
-    uint32_t *hint,
-    void *hint_string,
-    uint32_t *usage);
-typedef void (*gdblood_notification_fn)(void *instance, int32_t what, uint8_t reversed);
-typedef void (*gdblood_to_string_fn)(void *instance, uint8_t *r_is_valid, void *out_string);
-typedef void (*gdblood_reference_fn)(void *instance);
-typedef void (*gdblood_unreference_fn)(void *instance);
-typedef void (*gdblood_call_virtual_fn)(void *instance, const void *const *args, void *ret);
-typedef gdblood_call_virtual_fn (*gdblood_get_virtual_fn)(
-    int64_t class_tag, const void *name_sn, uint32_t hash);
-typedef void *(*gdblood_get_virtual_call_data_fn)(
-    int64_t class_tag, const void *name_sn, uint32_t hash);
-typedef void (*gdblood_call_virtual_with_data_fn)(
-    void *instance, const void *name_sn, void *virtual_userdata,
-    const void *const *args, void *ret);
-typedef int32_t (*gdblood_method_call_fn)(
-    int64_t method_tag,
-    void *instance,
-    const void *const *args,
-    int64_t arg_count,
-    void *ret_var);
-typedef void (*gdblood_method_ptrcall_fn)(
-    int64_t method_tag,
-    void *instance,
-    const void *const *args,
-    void *ret_ptr);
+#include "gdextension_callbacks.h"
 
-// Initialization and diagnostics.
-uint8_t gdblood_sys_init(
-    void *get_proc_address,
-    void *library,
-    void *r_initialization,
-    int32_t min_level,
-    gdblood_init_level_fn on_init,
-    gdblood_deinit_level_fn on_deinit);
+// Initialization diagnostics.
 
 uint8_t gdblood_sys_is_single_precision(void);
 uint32_t gdblood_sys_real_size(void);
@@ -291,29 +243,6 @@ int64_t gdblood_sys_refcounted_get_reference_count(void *object_ptr);
 
 void gdblood_sys_editor_add_plugin(const uint8_t *class_name, size_t class_len);
 void gdblood_sys_editor_remove_plugin(const uint8_t *class_name, size_t class_len);
-
-// Typed ptrcall helpers (direct MethodBind*).
-void gdblood_sys_ptrcall_void_0(void *method_bind, void *object_ptr);
-void gdblood_sys_ptrcall_void_f64(void *method_bind, void *object_ptr, double value);
-double gdblood_sys_ptrcall_f64_0(void *method_bind, void *object_ptr);
-void gdblood_sys_ptrcall_void_i64(void *method_bind, void *object_ptr, int64_t value);
-int64_t gdblood_sys_ptrcall_i64_0(void *method_bind, void *object_ptr);
-void gdblood_sys_ptrcall_void_bool(void *method_bind, void *object_ptr, uint8_t value);
-uint8_t gdblood_sys_ptrcall_bool_0(void *method_bind, void *object_ptr);
-void gdblood_sys_ptrcall_void_vec2(void *method_bind, void *object_ptr, float x, float y);
-void gdblood_sys_ptrcall_vec2_0(void *method_bind, void *object_ptr, float *out_x, float *out_y);
-void gdblood_sys_ptrcall_void_vec3(void *method_bind, void *object_ptr, float x, float y, float z);
-void gdblood_sys_ptrcall_vec3_0(
-    void *method_bind, void *object_ptr, float *out_x, float *out_y, float *out_z);
-void gdblood_sys_ptrcall_void_color(
-    void *method_bind, void *object_ptr, float r, float g, float b, float a);
-void gdblood_sys_ptrcall_color_0(
-    void *method_bind, void *object_ptr, float *out_r, float *out_g, float *out_b, float *out_a);
-void gdblood_sys_ptrcall_void_string_name(void *method_bind, void *object_ptr, const void *sn_ptr);
-void gdblood_sys_ptrcall_string_name_0(void *method_bind, void *object_ptr, void *out_sn);
-void gdblood_sys_ptrcall_string_0(void *method_bind, void *object_ptr, void *out_string);
-void *gdblood_sys_ptrcall_obj_0(void *method_bind, void *object_ptr);
-void gdblood_sys_ptrcall_void_obj(void *method_bind, void *object_ptr, void *arg_object);
 
 // Direct single-call fast paths for common generated bindings.
 uint64_t gdblood_sys_ptrcall_slot_rid_0_fast(
@@ -608,30 +537,7 @@ void gdblood_sys_varcall_push_variant(const void *var_ptr);
 int32_t gdblood_sys_varcall_commit(void *ret_var);
 
 // ClassDB extension registration (Godot 4.8 GDExtensionClassCreationInfo6).
-void gdblood_sys_set_dispatch_callbacks(
-    gdblood_create_instance_fn create_cb,
-    gdblood_free_instance_fn free_cb,
-    gdblood_set_property_fn set_cb,
-    gdblood_get_property_fn get_cb,
-    gdblood_get_virtual_fn get_virtual_cb,
-    gdblood_notification_fn notification_cb,
-    gdblood_method_call_fn method_call_cb);
-
-void gdblood_sys_set_extended_callbacks(
-    gdblood_property_can_revert_fn can_revert_cb,
-    gdblood_property_get_revert_fn get_revert_cb,
-    gdblood_to_string_fn to_string_cb,
-    gdblood_reference_fn reference_cb,
-    gdblood_unreference_fn unreference_cb,
-    gdblood_method_ptrcall_fn method_ptrcall_cb);
-
-void gdblood_sys_set_lifecycle_callbacks(
-    gdblood_recreate_instance_fn recreate_cb,
-    gdblood_get_property_list_fn get_property_list_cb,
-    gdblood_free_property_list_fn free_property_list_cb,
-    gdblood_validate_property_fn validate_property_cb,
-    gdblood_get_virtual_call_data_fn get_virtual_call_data_cb,
-    gdblood_call_virtual_with_data_fn call_virtual_with_data_cb);
+// Callback setter prototypes live in gdextension_callbacks.h.
 
 void gdblood_sys_register_class(
     const uint8_t *class_name, size_t class_len,
@@ -696,16 +602,6 @@ void gdblood_sys_method_spec_add_default_object(void *object_ptr);
 void gdblood_sys_method_spec_add_default_variant(const void *var_ptr);
 int32_t gdblood_sys_method_spec_commit(void);
 
-void gdblood_sys_register_property(
-    const uint8_t *class_name, size_t class_len,
-    const uint8_t *prop_name, size_t prop_len,
-    int32_t variant_type,
-    uint32_t hint,
-    const uint8_t *hint_string, size_t hint_len,
-    uint32_t usage,
-    const uint8_t *setter_name, size_t setter_len,
-    const uint8_t *getter_name, size_t getter_len);
-
 void gdblood_sys_register_property_ex(
     const uint8_t *class_name, size_t class_len,
     const uint8_t *prop_name, size_t prop_len,
@@ -762,12 +658,17 @@ int32_t gdblood_sys_string_name_equals_utf8(const void *sn_ptr, const uint8_t *u
 // in external dependencies (only std, the compiler, and local `ffi` packages
 // may hold `.Unsafe`).
 const void *gdblood_sys_ptr_array_get(const void *const *arr, int64_t index);
+double gdblood_sys_ptr_array_read_f64(const void *const *arr, int64_t index);
+int64_t gdblood_sys_ptr_array_read_i64(const void *const *arr, int64_t index);
+void *gdblood_sys_ptr_array_read_ptr(const void *const *arr, int64_t index);
 double gdblood_sys_deref_f64(const void *ptr);
 int64_t gdblood_sys_deref_i64(const void *ptr);
 uint8_t gdblood_sys_deref_u8(const void *ptr);
+void *gdblood_sys_deref_ptr(const void *ptr);
 void gdblood_sys_write_f64(void *ptr, double value);
 void gdblood_sys_write_i64(void *ptr, int64_t value);
 void gdblood_sys_write_u8(void *ptr, uint8_t value);
+void gdblood_sys_write_ptr(void *ptr, void *value);
 void *gdblood_sys_slot_read_ptr(const void *base, size_t byte_offset);
 void gdblood_sys_slot_write_ptr(void *base, size_t byte_offset, void *value);
 double gdblood_sys_slot_read_f64(const void *base, size_t byte_offset);

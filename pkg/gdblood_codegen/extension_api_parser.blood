@@ -1,19 +1,13 @@
 namespace gdblood_codegen
 
 /// Compares a raw JSON key byte slice against an ASCII literal without allocating.
+@inline
 priv fn key_eq(key_raw: [u8], expected: str) -> bool {
-    if key_raw.len() != expected.len() {
-        return false
-    }
-    for i in 0..key_raw.len() {
-        if key_raw[i] != expected.byte(i) {
-            return false
-        }
-    }
-    true
+    let eb: [u8] = expected
+    key_raw == eb
 }
 
-priv fn parse_header(c: std.json.Cursor) -> ApiHeader fails { std.json.Bad } {
+pub fn parse_header(c: std.json.Cursor) -> ApiHeader fails { std.json.Bad } {
     let header = ApiHeader {}
     let cur = c
     while cur.next_field()? is .Some(field) {
@@ -39,7 +33,7 @@ priv fn parse_header(c: std.json.Cursor) -> ApiHeader fails { std.json.Bad } {
     header
 }
 
-priv fn parse_builtin_size_configs(c: std.json.Cursor) -> Vec<BuiltinSizeConfig> fails { std.json.Bad } {
+pub fn parse_builtin_size_configs(c: std.json.Cursor) -> Vec<BuiltinSizeConfig> fails { std.json.Bad } {
     let configs: Vec<BuiltinSizeConfig> = []
     let arr = c
     while arr.next_elem()? is .Some(elem) {
@@ -75,7 +69,7 @@ priv fn parse_builtin_size_configs(c: std.json.Cursor) -> Vec<BuiltinSizeConfig>
     configs
 }
 
-priv fn parse_builtin_member_offsets(c: std.json.Cursor) -> Vec<BuiltinMemberOffsetConfig> fails { std.json.Bad } {
+pub fn parse_builtin_member_offsets(c: std.json.Cursor) -> Vec<BuiltinMemberOffsetConfig> fails { std.json.Bad } {
     let configs: Vec<BuiltinMemberOffsetConfig> = []
     let arr = c
     while arr.next_elem()? is .Some(elem) {
@@ -128,7 +122,7 @@ priv fn parse_builtin_member_offsets(c: std.json.Cursor) -> Vec<BuiltinMemberOff
     configs
 }
 
-priv fn parse_global_constants(c: std.json.Cursor) -> Vec<GlobalConstantSpec> fails { std.json.Bad } {
+pub fn parse_global_constants(c: std.json.Cursor) -> Vec<GlobalConstantSpec> fails { std.json.Bad } {
     let out: Vec<GlobalConstantSpec> = []
     let arr = c
     while arr.next_elem()? is .Some(elem) {
@@ -184,7 +178,7 @@ priv fn parse_enum_spec(c: std.json.Cursor) -> EnumSpec fails { std.json.Bad } {
     spec
 }
 
-priv fn parse_enum_list(c: std.json.Cursor) -> Vec<EnumSpec> fails { std.json.Bad } {
+pub fn parse_enum_list(c: std.json.Cursor) -> Vec<EnumSpec> fails { std.json.Bad } {
     let out: Vec<EnumSpec> = []
     let arr = c
     while arr.next_elem()? is .Some(elem) {
@@ -218,7 +212,7 @@ priv fn parse_arguments(c: std.json.Cursor) -> Vec<ArgumentSpec> fails { std.jso
     out
 }
 
-priv fn parse_utility_functions(c: std.json.Cursor) -> Vec<UtilityFunctionSpec> fails { std.json.Bad } {
+pub fn parse_utility_functions(c: std.json.Cursor) -> Vec<UtilityFunctionSpec> fails { std.json.Bad } {
     let out: Vec<UtilityFunctionSpec> = []
     let arr = c
     while arr.next_elem()? is .Some(elem) {
@@ -247,12 +241,9 @@ priv fn parse_utility_functions(c: std.json.Cursor) -> Vec<UtilityFunctionSpec> 
     out
 }
 
-priv fn parse_builtin_classes(c: std.json.Cursor) -> Vec<BuiltinClassSpec> fails { std.json.Bad } {
-    let out: Vec<BuiltinClassSpec> = []
-    let arr = c
-    while arr.next_elem()? is .Some(elem) {
+pub fn parse_builtin_class_obj(c: std.json.Cursor) -> BuiltinClassSpec fails { std.json.Bad } {
         let spec = BuiltinClassSpec { name: "" }
-        let obj = elem
+        let obj = c
         while obj.next_field()? is .Some(field) {
             if key_eq(field.key_raw, "name") {
                 spec.name = field.value.as_str()?
@@ -368,7 +359,14 @@ priv fn parse_builtin_classes(c: std.json.Cursor) -> Vec<BuiltinClassSpec> fails
                 v.skip_value()?
             }
         }
-        out.push(move spec)
+        spec
+}
+
+priv fn parse_builtin_classes(c: std.json.Cursor) -> Vec<BuiltinClassSpec> fails { std.json.Bad } {
+    let out: Vec<BuiltinClassSpec> = []
+    let arr = c
+    while arr.next_elem()? is .Some(elem) {
+        out.push(parse_builtin_class_obj(elem)?)
     }
     out
 }
@@ -411,12 +409,9 @@ priv fn parse_class_method(c: std.json.Cursor) -> ClassMethodSpec fails { std.js
     m
 }
 
-priv fn parse_classes(c: std.json.Cursor) -> Vec<ClassSpec> fails { std.json.Bad } {
-    let out: Vec<ClassSpec> = []
-    let arr = c
-    while arr.next_elem()? is .Some(elem) {
+pub fn parse_class_obj(c: std.json.Cursor) -> ClassSpec fails { std.json.Bad } {
         let spec = ClassSpec { name: "" }
-        let obj = elem
+        let obj = c
         while obj.next_field()? is .Some(field) {
             if key_eq(field.key_raw, "name") {
                 spec.name = field.value.as_str()?
@@ -497,12 +492,19 @@ priv fn parse_classes(c: std.json.Cursor) -> Vec<ClassSpec> fails { std.json.Bad
                 v.skip_value()?
             }
         }
-        out.push(move spec)
+        spec
+}
+
+priv fn parse_classes(c: std.json.Cursor) -> Vec<ClassSpec> fails { std.json.Bad } {
+    let out: Vec<ClassSpec> = []
+    let arr = c
+    while arr.next_elem()? is .Some(elem) {
+        out.push(parse_class_obj(elem)?)
     }
     out
 }
 
-priv fn parse_singletons(c: std.json.Cursor) -> Vec<SingletonSpec> fails { std.json.Bad } {
+pub fn parse_singletons(c: std.json.Cursor) -> Vec<SingletonSpec> fails { std.json.Bad } {
     let out: Vec<SingletonSpec> = []
     let arr = c
     while arr.next_elem()? is .Some(elem) {
@@ -523,7 +525,7 @@ priv fn parse_singletons(c: std.json.Cursor) -> Vec<SingletonSpec> fails { std.j
     out
 }
 
-priv fn parse_native_structures(c: std.json.Cursor) -> Vec<NativeStructureSpec> fails { std.json.Bad } {
+pub fn parse_native_structures(c: std.json.Cursor) -> Vec<NativeStructureSpec> fails { std.json.Bad } {
     let out: Vec<NativeStructureSpec> = []
     let arr = c
     while arr.next_elem()? is .Some(elem) {

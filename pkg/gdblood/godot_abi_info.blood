@@ -1,0 +1,26 @@
+namespace gdblood
+
+/// Returns the running Godot engine version (available after `GdExtensionDispatch.init`).
+@inline
+pub fn engine_version() -> gdblood_sys.GodotVersion needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.godot_version()
+}
+
+/// Returns `true` when the compiled `gdblood_sys` dispatch layer matches the
+/// single-precision (`float_64`) ABI expected by generated math structs.
+@inline
+pub fn is_single_precision_abi() -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.is_single_precision() != 0
+}
+
+/// Size in bytes of Godot's `real_t` (`4` for `float_64`, `8` for `double_64`).
+@inline
+pub fn real_size_bytes() -> u32 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.real_size()
+}
+
+/// Size in bytes of Godot's `Variant` (`24` for `float_64`, `40` for `double_64`).
+@inline
+pub fn variant_size_bytes() -> u32 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.variant_size()
+}

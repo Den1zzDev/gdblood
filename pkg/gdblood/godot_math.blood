@@ -1,0 +1,1366 @@
+namespace gdblood
+
+// Pure-Blood implementations of Godot 4.8 math helpers, builtin math methods,
+// and scalar utility functions. Zero C-ABI crossings, zero buffer marshaling,
+// and no `GdExtensionDispatch` effect dependency.
+
+priv const GD_CMP_EPSILON: f64 = 0.00001
+priv const GD_UNIT_EPSILON: f64 = 0.001
+priv const GD_CMP_EPSILON_F32: f32 = 0.00001
+priv const GD_UNIT_EPSILON_F32: f32 = 0.001
+priv const GD_LN10_OVER_20: f64 = 0.11512925464970228420089957273422
+priv const GD_20_OVER_LN10: f64 = 8.6858896380650365530225783783321
+priv const GD_DEG_TO_RAD: f64 = 0.01745329251994329576923690768489
+priv const GD_RAD_TO_DEG: f64 = 57.295779513082320876798154814105
+
+// --- Scalar math helpers (matching Godot 4.8 core/math/math_funcs.h) ---
+
+@inline
+pub fn gd_fmod(x: f64, y: f64) -> f64 {
+    if y == 0.0 || !std.f64.is_finite(x) {
+        return std.f64.NAN
+    }
+    if !std.f64.is_finite(y) {
+        return x
+    }
+    x - std.f64.trunc(x / y) * y
+}
+
+@inline
+pub fn gd_fposmod(x: f64, y: f64) -> f64 {
+    let value = gd_fmod(x, y)
+    if (value < 0.0 && y > 0.0) || (value > 0.0 && y < 0.0) {
+        value + y
+    } else {
+        value
+    }
+}
+
+@inline
+pub fn gd_fposmod_f32(x: f32, y: f32) -> f32 {
+    gd_fposmod(x.to_f64(), y.to_f64()).to_f32()
+}
+
+@inline
+pub fn gd_posmod(x: i64, y: i64) -> i64 {
+    if y == 0 {
+        return 0
+    }
+    let value = x % y
+    if (value < 0 && y > 0) || (value > 0 && y < 0) {
+        value + y
+    } else {
+        value
+    }
+}
+
+@inline
+pub fn gd_asinh(x: f64) -> f64 {
+    let ax = std.f64.abs(x)
+    let v = if ax > 1.0e150 {
+        std.f64.ln(ax) + std.f64.ln(2.0)
+    } else {
+        std.f64.ln(ax + std.f64.sqrt(ax * ax + 1.0))
+    }
+    if x < 0.0 { -v } else { v }
+}
+
+@inline
+pub fn gd_acosh(x: f64) -> f64 {
+    if x < 1.0 {
+        return std.f64.NAN
+    }
+    if x > 1.0e150 {
+        return std.f64.ln(x) + std.f64.ln(2.0)
+    }
+    std.f64.ln(x + std.f64.sqrt(x * x - 1.0))
+}
+
+@inline
+pub fn gd_atanh(x: f64) -> f64 {
+    0.5 * std.f64.ln((1.0 + x) / (1.0 - x))
+}
+
+@inline
+pub fn gd_round_half_away(x: f64) -> f64 {
+    // Godot calls std::round (ties away from zero).
+    if x >= 0.0 { std.f64.floor(x + 0.5) } else { std.f64.ceil(x - 0.5) }
+}
+
+@inline
+pub fn gd_round_half_away_f32(x: f32) -> f32 {
+    if x >= 0.0 { std.f32.floor(x + 0.5) } else { std.f32.ceil(x - 0.5) }
+}
+
+@inline
+pub fn gd_signf(x: f64) -> f64 {
+    if x < 0.0 { -1.0 } else if x > 0.0 { 1.0 } else { 0.0 }
+}
+
+@inline
+pub fn gd_signf_f32(x: f32) -> f32 {
+    if x < 0.0 { -1.0 } else if x > 0.0 { 1.0 } else { 0.0 }
+}
+
+@inline
+pub fn gd_signi(x: i64) -> i64 {
+    if x < 0 { -1 } else if x > 0 { 1 } else { 0 }
+}
+
+@inline
+pub fn gd_snappedf(value: f64, step: f64) -> f64 {
+    if step != 0.0 {
+        std.f64.floor(value / step + 0.5) * step
+    } else {
+        value
+    }
+}
+
+@inline
+pub fn gd_snappedf_f32(value: f32, step: f32) -> f32 {
+    gd_snappedf(value.to_f64(), step.to_f64()).to_f32()
+}
+
+@inline
+pub fn gd_snappedi(value: f64, step: i64) -> i64 {
+    if step != 0 {
+        let sf = step.to_f64()
+        (std.f64.floor(value / sf + 0.5) * sf).to_i64()
+    } else {
+        value.to_i64()
+    }
+}
+
+@inline
+pub fn gd_is_equal_approx(a: f64, b: f64) -> bool {
+    if a == b {
+        return true
+    }
+    let tolerance = GD_CMP_EPSILON * std.f64.abs(a)
+    let eff = if tolerance < GD_CMP_EPSILON { GD_CMP_EPSILON } else { tolerance }
+    std.f64.abs(a - b) < eff
+}
+
+@inline
+pub fn gd_is_equal_approx_f32(a: f32, b: f32) -> bool {
+    if a == b {
+        return true
+    }
+    let tolerance = GD_CMP_EPSILON_F32 * std.f32.abs(a)
+    let eff = if tolerance < GD_CMP_EPSILON_F32 { GD_CMP_EPSILON_F32 } else { tolerance }
+    std.f32.abs(a - b) < eff
+}
+
+@inline
+pub fn gd_is_zero_approx(x: f64) -> bool {
+    std.f64.abs(x) < GD_CMP_EPSILON
+}
+
+@inline
+pub fn gd_is_zero_approx_f32(x: f32) -> bool {
+    std.f32.abs(x) < GD_CMP_EPSILON_F32
+}
+
+@inline
+pub fn gd_ease(x: f64, curve: f64) -> f64 {
+    let s = if x < 0.0 { 0.0 } else if x > 1.0 { 1.0 } else { x }
+    if curve > 0.0 {
+        if curve < 1.0 {
+            1.0 - std.f64.pow(1.0 - s, 1.0 / curve)
+        } else {
+            std.f64.pow(s, curve)
+        }
+    } else if curve < 0.0 {
+        if s < 0.5 {
+            std.f64.pow(s * 2.0, -curve) * 0.5
+        } else {
+            (1.0 - std.f64.pow(1.0 - (s - 0.5) * 2.0, -curve)) * 0.5 + 0.5
+        }
+    } else {
+        0.0
+    }
+}
+
+pub fn gd_step_decimals(step: f64) -> i64 {
+    let abs_step = std.f64.abs(step)
+    let decs: [f64; 10] = [1.0, 0.1, 0.01, 0.001, 0.0001, 0.00001, 0.000001, 0.0000001, 0.00000001, 0.000000001]
+    let sd = abs_step - std.f64.floor(abs_step)
+    let i: u64 = 0
+    while i < 10 {
+        let d = decs[i]
+        let frac = sd / d
+        if std.f64.abs(frac - gd_round_half_away(frac)) < 0.000001 {
+            return i.to_i64()
+        }
+        i += 1
+    }
+    10
+}
+
+@inline
+pub fn gd_lerpf(from: f64, to: f64, weight: f64) -> f64 {
+    from + (to - from) * weight
+}
+
+@inline
+pub fn gd_inverse_lerp(from: f64, to: f64, weight: f64) -> f64 {
+    (weight - from) / (to - from)
+}
+
+@inline
+pub fn gd_remap(value: f64, istart: f64, istop: f64, ostart: f64, ostop: f64) -> f64 {
+    gd_lerpf(ostart, ostop, gd_inverse_lerp(istart, istop, value))
+}
+
+@inline
+pub fn gd_smoothstep(from: f64, to: f64, x: f64) -> f64 {
+    if gd_is_equal_approx(from, to) {
+        return from
+    }
+    let s = gd_clampf((x - from) / (to - from), 0.0, 1.0)
+    s * s * (3.0 - 2.0 * s)
+}
+
+@inline
+pub fn gd_move_toward(from: f64, to: f64, delta: f64) -> f64 {
+    if std.f64.abs(to - from) <= delta { to } else { from + gd_signf(to - from) * delta }
+}
+
+@inline
+pub fn gd_angle_difference(from: f64, to: f64) -> f64 {
+    let diff = gd_fmod(to - from, std.f64.TAU)
+    gd_fmod(2.0 * diff, std.f64.TAU) - diff
+}
+
+@inline
+pub fn gd_lerp_angle(from: f64, to: f64, weight: f64) -> f64 {
+    from + gd_angle_difference(from, to) * weight
+}
+
+@inline
+pub fn gd_rotate_toward(from: f64, to: f64, delta: f64) -> f64 {
+    let diff = gd_angle_difference(from, to)
+    let abs_diff = std.f64.abs(diff)
+    let step = if delta < abs_diff { delta } else { abs_diff }
+    from + gd_signf(diff) * step
+}
+
+@inline
+pub fn gd_cubic_interpolate(from: f64, to: f64, pre: f64, post: f64, weight: f64) -> f64 {
+    0.5 * (
+        (from * 2.0) +
+        (-pre + to) * weight +
+        (2.0 * pre - 5.0 * from + 4.0 * to - post) * (weight * weight) +
+        (-pre + 3.0 * from - 3.0 * to + post) * (weight * weight * weight)
+    )
+}
+
+@inline
+pub fn gd_cubic_interpolate_angle(from: f64, to: f64, pre: f64, post: f64, weight: f64) -> f64 {
+    let from_rot = gd_fmod(from, std.f64.TAU)
+    let pre_diff = gd_fmod(pre - from_rot, std.f64.TAU)
+    let pre_rot = from_rot + gd_fmod(2.0 * pre_diff, std.f64.TAU) - pre_diff
+    let to_diff = gd_fmod(to - from_rot, std.f64.TAU)
+    let to_rot = from_rot + gd_fmod(2.0 * to_diff, std.f64.TAU) - to_diff
+    let post_diff = gd_fmod(post - to_rot, std.f64.TAU)
+    let post_rot = to_rot + gd_fmod(2.0 * post_diff, std.f64.TAU) - post_diff
+    gd_cubic_interpolate(from_rot, to_rot, pre_rot, post_rot, weight)
+}
+
+@inline
+pub fn gd_cubic_interpolate_in_time(
+    from: f64, to: f64, pre: f64, post: f64,
+    weight: f64, to_t: f64, pre_t: f64, post_t: f64,
+) -> f64 {
+    let t = gd_lerpf(0.0, to_t, weight)
+    let a1 = gd_lerpf(pre, from, if pre_t == 0.0 { 0.0 } else { (t - pre_t) / -pre_t })
+    let a2 = gd_lerpf(from, to, if to_t == 0.0 { 0.5 } else { t / to_t })
+    let a3 = gd_lerpf(to, post, if post_t - to_t == 0.0 { 1.0 } else { (t - to_t) / (post_t - to_t) })
+    let b1 = gd_lerpf(a1, a2, if to_t - pre_t == 0.0 { 0.0 } else { (t - pre_t) / (to_t - pre_t) })
+    let b2 = gd_lerpf(a2, a3, if post_t == 0.0 { 1.0 } else { t / post_t })
+    gd_lerpf(b1, b2, if to_t == 0.0 { 0.5 } else { t / to_t })
+}
+
+@inline
+pub fn gd_cubic_interpolate_angle_in_time(
+    from: f64, to: f64, pre: f64, post: f64,
+    weight: f64, to_t: f64, pre_t: f64, post_t: f64,
+) -> f64 {
+    let from_rot = gd_fmod(from, std.f64.TAU)
+    let pre_diff = gd_fmod(pre - from_rot, std.f64.TAU)
+    let pre_rot = from_rot + gd_fmod(2.0 * pre_diff, std.f64.TAU) - pre_diff
+    let to_diff = gd_fmod(to - from_rot, std.f64.TAU)
+    let to_rot = from_rot + gd_fmod(2.0 * to_diff, std.f64.TAU) - to_diff
+    let post_diff = gd_fmod(post - to_rot, std.f64.TAU)
+    let post_rot = to_rot + gd_fmod(2.0 * post_diff, std.f64.TAU) - post_diff
+    gd_cubic_interpolate_in_time(from_rot, to_rot, pre_rot, post_rot, weight, to_t, pre_t, post_t)
+}
+
+@inline
+pub fn gd_bezier_interpolate(start: f64, control_1: f64, control_2: f64, end: f64, t: f64) -> f64 {
+    let omt = 1.0 - t
+    let omt2 = omt * omt
+    let omt3 = omt2 * omt
+    let t2 = t * t
+    let t3 = t2 * t
+    start * omt3 + control_1 * omt2 * t * 3.0 + control_2 * omt * t2 * 3.0 + end * t3
+}
+
+@inline
+pub fn gd_bezier_derivative(start: f64, control_1: f64, control_2: f64, end: f64, t: f64) -> f64 {
+    let omt = 1.0 - t
+    let omt2 = omt * omt
+    let t2 = t * t
+    (control_1 - start) * 3.0 * omt2 + (control_2 - control_1) * 6.0 * omt * t + (end - control_2) * 3.0 * t2
+}
+
+@inline pub fn gd_deg_to_rad(deg: f64) -> f64 { deg * GD_DEG_TO_RAD }
+@inline pub fn gd_rad_to_deg(rad: f64) -> f64 { rad * GD_RAD_TO_DEG }
+@inline pub fn gd_linear_to_db(lin: f64) -> f64 { std.f64.ln(lin) * GD_20_OVER_LN10 }
+@inline pub fn gd_db_to_linear(db: f64) -> f64 { std.f64.exp(db * GD_LN10_OVER_20) }
+
+@inline
+pub fn gd_wrapi(value: i64, min_v: i64, max_v: i64) -> i64 {
+    let range = max_v - min_v
+    if range == 0 { min_v } else { min_v + gd_posmod(value - min_v, range) }
+}
+
+@inline
+pub fn gd_wrapf(value: f64, min_v: f64, max_v: f64) -> f64 {
+    let range = max_v - min_v
+    if gd_is_zero_approx(range) {
+        min_v
+    } else {
+        let result = value - (range * std.f64.floor((value - min_v) / range))
+        if gd_is_equal_approx(result, max_v) { min_v } else { result }
+    }
+}
+
+@inline pub fn gd_minf(a: f64, b: f64) -> f64 { if a < b { a } else { b } }
+@inline pub fn gd_maxf(a: f64, b: f64) -> f64 { if a > b { a } else { b } }
+@inline pub fn gd_min_f32(a: f32, b: f32) -> f32 { if a < b { a } else { b } }
+@inline pub fn gd_max_f32(a: f32, b: f32) -> f32 { if a > b { a } else { b } }
+@inline pub fn gd_mini(a: i64, b: i64) -> i64 { if a < b { a } else { b } }
+@inline pub fn gd_maxi(a: i64, b: i64) -> i64 { if a > b { a } else { b } }
+@inline pub fn gd_clampf(value: f64, min_v: f64, max_v: f64) -> f64 {
+    if value < min_v { min_v } else if value > max_v { max_v } else { value }
+}
+@inline pub fn gd_clamp_f32(value: f32, min_v: f32, max_v: f32) -> f32 {
+    if value < min_v { min_v } else if value > max_v { max_v } else { value }
+}
+@inline pub fn gd_clampi(value: i64, min_v: i64, max_v: i64) -> i64 {
+    if value < min_v { min_v } else if value > max_v { max_v } else { value }
+}
+
+@inline
+pub fn gd_nearest_po2(value: i64) -> i64 {
+    if value <= 0 {
+        return 0
+    }
+    let v = (value - 1).to_u64()
+    v = v | (v >> 1)
+    v = v | (v >> 2)
+    v = v | (v >> 4)
+    v = v | (v >> 8)
+    v = v | (v >> 16)
+    v = v | (v >> 32)
+    (v + 1).to_i64()
+}
+
+@inline
+pub fn gd_pingpong(value: f64, length: f64) -> f64 {
+    if length == 0.0 { 0.0 } else { std.f64.abs(gd_fposmod(value - length, length * 2.0) - length) }
+}
+
+// --- Vector2 pure-Blood methods ---
+
+@inline pub fn vec2_angle(v: Vector2) -> f64 { std.f32.atan2(v.y, v.x).to_f64() }
+@inline pub fn vec2_angle_to(v: Vector2, to: Vector2) -> f64 {
+    std.f32.atan2(v.x * to.y - v.y * to.x, v.x * to.x + v.y * to.y).to_f64()
+}
+@inline pub fn vec2_angle_to_point(v: Vector2, to: Vector2) -> f64 {
+    std.f32.atan2(to.y - v.y, to.x - v.x).to_f64()
+}
+@inline pub fn vec2_length_squared(v: Vector2) -> f64 { (v.x * v.x + v.y * v.y).to_f64() }
+@inline pub fn vec2_length(v: Vector2) -> f64 { std.f32.sqrt(v.x * v.x + v.y * v.y).to_f64() }
+@inline pub fn vec2_distance_squared_to(v: Vector2, to: Vector2) -> f64 {
+    let dx = v.x - to.x
+    let dy = v.y - to.y
+    (dx * dx + dy * dy).to_f64()
+}
+@inline pub fn vec2_distance_to(v: Vector2, to: Vector2) -> f64 {
+    let dx = v.x - to.x
+    let dy = v.y - to.y
+    std.f32.sqrt(dx * dx + dy * dy).to_f64()
+}
+@inline pub fn vec2_direction_to(v: Vector2, to: Vector2) -> Vector2 {
+    let dx = to.x - v.x
+    let dy = to.y - v.y
+    let lsq = dx * dx + dy * dy
+    if lsq == 0.0 {
+        Vector2.zero()
+    } else {
+        let len = std.f32.sqrt(lsq)
+        Vector2 { x: dx / len, y: dy / len }
+    }
+}
+@inline pub fn vec2_limit_length(v: Vector2, length: f64) -> Vector2 {
+    let l = std.f32.sqrt(v.x * v.x + v.y * v.y)
+    let lf = length.to_f32()
+    if l > 0.0 && lf < l {
+        let s = lf / l
+        Vector2 { x: v.x * s, y: v.y * s }
+    } else {
+        v
+    }
+}
+@inline pub fn vec2_is_normalized(v: Vector2) -> bool {
+    std.f32.abs(v.x * v.x + v.y * v.y - 1.0) < GD_UNIT_EPSILON_F32
+}
+@inline pub fn vec2_is_equal_approx(a: Vector2, b: Vector2) -> bool {
+    gd_is_equal_approx_f32(a.x, b.x) && gd_is_equal_approx_f32(a.y, b.y)
+}
+@inline pub fn vec2_is_zero_approx(v: Vector2) -> bool {
+    gd_is_zero_approx_f32(v.x) && gd_is_zero_approx_f32(v.y)
+}
+@inline pub fn vec2_is_finite(v: Vector2) -> bool {
+    std.f32.is_finite(v.x) && std.f32.is_finite(v.y)
+}
+@inline pub fn vec2_inverse(v: Vector2) -> Vector2 { Vector2 { x: 1.0 / v.x, y: 1.0 / v.y } }
+@inline pub fn vec2_posmod(v: Vector2, m: f64) -> Vector2 {
+    Vector2 { x: gd_fposmod(v.x.to_f64(), m).to_f32(), y: gd_fposmod(v.y.to_f64(), m).to_f32() }
+}
+@inline pub fn vec2_posmodv(v: Vector2, mv: Vector2) -> Vector2 {
+    Vector2 { x: gd_fposmod_f32(v.x, mv.x), y: gd_fposmod_f32(v.y, mv.y) }
+}
+@inline pub fn vec2_project(v: Vector2, b: Vector2) -> Vector2 {
+    let denom = b.x * b.x + b.y * b.y
+    let s = (v.x * b.x + v.y * b.y) / denom
+    Vector2 { x: b.x * s, y: b.y * s }
+}
+@inline pub fn vec2_lerp(a: Vector2, b: Vector2, w: f64) -> Vector2 {
+    let wf = w.to_f32()
+    Vector2 { x: a.x + (b.x - a.x) * wf, y: a.y + (b.y - a.y) * wf }
+}
+pub fn vec2_slerp(a: Vector2, b: Vector2, w: f64) -> Vector2 {
+    let start_len_sq = a.x * a.x + a.y * a.y
+    let end_len_sq = b.x * b.x + b.y * b.y
+    if start_len_sq == 0.0 || end_len_sq == 0.0 {
+        return vec2_lerp(a, b, w)
+    }
+    let start_len = std.f32.sqrt(start_len_sq)
+    let end_len = std.f32.sqrt(end_len_sq)
+    let result_len = start_len + (end_len - start_len) * w.to_f32()
+    let theta = vec2_angle_to(a, b)
+    let rotated = vec2_rotated(a, theta * w)
+    let inv = result_len / start_len
+    Vector2 { x: rotated.x * inv, y: rotated.y * inv }
+}
+@inline pub fn vec2_cubic_interpolate(v: Vector2, b: Vector2, pre_a: Vector2, post_b: Vector2, w: f64) -> Vector2 {
+    Vector2 {
+        x: gd_cubic_interpolate(v.x.to_f64(), b.x.to_f64(), pre_a.x.to_f64(), post_b.x.to_f64(), w).to_f32()
+        y: gd_cubic_interpolate(v.y.to_f64(), b.y.to_f64(), pre_a.y.to_f64(), post_b.y.to_f64(), w).to_f32()
+    }
+}
+@inline pub fn vec2_cubic_interpolate_in_time(
+    v: Vector2, b: Vector2, pre_a: Vector2, post_b: Vector2,
+    w: f64, b_t: f64, pre_a_t: f64, post_b_t: f64,
+) -> Vector2 {
+    Vector2 {
+        x: gd_cubic_interpolate_in_time(v.x.to_f64(), b.x.to_f64(), pre_a.x.to_f64(), post_b.x.to_f64(), w, b_t, pre_a_t, post_b_t).to_f32()
+        y: gd_cubic_interpolate_in_time(v.y.to_f64(), b.y.to_f64(), pre_a.y.to_f64(), post_b.y.to_f64(), w, b_t, pre_a_t, post_b_t).to_f32()
+    }
+}
+@inline pub fn vec2_bezier_interpolate(v: Vector2, c1: Vector2, c2: Vector2, end: Vector2, t: f64) -> Vector2 {
+    Vector2 {
+        x: gd_bezier_interpolate(v.x.to_f64(), c1.x.to_f64(), c2.x.to_f64(), end.x.to_f64(), t).to_f32()
+        y: gd_bezier_interpolate(v.y.to_f64(), c1.y.to_f64(), c2.y.to_f64(), end.y.to_f64(), t).to_f32()
+    }
+}
+@inline pub fn vec2_bezier_derivative(v: Vector2, c1: Vector2, c2: Vector2, end: Vector2, t: f64) -> Vector2 {
+    Vector2 {
+        x: gd_bezier_derivative(v.x.to_f64(), c1.x.to_f64(), c2.x.to_f64(), end.x.to_f64(), t).to_f32()
+        y: gd_bezier_derivative(v.y.to_f64(), c1.y.to_f64(), c2.y.to_f64(), end.y.to_f64(), t).to_f32()
+    }
+}
+@inline pub fn vec2_max_axis_index(v: Vector2) -> i64 { if v.x < v.y { 1 } else { 0 } }
+@inline pub fn vec2_min_axis_index(v: Vector2) -> i64 { if v.x < v.y { 0 } else { 1 } }
+@inline pub fn vec2_move_toward(v: Vector2, to: Vector2, delta: f64) -> Vector2 {
+    let dx = to.x - v.x
+    let dy = to.y - v.y
+    let len = std.f32.sqrt(dx * dx + dy * dy)
+    let df = delta.to_f32()
+    if len <= df || len < GD_CMP_EPSILON_F32 {
+        to
+    } else {
+        let s = df / len
+        Vector2 { x: v.x + dx * s, y: v.y + dy * s }
+    }
+}
+@inline pub fn vec2_rotated(v: Vector2, angle: f64) -> Vector2 {
+    let (s, c) = std.f64.sin_cos(angle)
+    let sf = s.to_f32()
+    let cf = c.to_f32()
+    Vector2 { x: v.x * cf - v.y * sf, y: v.x * sf + v.y * cf }
+}
+@inline pub fn vec2_orthogonal(v: Vector2) -> Vector2 { Vector2 { x: v.y, y: -v.x } }
+@inline pub fn vec2_floor(v: Vector2) -> Vector2 { Vector2 { x: std.f32.floor(v.x), y: std.f32.floor(v.y) } }
+@inline pub fn vec2_ceil(v: Vector2) -> Vector2 { Vector2 { x: std.f32.ceil(v.x), y: std.f32.ceil(v.y) } }
+@inline pub fn vec2_round(v: Vector2) -> Vector2 {
+    Vector2 { x: gd_round_half_away_f32(v.x), y: gd_round_half_away_f32(v.y) }
+}
+@inline pub fn vec2_aspect(v: Vector2) -> f64 { (v.x / v.y).to_f64() }
+@inline pub fn vec2_dot(a: Vector2, b: Vector2) -> f64 { (a.x * b.x + a.y * b.y).to_f64() }
+@inline pub fn vec2_cross(a: Vector2, b: Vector2) -> f64 { (a.x * b.y - a.y * b.x).to_f64() }
+@inline pub fn vec2_slide(v: Vector2, n: Vector2) -> Vector2 {
+    let d = v.x * n.x + v.y * n.y
+    Vector2 { x: v.x - n.x * d, y: v.y - n.y * d }
+}
+@inline pub fn vec2_bounce(v: Vector2, n: Vector2) -> Vector2 {
+    let d = 2.0 * (v.x * n.x + v.y * n.y)
+    Vector2 { x: -(v.x - n.x * d), y: -(v.y - n.y * d) }
+}
+@inline pub fn vec2_reflect(v: Vector2, line: Vector2) -> Vector2 {
+    let d = 2.0 * (v.x * line.x + v.y * line.y)
+    Vector2 { x: line.x * d - v.x, y: line.y * d - v.y }
+}
+@inline pub fn vec2_abs(v: Vector2) -> Vector2 { Vector2 { x: std.f32.abs(v.x), y: std.f32.abs(v.y) } }
+@inline pub fn vec2_sign(v: Vector2) -> Vector2 { Vector2 { x: gd_signf_f32(v.x), y: gd_signf_f32(v.y) } }
+@inline pub fn vec2_clamp(v: Vector2, min_v: Vector2, max_v: Vector2) -> Vector2 {
+    Vector2 { x: gd_clamp_f32(v.x, min_v.x, max_v.x), y: gd_clamp_f32(v.y, min_v.y, max_v.y) }
+}
+@inline pub fn vec2_clampf(v: Vector2, min_v: f64, max_v: f64) -> Vector2 {
+    let mn = min_v.to_f32()
+    let mx = max_v.to_f32()
+    Vector2 { x: gd_clamp_f32(v.x, mn, mx), y: gd_clamp_f32(v.y, mn, mx) }
+}
+@inline pub fn vec2_snapped(v: Vector2, step: Vector2) -> Vector2 {
+    Vector2 { x: gd_snappedf_f32(v.x, step.x), y: gd_snappedf_f32(v.y, step.y) }
+}
+@inline pub fn vec2_snappedf(v: Vector2, step: f64) -> Vector2 {
+    Vector2 { x: gd_snappedf(v.x.to_f64(), step).to_f32(), y: gd_snappedf(v.y.to_f64(), step).to_f32() }
+}
+@inline pub fn vec2_min(a: Vector2, b: Vector2) -> Vector2 { Vector2 { x: gd_min_f32(a.x, b.x), y: gd_min_f32(a.y, b.y) } }
+@inline pub fn vec2_minf(a: Vector2, b: f64) -> Vector2 {
+    let bf = b.to_f32()
+    Vector2 { x: gd_min_f32(a.x, bf), y: gd_min_f32(a.y, bf) }
+}
+@inline pub fn vec2_max(a: Vector2, b: Vector2) -> Vector2 { Vector2 { x: gd_max_f32(a.x, b.x), y: gd_max_f32(a.y, b.y) } }
+@inline pub fn vec2_maxf(a: Vector2, b: f64) -> Vector2 {
+    let bf = b.to_f32()
+    Vector2 { x: gd_max_f32(a.x, bf), y: gd_max_f32(a.y, bf) }
+}
+
+// --- Rect2 pure-Blood methods ---
+
+@inline pub fn rect2_get_center(r: Rect2) -> Vector2 {
+    Vector2 { x: r.position.x + r.size.x * 0.5, y: r.position.y + r.size.y * 0.5 }
+}
+@inline pub fn rect2_get_area(r: Rect2) -> f64 { (r.size.x * r.size.y).to_f64() }
+@inline pub fn rect2_has_area(r: Rect2) -> bool { r.size.x > 0.0 && r.size.y > 0.0 }
+@inline pub fn rect2_has_point(r: Rect2, p: Vector2) -> bool {
+    p.x >= r.position.x && p.y >= r.position.y &&
+    p.x < (r.position.x + r.size.x) && p.y < (r.position.y + r.size.y)
+}
+@inline pub fn rect2_is_equal_approx(a: Rect2, b: Rect2) -> bool {
+    vec2_is_equal_approx(a.position, b.position) && vec2_is_equal_approx(a.size, b.size)
+}
+@inline pub fn rect2_is_finite(r: Rect2) -> bool {
+    vec2_is_finite(r.position) && vec2_is_finite(r.size)
+}
+@inline pub fn rect2_intersects(a: Rect2, b: Rect2, include_borders: bool) -> bool {
+    if include_borders {
+        a.position.x <= b.position.x + b.size.x && a.position.x + a.size.x >= b.position.x &&
+        a.position.y <= b.position.y + b.size.y && a.position.y + a.size.y >= b.position.y
+    } else {
+        a.position.x < b.position.x + b.size.x && a.position.x + a.size.x > b.position.x &&
+        a.position.y < b.position.y + b.size.y && a.position.y + a.size.y > b.position.y
+    }
+}
+@inline pub fn rect2_encloses(a: Rect2, b: Rect2) -> bool {
+    b.position.x >= a.position.x && b.position.y >= a.position.y &&
+    b.position.x + b.size.x <= a.position.x + a.size.x &&
+    b.position.y + b.size.y <= a.position.y + a.size.y
+}
+@inline pub fn rect2_intersection(a: Rect2, b: Rect2) -> Rect2 {
+    if !rect2_intersects(a, b, false) {
+        return Rect2 { position: Vector2.zero(), size: Vector2.zero() }
+    }
+    let px = gd_max_f32(a.position.x, b.position.x)
+    let py = gd_max_f32(a.position.y, b.position.y)
+    let ex = gd_min_f32(a.position.x + a.size.x, b.position.x + b.size.x)
+    let ey = gd_min_f32(a.position.y + a.size.y, b.position.y + b.size.y)
+    Rect2 { position: Vector2 { x: px, y: py }, size: Vector2 { x: ex - px, y: ey - py } }
+}
+@inline pub fn rect2_merge(a: Rect2, b: Rect2) -> Rect2 {
+    let px = gd_min_f32(a.position.x, b.position.x)
+    let py = gd_min_f32(a.position.y, b.position.y)
+    let ex = gd_max_f32(a.position.x + a.size.x, b.position.x + b.size.x)
+    let ey = gd_max_f32(a.position.y + a.size.y, b.position.y + b.size.y)
+    Rect2 { position: Vector2 { x: px, y: py }, size: Vector2 { x: ex - px, y: ey - py } }
+}
+@inline pub fn rect2_expand(r: Rect2, to: Vector2) -> Rect2 {
+    let px = gd_min_f32(r.position.x, to.x)
+    let py = gd_min_f32(r.position.y, to.y)
+    let ex = gd_max_f32(r.position.x + r.size.x, to.x)
+    let ey = gd_max_f32(r.position.y + r.size.y, to.y)
+    Rect2 { position: Vector2 { x: px, y: py }, size: Vector2 { x: ex - px, y: ey - py } }
+}
+@inline pub fn rect2_get_support(r: Rect2, dir: Vector2) -> Vector2 {
+    Vector2 {
+        x: if dir.x > 0.0 { r.position.x + r.size.x } else { r.position.x }
+        y: if dir.y > 0.0 { r.position.y + r.size.y } else { r.position.y }
+    }
+}
+@inline pub fn rect2_grow(r: Rect2, amount: f64) -> Rect2 {
+    let af = amount.to_f32()
+    Rect2 {
+        position: Vector2 { x: r.position.x - af, y: r.position.y - af }
+        size: Vector2 { x: r.size.x + af * 2.0, y: r.size.y + af * 2.0 }
+    }
+}
+@inline pub fn rect2_grow_side(r: Rect2, side: i64, amount: f64) -> Rect2 {
+    let af = amount.to_f32()
+    if side == 0 {
+        Rect2 { position: Vector2 { x: r.position.x - af, y: r.position.y }, size: Vector2 { x: r.size.x + af, y: r.size.y } }
+    } else if side == 1 {
+        Rect2 { position: Vector2 { x: r.position.x, y: r.position.y - af }, size: Vector2 { x: r.size.x, y: r.size.y + af } }
+    } else if side == 2 {
+        Rect2 { position: r.position, size: Vector2 { x: r.size.x + af, y: r.size.y } }
+    } else if side == 3 {
+        Rect2 { position: r.position, size: Vector2 { x: r.size.x, y: r.size.y + af } }
+    } else {
+        r
+    }
+}
+@inline pub fn rect2_grow_individual(r: Rect2, left: f64, top: f64, right: f64, bottom: f64) -> Rect2 {
+    let lf = left.to_f32()
+    let tf = top.to_f32()
+    let rf = right.to_f32()
+    let bf = bottom.to_f32()
+    Rect2 {
+        position: Vector2 { x: r.position.x - lf, y: r.position.y - tf }
+        size: Vector2 { x: r.size.x + lf + rf, y: r.size.y + tf + bf }
+    }
+}
+@inline pub fn rect2_abs(r: Rect2) -> Rect2 {
+    let px = gd_min_f32(r.position.x, r.position.x + r.size.x)
+    let py = gd_min_f32(r.position.y, r.position.y + r.size.y)
+    Rect2 {
+        position: Vector2 { x: px, y: py }
+        size: Vector2 { x: std.f32.abs(r.size.x), y: std.f32.abs(r.size.y) }
+    }
+}
+
+// --- Vector3 pure-Blood methods ---
+
+@inline pub fn vec3_min_axis_index(v: Vector3) -> i64 {
+    if v.x < v.y { if v.x < v.z { 0 } else { 2 } } else { if v.y < v.z { 1 } else { 2 } }
+}
+@inline pub fn vec3_max_axis_index(v: Vector3) -> i64 {
+    if v.x < v.y { if v.y < v.z { 2 } else { 1 } } else { if v.x < v.z { 2 } else { 0 } }
+}
+@inline pub fn vec3_length_squared(v: Vector3) -> f64 { (v.x * v.x + v.y * v.y + v.z * v.z).to_f64() }
+@inline pub fn vec3_length(v: Vector3) -> f64 { std.f32.sqrt(v.x * v.x + v.y * v.y + v.z * v.z).to_f64() }
+@inline pub fn vec3_distance_squared_to(a: Vector3, b: Vector3) -> f64 {
+    let dx = a.x - b.x
+    let dy = a.y - b.y
+    let dz = a.z - b.z
+    (dx * dx + dy * dy + dz * dz).to_f64()
+}
+@inline pub fn vec3_distance_to(a: Vector3, b: Vector3) -> f64 {
+    let dx = a.x - b.x
+    let dy = a.y - b.y
+    let dz = a.z - b.z
+    std.f32.sqrt(dx * dx + dy * dy + dz * dz).to_f64()
+}
+@inline pub fn vec3_dot(a: Vector3, b: Vector3) -> f64 { (a.x * b.x + a.y * b.y + a.z * b.z).to_f64() }
+@inline pub fn vec3_cross(a: Vector3, b: Vector3) -> Vector3 {
+    Vector3 { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x }
+}
+@inline pub fn vec3_angle_to(a: Vector3, b: Vector3) -> f64 {
+    let c = vec3_cross(a, b)
+    std.f32.atan2(std.f32.sqrt(c.x * c.x + c.y * c.y + c.z * c.z), a.x * b.x + a.y * b.y + a.z * b.z).to_f64()
+}
+@inline pub fn vec3_signed_angle_to(a: Vector3, b: Vector3, axis: Vector3) -> f64 {
+    let c = vec3_cross(a, b)
+    let unsigned = std.f32.atan2(std.f32.sqrt(c.x * c.x + c.y * c.y + c.z * c.z), a.x * b.x + a.y * b.y + a.z * b.z)
+    let sign = c.x * axis.x + c.y * axis.y + c.z * axis.z
+    (if sign < 0.0 { -unsigned } else { unsigned }).to_f64()
+}
+@inline pub fn vec3_direction_to(a: Vector3, b: Vector3) -> Vector3 {
+    let dx = b.x - a.x
+    let dy = b.y - a.y
+    let dz = b.z - a.z
+    let lsq = dx * dx + dy * dy + dz * dz
+    if lsq == 0.0 {
+        Vector3.zero()
+    } else {
+        let len = std.f32.sqrt(lsq)
+        Vector3 { x: dx / len, y: dy / len, z: dz / len }
+    }
+}
+@inline pub fn vec3_limit_length(v: Vector3, length: f64) -> Vector3 {
+    let l = std.f32.sqrt(v.x * v.x + v.y * v.y + v.z * v.z)
+    let lf = length.to_f32()
+    if l > 0.0 && lf < l {
+        let s = lf / l
+        Vector3 { x: v.x * s, y: v.y * s, z: v.z * s }
+    } else {
+        v
+    }
+}
+@inline pub fn vec3_is_normalized(v: Vector3) -> bool {
+    std.f32.abs(v.x * v.x + v.y * v.y + v.z * v.z - 1.0) < GD_UNIT_EPSILON_F32
+}
+@inline pub fn vec3_is_equal_approx(a: Vector3, b: Vector3) -> bool {
+    gd_is_equal_approx_f32(a.x, b.x) && gd_is_equal_approx_f32(a.y, b.y) && gd_is_equal_approx_f32(a.z, b.z)
+}
+@inline pub fn vec3_is_zero_approx(v: Vector3) -> bool {
+    gd_is_zero_approx_f32(v.x) && gd_is_zero_approx_f32(v.y) && gd_is_zero_approx_f32(v.z)
+}
+@inline pub fn vec3_is_finite(v: Vector3) -> bool {
+    std.f32.is_finite(v.x) && std.f32.is_finite(v.y) && std.f32.is_finite(v.z)
+}
+@inline pub fn vec3_inverse(v: Vector3) -> Vector3 { Vector3 { x: 1.0 / v.x, y: 1.0 / v.y, z: 1.0 / v.z } }
+@inline pub fn vec3_clamp(v: Vector3, min_v: Vector3, max_v: Vector3) -> Vector3 {
+    Vector3 { x: gd_clamp_f32(v.x, min_v.x, max_v.x), y: gd_clamp_f32(v.y, min_v.y, max_v.y), z: gd_clamp_f32(v.z, min_v.z, max_v.z) }
+}
+@inline pub fn vec3_clampf(v: Vector3, min_v: f64, max_v: f64) -> Vector3 {
+    let mn = min_v.to_f32()
+    let mx = max_v.to_f32()
+    Vector3 { x: gd_clamp_f32(v.x, mn, mx), y: gd_clamp_f32(v.y, mn, mx), z: gd_clamp_f32(v.z, mn, mx) }
+}
+@inline pub fn vec3_snapped(v: Vector3, step: Vector3) -> Vector3 {
+    Vector3 { x: gd_snappedf_f32(v.x, step.x), y: gd_snappedf_f32(v.y, step.y), z: gd_snappedf_f32(v.z, step.z) }
+}
+@inline pub fn vec3_snappedf(v: Vector3, step: f64) -> Vector3 {
+    Vector3 {
+        x: gd_snappedf(v.x.to_f64(), step).to_f32()
+        y: gd_snappedf(v.y.to_f64(), step).to_f32()
+        z: gd_snappedf(v.z.to_f64(), step).to_f32()
+    }
+}
+@inline pub fn vec3_rotated(v: Vector3, axis: Vector3, angle: f64) -> Vector3 {
+    // Rodrigues' rotation formula (matches Godot's Basis(axis, angle).xform(v)).
+    let (s, c) = std.f64.sin_cos(angle)
+    let sf = s.to_f32()
+    let cf = c.to_f32()
+    let omc = 1.0 - cf
+    let k = vec3_cross(axis, v)
+    let d = axis.x * v.x + axis.y * v.y + axis.z * v.z
+    Vector3 {
+        x: v.x * cf + k.x * sf + axis.x * d * omc
+        y: v.y * cf + k.y * sf + axis.y * d * omc
+        z: v.z * cf + k.z * sf + axis.z * d * omc
+    }
+}
+@inline pub fn vec3_lerp(a: Vector3, b: Vector3, w: f64) -> Vector3 {
+    let wf = w.to_f32()
+    Vector3 { x: a.x + (b.x - a.x) * wf, y: a.y + (b.y - a.y) * wf, z: a.z + (b.z - a.z) * wf }
+}
+pub fn vec3_slerp(a: Vector3, b: Vector3, w: f64) -> Vector3 {
+    let start_len_sq = a.x * a.x + a.y * a.y + a.z * a.z
+    let end_len_sq = b.x * b.x + b.y * b.y + b.z * b.z
+    if start_len_sq == 0.0 || end_len_sq == 0.0 {
+        return vec3_lerp(a, b, w)
+    }
+    let axis = vec3_cross(a, b)
+    let axis_len_sq = axis.x * axis.x + axis.y * axis.y + axis.z * axis.z
+    if axis_len_sq == 0.0 {
+        return vec3_lerp(a, b, w)
+    }
+    let axis_len = std.f32.sqrt(axis_len_sq)
+    let naxis = Vector3 { x: axis.x / axis_len, y: axis.y / axis_len, z: axis.z / axis_len }
+    let start_len = std.f32.sqrt(start_len_sq)
+    let end_len = std.f32.sqrt(end_len_sq)
+    let result_len = start_len + (end_len - start_len) * w.to_f32()
+    let angle = vec3_angle_to(a, b)
+    let r = vec3_rotated(a, naxis, angle * w)
+    let s = result_len / start_len
+    Vector3 { x: r.x * s, y: r.y * s, z: r.z * s }
+}
+@inline pub fn vec3_cubic_interpolate(v: Vector3, b: Vector3, pre_a: Vector3, post_b: Vector3, w: f64) -> Vector3 {
+    Vector3 {
+        x: gd_cubic_interpolate(v.x.to_f64(), b.x.to_f64(), pre_a.x.to_f64(), post_b.x.to_f64(), w).to_f32()
+        y: gd_cubic_interpolate(v.y.to_f64(), b.y.to_f64(), pre_a.y.to_f64(), post_b.y.to_f64(), w).to_f32()
+        z: gd_cubic_interpolate(v.z.to_f64(), b.z.to_f64(), pre_a.z.to_f64(), post_b.z.to_f64(), w).to_f32()
+    }
+}
+@inline pub fn vec3_cubic_interpolate_in_time(
+    v: Vector3, b: Vector3, pre_a: Vector3, post_b: Vector3,
+    w: f64, b_t: f64, pre_a_t: f64, post_b_t: f64,
+) -> Vector3 {
+    Vector3 {
+        x: gd_cubic_interpolate_in_time(v.x.to_f64(), b.x.to_f64(), pre_a.x.to_f64(), post_b.x.to_f64(), w, b_t, pre_a_t, post_b_t).to_f32()
+        y: gd_cubic_interpolate_in_time(v.y.to_f64(), b.y.to_f64(), pre_a.y.to_f64(), post_b.y.to_f64(), w, b_t, pre_a_t, post_b_t).to_f32()
+        z: gd_cubic_interpolate_in_time(v.z.to_f64(), b.z.to_f64(), pre_a.z.to_f64(), post_b.z.to_f64(), w, b_t, pre_a_t, post_b_t).to_f32()
+    }
+}
+@inline pub fn vec3_bezier_interpolate(v: Vector3, c1: Vector3, c2: Vector3, end: Vector3, t: f64) -> Vector3 {
+    Vector3 {
+        x: gd_bezier_interpolate(v.x.to_f64(), c1.x.to_f64(), c2.x.to_f64(), end.x.to_f64(), t).to_f32()
+        y: gd_bezier_interpolate(v.y.to_f64(), c1.y.to_f64(), c2.y.to_f64(), end.y.to_f64(), t).to_f32()
+        z: gd_bezier_interpolate(v.z.to_f64(), c1.z.to_f64(), c2.z.to_f64(), end.z.to_f64(), t).to_f32()
+    }
+}
+@inline pub fn vec3_bezier_derivative(v: Vector3, c1: Vector3, c2: Vector3, end: Vector3, t: f64) -> Vector3 {
+    Vector3 {
+        x: gd_bezier_derivative(v.x.to_f64(), c1.x.to_f64(), c2.x.to_f64(), end.x.to_f64(), t).to_f32()
+        y: gd_bezier_derivative(v.y.to_f64(), c1.y.to_f64(), c2.y.to_f64(), end.y.to_f64(), t).to_f32()
+        z: gd_bezier_derivative(v.z.to_f64(), c1.z.to_f64(), c2.z.to_f64(), end.z.to_f64(), t).to_f32()
+    }
+}
+@inline pub fn vec3_move_toward(v: Vector3, to: Vector3, delta: f64) -> Vector3 {
+    let dx = to.x - v.x
+    let dy = to.y - v.y
+    let dz = to.z - v.z
+    let len = std.f32.sqrt(dx * dx + dy * dy + dz * dz)
+    let df = delta.to_f32()
+    if len <= df || len < GD_CMP_EPSILON_F32 {
+        to
+    } else {
+        let s = df / len
+        Vector3 { x: v.x + dx * s, y: v.y + dy * s, z: v.z + dz * s }
+    }
+}
+@inline pub fn vec3_outer(a: Vector3, b: Vector3) -> Basis {
+    Basis {
+        x: Vector3 { x: a.x * b.x, y: a.x * b.y, z: a.x * b.z }
+        y: Vector3 { x: a.y * b.x, y: a.y * b.y, z: a.y * b.z }
+        z: Vector3 { x: a.z * b.x, y: a.z * b.y, z: a.z * b.z }
+    }
+}
+@inline pub fn vec3_abs(v: Vector3) -> Vector3 { Vector3 { x: std.f32.abs(v.x), y: std.f32.abs(v.y), z: std.f32.abs(v.z) } }
+@inline pub fn vec3_floor(v: Vector3) -> Vector3 { Vector3 { x: std.f32.floor(v.x), y: std.f32.floor(v.y), z: std.f32.floor(v.z) } }
+@inline pub fn vec3_ceil(v: Vector3) -> Vector3 { Vector3 { x: std.f32.ceil(v.x), y: std.f32.ceil(v.y), z: std.f32.ceil(v.z) } }
+@inline pub fn vec3_round(v: Vector3) -> Vector3 {
+    Vector3 { x: gd_round_half_away_f32(v.x), y: gd_round_half_away_f32(v.y), z: gd_round_half_away_f32(v.z) }
+}
+@inline pub fn vec3_posmod(v: Vector3, m: f64) -> Vector3 {
+    Vector3 {
+        x: gd_fposmod(v.x.to_f64(), m).to_f32()
+        y: gd_fposmod(v.y.to_f64(), m).to_f32()
+        z: gd_fposmod(v.z.to_f64(), m).to_f32()
+    }
+}
+@inline pub fn vec3_posmodv(v: Vector3, mv: Vector3) -> Vector3 {
+    Vector3 { x: gd_fposmod_f32(v.x, mv.x), y: gd_fposmod_f32(v.y, mv.y), z: gd_fposmod_f32(v.z, mv.z) }
+}
+@inline pub fn vec3_project(v: Vector3, b: Vector3) -> Vector3 {
+    let s = (v.x * b.x + v.y * b.y + v.z * b.z) / (b.x * b.x + b.y * b.y + b.z * b.z)
+    Vector3 { x: b.x * s, y: b.y * s, z: b.z * s }
+}
+@inline pub fn vec3_slide(v: Vector3, n: Vector3) -> Vector3 {
+    let d = v.x * n.x + v.y * n.y + v.z * n.z
+    Vector3 { x: v.x - n.x * d, y: v.y - n.y * d, z: v.z - n.z * d }
+}
+@inline pub fn vec3_bounce(v: Vector3, n: Vector3) -> Vector3 {
+    let d = 2.0 * (v.x * n.x + v.y * n.y + v.z * n.z)
+    Vector3 { x: -(v.x - n.x * d), y: -(v.y - n.y * d), z: -(v.z - n.z * d) }
+}
+@inline pub fn vec3_reflect(v: Vector3, n: Vector3) -> Vector3 {
+    let d = 2.0 * (v.x * n.x + v.y * n.y + v.z * n.z)
+    Vector3 { x: n.x * d - v.x, y: n.y * d - v.y, z: n.z * d - v.z }
+}
+@inline pub fn vec3_sign(v: Vector3) -> Vector3 {
+    Vector3 { x: gd_signf_f32(v.x), y: gd_signf_f32(v.y), z: gd_signf_f32(v.z) }
+}
+pub fn vec3_octahedron_encode(v: Vector3) -> Vector2 {
+    let n = v.normalized()
+    let l1 = std.f32.abs(n.x) + std.f32.abs(n.y) + std.f32.abs(n.z)
+    if l1 == 0.0 {
+        return Vector2.zero()
+    }
+    let ox = n.x / l1
+    let oy = n.y / l1
+    if n.z < 0.0 {
+        let sx = if ox >= 0.0 { 1.0 } else { -1.0 }
+        let sy = if oy >= 0.0 { 1.0 } else { -1.0 }
+        let nx = (1.0 - std.f32.abs(oy)) * sx
+        let ny = (1.0 - std.f32.abs(ox)) * sy
+        Vector2 { x: nx * 0.5 + 0.5, y: ny * 0.5 + 0.5 }
+    } else {
+        Vector2 { x: ox * 0.5 + 0.5, y: oy * 0.5 + 0.5 }
+    }
+}
+@inline pub fn vec3_min(a: Vector3, b: Vector3) -> Vector3 {
+    Vector3 { x: gd_min_f32(a.x, b.x), y: gd_min_f32(a.y, b.y), z: gd_min_f32(a.z, b.z) }
+}
+@inline pub fn vec3_minf(a: Vector3, b: f64) -> Vector3 {
+    let bf = b.to_f32()
+    Vector3 { x: gd_min_f32(a.x, bf), y: gd_min_f32(a.y, bf), z: gd_min_f32(a.z, bf) }
+}
+@inline pub fn vec3_max(a: Vector3, b: Vector3) -> Vector3 {
+    Vector3 { x: gd_max_f32(a.x, b.x), y: gd_max_f32(a.y, b.y), z: gd_max_f32(a.z, b.z) }
+}
+@inline pub fn vec3_maxf(a: Vector3, b: f64) -> Vector3 {
+    let bf = b.to_f32()
+    Vector3 { x: gd_max_f32(a.x, bf), y: gd_max_f32(a.y, bf), z: gd_max_f32(a.z, bf) }
+}
+
+// --- Transform2D pure-Blood methods ---
+
+@inline pub fn xform2d_determinant(t: Transform2D) -> f64 {
+    (t.x.x * t.y.y - t.x.y * t.y.x).to_f64()
+}
+@inline pub fn xform2d_get_origin(t: Transform2D) -> Vector2 { t.origin }
+@inline pub fn xform2d_get_rotation(t: Transform2D) -> f64 { std.f32.atan2(t.x.y, t.x.x).to_f64() }
+@inline pub fn xform2d_get_scale(t: Transform2D) -> Vector2 {
+    let det_sign = if xform2d_determinant(t) < 0.0 { -1.0 } else { 1.0 }
+    Vector2 {
+        x: std.f32.sqrt(t.x.x * t.x.x + t.x.y * t.x.y)
+        y: std.f32.sqrt(t.y.x * t.y.x + t.y.y * t.y.y) * det_sign
+    }
+}
+@inline pub fn xform2d_get_skew(t: Transform2D) -> f64 {
+    let det_sign = if xform2d_determinant(t) < 0.0 { -1.0 } else { 1.0 }
+    let ny = t.y.normalized()
+    let nx = t.x.normalized()
+    let dot = std.f32.clamp(nx.x * ny.x * det_sign + nx.y * ny.y * det_sign, -1.0, 1.0)
+    (std.f32.acos(dot) - std.f32.HALF_PI).to_f64()
+}
+@inline pub fn xform2d_basis_xform(t: Transform2D, v: Vector2) -> Vector2 {
+    Vector2 { x: t.x.x * v.x + t.y.x * v.y, y: t.x.y * v.x + t.y.y * v.y }
+}
+@inline pub fn xform2d_basis_xform_inv(t: Transform2D, v: Vector2) -> Vector2 {
+    Vector2 { x: t.x.x * v.x + t.x.y * v.y, y: t.y.x * v.x + t.y.y * v.y }
+}
+@inline pub fn xform2d_inverse(t: Transform2D) -> Transform2D {
+    let ox = -(t.x.x * t.origin.x + t.x.y * t.origin.y)
+    let oy = -(t.y.x * t.origin.x + t.y.y * t.origin.y)
+    Transform2D {
+        x: Vector2 { x: t.x.x, y: t.y.x }
+        y: Vector2 { x: t.x.y, y: t.y.y }
+        origin: Vector2 { x: ox, y: oy }
+    }
+}
+@inline pub fn xform2d_affine_inverse(t: Transform2D) -> Transform2D {
+    let det = t.x.x * t.y.y - t.x.y * t.y.x
+    if det == 0.0 {
+        return t
+    }
+    let idet = 1.0 / det
+    let xx = t.y.y * idet
+    let xy = -t.x.y * idet
+    let yx = -t.y.x * idet
+    let yy = t.x.x * idet
+    let ox = -(xx * t.origin.x + yx * t.origin.y)
+    let oy = -(xy * t.origin.x + yy * t.origin.y)
+    Transform2D {
+        x: Vector2 { x: xx, y: xy }
+        y: Vector2 { x: yx, y: yy }
+        origin: Vector2 { x: ox, y: oy }
+    }
+}
+@inline pub fn xform2d_orthonormalized(t: Transform2D) -> Transform2D {
+    let x = t.x.normalized()
+    let d = x.x * t.y.x + x.y * t.y.y
+    let y = Vector2 { x: t.y.x - x.x * d, y: t.y.y - x.y * d }.normalized()
+    Transform2D { x, y, origin: t.origin }
+}
+@inline pub fn xform2d_rotated(t: Transform2D, angle: f64) -> Transform2D {
+    let (s, c) = std.f64.sin_cos(angle)
+    let sf = s.to_f32()
+    let cf = c.to_f32()
+    Transform2D {
+        x: Vector2 { x: cf * t.x.x - sf * t.x.y, y: sf * t.x.x + cf * t.x.y }
+        y: Vector2 { x: cf * t.y.x - sf * t.y.y, y: sf * t.y.x + cf * t.y.y }
+        origin: Vector2 { x: cf * t.origin.x - sf * t.origin.y, y: sf * t.origin.x + cf * t.origin.y }
+    }
+}
+@inline pub fn xform2d_rotated_local(t: Transform2D, angle: f64) -> Transform2D {
+    let (s, c) = std.f64.sin_cos(angle)
+    let sf = s.to_f32()
+    let cf = c.to_f32()
+    Transform2D {
+        x: Vector2 { x: t.x.x * cf + t.y.x * sf, y: t.x.y * cf + t.y.y * sf }
+        y: Vector2 { x: -t.x.x * sf + t.y.x * cf, y: -t.x.y * sf + t.y.y * cf }
+        origin: t.origin
+    }
+}
+@inline pub fn xform2d_scaled(t: Transform2D, scale: Vector2) -> Transform2D {
+    Transform2D {
+        x: Vector2 { x: t.x.x * scale.x, y: t.x.y * scale.y }
+        y: Vector2 { x: t.y.x * scale.x, y: t.y.y * scale.y }
+        origin: Vector2 { x: t.origin.x * scale.x, y: t.origin.y * scale.y }
+    }
+}
+@inline pub fn xform2d_scaled_local(t: Transform2D, scale: Vector2) -> Transform2D {
+    Transform2D {
+        x: Vector2 { x: t.x.x * scale.x, y: t.x.y * scale.x }
+        y: Vector2 { x: t.y.x * scale.y, y: t.y.y * scale.y }
+        origin: t.origin
+    }
+}
+@inline pub fn xform2d_translated(t: Transform2D, offset: Vector2) -> Transform2D {
+    Transform2D { x: t.x, y: t.y, origin: Vector2 { x: t.origin.x + offset.x, y: t.origin.y + offset.y } }
+}
+@inline pub fn xform2d_translated_local(t: Transform2D, offset: Vector2) -> Transform2D {
+    let delta = xform2d_basis_xform(t, offset)
+    Transform2D { x: t.x, y: t.y, origin: Vector2 { x: t.origin.x + delta.x, y: t.origin.y + delta.y } }
+}
+pub fn xform2d_interpolate_with(t: Transform2D, xform: Transform2D, weight: f64) -> Transform2D {
+    let r1 = xform2d_get_rotation(t)
+    let r2 = xform2d_get_rotation(xform)
+    let s1 = xform2d_get_scale(t)
+    let s2 = xform2d_get_scale(xform)
+    let k1 = xform2d_get_skew(t)
+    let k2 = xform2d_get_skew(xform)
+    let rot = gd_lerp_angle(r1, r2, weight)
+    let scale = vec2_lerp(s1, s2, weight)
+    let skew = gd_lerp_angle(k1, k2, weight)
+    let origin = vec2_lerp(t.origin, xform.origin, weight)
+    let (sr, cr) = std.f64.sin_cos(rot)
+    let (ssk, csk) = std.f64.sin_cos(rot + skew)
+    Transform2D {
+        x: Vector2 { x: (cr * scale.x.to_f64()).to_f32(), y: (sr * scale.x.to_f64()).to_f32() }
+        y: Vector2 { x: (-ssk * scale.y.to_f64()).to_f32(), y: (csk * scale.y.to_f64()).to_f32() }
+        origin
+    }
+}
+@inline pub fn xform2d_is_conformal(t: Transform2D) -> bool {
+    let xl = t.x.x * t.x.x + t.x.y * t.x.y
+    let yl = t.y.x * t.y.x + t.y.y * t.y.y
+    if gd_is_zero_approx_f32(xl) && gd_is_zero_approx_f32(yl) {
+        return true
+    }
+    let dot = t.x.x * t.y.x + t.x.y * t.y.y
+    gd_is_equal_approx_f32(xl, yl) && gd_is_zero_approx_f32(dot)
+}
+@inline pub fn xform2d_is_equal_approx(a: Transform2D, b: Transform2D) -> bool {
+    vec2_is_equal_approx(a.x, b.x) && vec2_is_equal_approx(a.y, b.y) && vec2_is_equal_approx(a.origin, b.origin)
+}
+@inline pub fn xform2d_is_finite(t: Transform2D) -> bool {
+    vec2_is_finite(t.x) && vec2_is_finite(t.y) && vec2_is_finite(t.origin)
+}
+@inline pub fn xform2d_looking_at(t: Transform2D, target: Vector2) -> Transform2D {
+    let dir = Vector2 { x: target.x - t.origin.x, y: target.y - t.origin.y }.normalized()
+    let s = xform2d_get_scale(t)
+    Transform2D {
+        x: Vector2 { x: dir.x * s.x, y: dir.y * s.x }
+        y: Vector2 { x: -dir.y * s.y, y: dir.x * s.y }
+        origin: t.origin
+    }
+}
+
+// --- Quaternion pure-Blood methods ---
+
+@inline pub fn quat_length_squared(q: Quaternion) -> f64 {
+    (q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w).to_f64()
+}
+@inline pub fn quat_length(q: Quaternion) -> f64 {
+    std.f32.sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w).to_f64()
+}
+@inline pub fn quat_normalized(q: Quaternion) -> Quaternion {
+    let len = std.f32.sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w)
+    if len == 0.0 {
+        Quaternion.identity()
+    } else {
+        Quaternion { x: q.x / len, y: q.y / len, z: q.z / len, w: q.w / len }
+    }
+}
+@inline pub fn quat_is_normalized(q: Quaternion) -> bool {
+    std.f32.abs(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w - 1.0) < GD_UNIT_EPSILON_F32
+}
+@inline pub fn quat_is_equal_approx(a: Quaternion, b: Quaternion) -> bool {
+    gd_is_equal_approx_f32(a.x, b.x) && gd_is_equal_approx_f32(a.y, b.y) &&
+    gd_is_equal_approx_f32(a.z, b.z) && gd_is_equal_approx_f32(a.w, b.w)
+}
+@inline pub fn quat_is_finite(q: Quaternion) -> bool {
+    std.f32.is_finite(q.x) && std.f32.is_finite(q.y) && std.f32.is_finite(q.z) && std.f32.is_finite(q.w)
+}
+@inline pub fn quat_inverse(q: Quaternion) -> Quaternion {
+    Quaternion { x: -q.x, y: -q.y, z: -q.z, w: q.w }
+}
+@inline pub fn quat_dot(a: Quaternion, b: Quaternion) -> f64 {
+    (a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w).to_f64()
+}
+@inline pub fn quat_mul(a: Quaternion, b: Quaternion) -> Quaternion {
+    Quaternion {
+        x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y
+        y: a.w * b.y + a.y * b.w + a.z * b.x - a.x * b.z
+        z: a.w * b.z + a.z * b.w + a.x * b.y - a.y * b.x
+        w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z
+    }
+}
+pub fn quat_log(q: Quaternion) -> Quaternion {
+    let vlen = std.f32.sqrt(q.x * q.x + q.y * q.y + q.z * q.z)
+    if vlen == 0.0 {
+        return Quaternion { x: 0.0, y: 0.0, z: 0.0, w: 0.0 }
+    }
+    let scale = std.f32.atan2(vlen, q.w) / vlen
+    Quaternion { x: q.x * scale, y: q.y * scale, z: q.z * scale, w: 0.0 }
+}
+pub fn quat_exp(q: Quaternion) -> Quaternion {
+    let theta = std.f32.sqrt(q.x * q.x + q.y * q.y + q.z * q.z)
+    if theta < GD_CMP_EPSILON_F32 {
+        return Quaternion { x: 0.0, y: 0.0, z: 0.0, w: 1.0 }
+    }
+    let (s, c) = std.f64.sin_cos(theta.to_f64())
+    let scale = s.to_f32() / theta
+    Quaternion { x: q.x * scale, y: q.y * scale, z: q.z * scale, w: c.to_f32() }
+}
+@inline pub fn quat_angle_to(a: Quaternion, b: Quaternion) -> f64 {
+    let d = (a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w).to_f64()
+    std.f64.acos(gd_clampf(d * d * 2.0 - 1.0, -1.0, 1.0))
+}
+pub fn quat_slerp(a: Quaternion, b: Quaternion, weight: f64) -> Quaternion {
+    let cosom = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w
+    let to1 = if cosom < 0.0 {
+        cosom = -cosom
+        Quaternion { x: -b.x, y: -b.y, z: -b.z, w: -b.w }
+    } else {
+        b
+    }
+    let wf = weight.to_f32()
+    let scale0: f32 = 1.0 - wf
+    let scale1: f32 = wf
+    if (1.0 - cosom) > GD_CMP_EPSILON_F32 {
+        let omega = std.f64.acos(cosom.to_f64())
+        let sinom = std.f64.sin(omega)
+        scale0 = (std.f64.sin((1.0 - weight) * omega) / sinom).to_f32()
+        scale1 = (std.f64.sin(weight * omega) / sinom).to_f32()
+    }
+    Quaternion {
+        x: scale0 * a.x + scale1 * to1.x
+        y: scale0 * a.y + scale1 * to1.y
+        z: scale0 * a.z + scale1 * to1.z
+        w: scale0 * a.w + scale1 * to1.w
+    }
+}
+pub fn quat_slerpni(a: Quaternion, b: Quaternion, weight: f64) -> Quaternion {
+    let dot = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w
+    if std.f32.abs(dot) > 0.9999 {
+        return a
+    }
+    let theta = std.f64.acos(gd_clampf(dot.to_f64(), -1.0, 1.0))
+    let sin_t = 1.0 / std.f64.sin(theta)
+    let new_factor = (std.f64.sin(weight * theta) * sin_t).to_f32()
+    let inv_factor = (std.f64.sin((1.0 - weight) * theta) * sin_t).to_f32()
+    Quaternion {
+        x: inv_factor * a.x + new_factor * b.x
+        y: inv_factor * a.y + new_factor * b.y
+        z: inv_factor * a.z + new_factor * b.z
+        w: inv_factor * a.w + new_factor * b.w
+    }
+}
+priv fn quat_scale_add(a: Quaternion, b: Quaternion, s: f32) -> Quaternion {
+    Quaternion { x: a.x + b.x * s, y: a.y + b.y * s, z: a.z + b.z * s, w: a.w + b.w * s }
+}
+pub fn quat_spherical_cubic_interpolate(a: Quaternion, b: Quaternion, pre_a: Quaternion, post_b: Quaternion, weight: f64) -> Quaternion {
+    let sp = quat_slerpni(a, pre_a, 0.0)
+    let ep = quat_slerpni(b, post_b, 0.0)
+    let t = weight.to_f32()
+    let q0 = quat_slerp(sp, ep, weight)
+    let l1 = quat_log(quat_mul(quat_inverse(sp), ep))
+    let l2 = quat_log(quat_mul(quat_inverse(sp), pre_a))
+    let tan_a = quat_mul(sp, quat_exp(quat_scale_add(Quaternion { x: 0.0, y: 0.0, z: 0.0, w: 0.0 }, Quaternion { x: l1.x + l2.x, y: l1.y + l2.y, z: l1.z + l2.z, w: 0.0 }, -0.25)))
+    let r1 = quat_log(quat_mul(quat_inverse(ep), sp))
+    let r2 = quat_log(quat_mul(quat_inverse(ep), post_b))
+    let tan_b = quat_mul(ep, quat_exp(quat_scale_add(Quaternion { x: 0.0, y: 0.0, z: 0.0, w: 0.0 }, Quaternion { x: r1.x + r2.x, y: r1.y + r2.y, z: r1.z + r2.z, w: 0.0 }, -0.25)))
+    let q1 = quat_slerp(tan_a, tan_b, weight)
+    quat_slerp(q0, q1, (2.0 * t * (1.0 - t)).to_f64())
+}
+pub fn quat_spherical_cubic_interpolate_in_time(
+    a: Quaternion, b: Quaternion, pre_a: Quaternion, post_b: Quaternion,
+    weight: f64, b_t: f64, pre_a_t: f64, post_b_t: f64,
+) -> Quaternion {
+    let t = gd_lerpf(0.0, b_t, weight)
+    let a1 = quat_slerpni(pre_a, a, if pre_a_t == 0.0 { 0.0 } else { (t - pre_a_t) / -pre_a_t })
+    let a2 = quat_slerpni(a, b, if b_t == 0.0 { 0.5 } else { t / b_t })
+    let a3 = quat_slerpni(b, post_b, if post_b_t - b_t == 0.0 { 1.0 } else { (t - b_t) / (post_b_t - b_t) })
+    let b1 = quat_slerpni(a1, a2, if b_t - pre_a_t == 0.0 { 0.0 } else { (t - pre_a_t) / (b_t - pre_a_t) })
+    let b2 = quat_slerpni(a2, a3, if post_b_t == 0.0 { 1.0 } else { t / post_b_t })
+    quat_slerpni(b1, b2, if b_t == 0.0 { 0.5 } else { t / b_t })
+}
+pub fn quat_get_euler(q: Quaternion, order: i64) -> Vector3 {
+    // Convert unit quaternion to 3x3 Basis rows and extract Euler angles.
+    let xs = q.x + q.x
+    let ys = q.y + q.y
+    let zs = q.z + q.z
+    let wx = q.w * xs
+    let wy = q.w * ys
+    let wz = q.w * zs
+    let xx = q.x * xs
+    let xy = q.x * ys
+    let xz = q.x * zs
+    let yy = q.y * ys
+    let yz = q.y * zs
+    let zz = q.z * zs
+    let m00 = 1.0 - (yy + zz)
+    let m01 = xy - wz
+    let m02 = xz + wy
+    let m10 = xy + wz
+    let m11 = 1.0 - (xx + zz)
+    let m12 = yz - wx
+    let m20 = xz - wy
+    let m21 = yz + wx
+    let m22 = 1.0 - (xx + yy)
+    let eps = 0.99999
+    if order == 0 {
+        // EULER_ORDER_XYZ
+        let sy = gd_clamp_f32(m02, -1.0, 1.0)
+        if std.f32.abs(sy) < eps {
+            Vector3 { x: std.f32.atan2(-m12, m22), y: std.f32.asin(sy), z: std.f32.atan2(-m01, m00) }
+        } else {
+            Vector3 { x: std.f32.atan2(m21, m11), y: std.f32.asin(sy), z: 0.0 }
+        }
+    } else if order == 1 {
+        // EULER_ORDER_XZY
+        let sz = gd_clamp_f32(-m01, -1.0, 1.0)
+        if std.f32.abs(sz) < eps {
+            Vector3 { x: std.f32.atan2(m21, m11), y: std.f32.atan2(m02, m00), z: std.f32.asin(sz) }
+        } else {
+            Vector3 { x: std.f32.atan2(-m12, m22), y: 0.0, z: std.f32.asin(sz) }
+        }
+    } else if order == 2 {
+        // EULER_ORDER_YXZ (Godot default)
+        let sx = gd_clamp_f32(-m12, -1.0, 1.0)
+        if std.f32.abs(sx) < eps {
+            Vector3 { x: std.f32.asin(sx), y: std.f32.atan2(m02, m22), z: std.f32.atan2(m10, m11) }
+        } else {
+            Vector3 { x: std.f32.asin(sx), y: std.f32.atan2(-m20, m00), z: 0.0 }
+        }
+    } else if order == 3 {
+        // EULER_ORDER_YZX
+        let sz = gd_clamp_f32(m10, -1.0, 1.0)
+        if std.f32.abs(sz) < eps {
+            Vector3 { x: std.f32.atan2(-m12, m11), y: std.f32.atan2(-m20, m00), z: std.f32.asin(sz) }
+        } else {
+            Vector3 { x: 0.0, y: std.f32.atan2(m02, m22), z: std.f32.asin(sz) }
+        }
+    } else if order == 4 {
+        // EULER_ORDER_ZXY
+        let sx = gd_clamp_f32(m21, -1.0, 1.0)
+        if std.f32.abs(sx) < eps {
+            Vector3 { x: std.f32.asin(sx), y: std.f32.atan2(-m20, m22), z: std.f32.atan2(-m01, m11) }
+        } else {
+            Vector3 { x: std.f32.asin(sx), y: 0.0, z: std.f32.atan2(m10, m00) }
+        }
+    } else {
+        // EULER_ORDER_ZYX
+        let sy = gd_clamp_f32(-m20, -1.0, 1.0)
+        if std.f32.abs(sy) < eps {
+            Vector3 { x: std.f32.atan2(m21, m22), y: std.f32.asin(sy), z: std.f32.atan2(m10, m00) }
+        } else {
+            Vector3 { x: 0.0, y: std.f32.asin(sy), z: std.f32.atan2(-m01, m11) }
+        }
+    }
+}
+@inline pub fn quat_get_axis(q: Quaternion) -> Vector3 {
+    let w = if std.f32.abs(q.w) > 1.0 { quat_normalized(q).w } else { q.w }
+    let r = std.f32.sqrt(1.0 - w * w)
+    if r < GD_CMP_EPSILON_F32 {
+        Vector3 { x: q.x, y: q.y, z: q.z }
+    } else {
+        Vector3 { x: q.x / r, y: q.y / r, z: q.z / r }
+    }
+}
+@inline pub fn quat_get_angle(q: Quaternion) -> f64 {
+    let w = if std.f32.abs(q.w) > 1.0 { quat_normalized(q).w } else { q.w }
+    (2.0 * std.f32.acos(w)).to_f64()
+}
+
+// --- Color pure-Blood methods ---
+
+@inline priv fn color_to_u8(c: f32) -> i64 {
+    gd_round_half_away_f32(gd_clamp_f32(c, 0.0, 1.0) * 255.0).to_i64()
+}
+@inline priv fn color_to_u16(c: f32) -> i64 {
+    gd_round_half_away_f32(gd_clamp_f32(c, 0.0, 1.0) * 65535.0).to_i64()
+}
+@inline pub fn color_to_argb32(c: Color) -> i64 {
+    (color_to_u8(c.a) << 24) | (color_to_u8(c.r) << 16) | (color_to_u8(c.g) << 8) | color_to_u8(c.b)
+}
+@inline pub fn color_to_abgr32(c: Color) -> i64 {
+    (color_to_u8(c.a) << 24) | (color_to_u8(c.b) << 16) | (color_to_u8(c.g) << 8) | color_to_u8(c.r)
+}
+@inline pub fn color_to_rgba32(c: Color) -> i64 {
+    (color_to_u8(c.r) << 24) | (color_to_u8(c.g) << 16) | (color_to_u8(c.b) << 8) | color_to_u8(c.a)
+}
+@inline pub fn color_to_argb64(c: Color) -> i64 {
+    (color_to_u16(c.a) << 48) | (color_to_u16(c.r) << 32) | (color_to_u16(c.g) << 16) | color_to_u16(c.b)
+}
+@inline pub fn color_to_abgr64(c: Color) -> i64 {
+    (color_to_u16(c.a) << 48) | (color_to_u16(c.b) << 32) | (color_to_u16(c.g) << 16) | color_to_u16(c.r)
+}
+@inline pub fn color_to_rgba64(c: Color) -> i64 {
+    (color_to_u16(c.r) << 48) | (color_to_u16(c.g) << 32) | (color_to_u16(c.b) << 16) | color_to_u16(c.a)
+}
+priv fn push_hex_u8(mut out: std.bytes.Bytes, v: i64) {
+    let hex: [u8] = "0123456789abcdef"
+    let b = (v & 0xff).to_u64()
+    out.push_byte(hex[(b >> 4) & 0x0f])
+    out.push_byte(hex[b & 0x0f])
+}
+pub fn color_to_html(c: Color, with_alpha: bool) -> str {
+    let out = std.bytes.Bytes.with_capacity(8)
+    push_hex_u8(mut out, color_to_u8(c.r))
+    push_hex_u8(mut out, color_to_u8(c.g))
+    push_hex_u8(mut out, color_to_u8(c.b))
+    if with_alpha {
+        push_hex_u8(mut out, color_to_u8(c.a))
+    }
+    out.into_str_lossy()
+}
+@inline pub fn color_clamp(c: Color, min_c: Color, max_c: Color) -> Color {
+    Color {
+        r: gd_clamp_f32(c.r, min_c.r, max_c.r)
+        g: gd_clamp_f32(c.g, min_c.g, max_c.g)
+        b: gd_clamp_f32(c.b, min_c.b, max_c.b)
+        a: gd_clamp_f32(c.a, min_c.a, max_c.a)
+    }
+}
+@inline pub fn color_inverted(c: Color) -> Color {
+    Color { r: 1.0 - c.r, g: 1.0 - c.g, b: 1.0 - c.b, a: c.a }
+}
+@inline pub fn color_lerp(c: Color, to: Color, weight: f64) -> Color {
+    let wf = weight.to_f32()
+    Color {
+        r: c.r + (to.r - c.r) * wf
+        g: c.g + (to.g - c.g) * wf
+        b: c.b + (to.b - c.b) * wf
+        a: c.a + (to.a - c.a) * wf
+    }
+}
+@inline pub fn color_lightened(c: Color, amount: f64) -> Color {
+    let af = amount.to_f32()
+    Color { r: c.r + (1.0 - c.r) * af, g: c.g + (1.0 - c.g) * af, b: c.b + (1.0 - c.b) * af, a: c.a }
+}
+@inline pub fn color_darkened(c: Color, amount: f64) -> Color {
+    let f = 1.0 - amount.to_f32()
+    Color { r: c.r * f, g: c.g * f, b: c.b * f, a: c.a }
+}
+@inline pub fn color_blend(c: Color, over: Color) -> Color {
+    let sa = 1.0 - over.a
+    let out_a = c.a * sa + over.a
+    if out_a == 0.0 {
+        return Color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }
+    }
+    Color {
+        r: (over.r * over.a + c.r * c.a * sa) / out_a
+        g: (over.g * over.a + c.g * c.a * sa) / out_a
+        b: (over.b * over.a + c.b * c.a * sa) / out_a
+        a: out_a
+    }
+}
+@inline pub fn color_get_luminance(c: Color) -> f64 {
+    (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b).to_f64()
+}
+@inline priv fn chan_srgb_to_linear(v: f32) -> f32 {
+    if v < 0.04045 { v / 12.92 } else { std.f64.pow((v.to_f64() + 0.055) / 1.055, 2.4).to_f32() }
+}
+@inline priv fn chan_linear_to_srgb(v: f32) -> f32 {
+    if v < 0.0031308 { v * 12.92 } else { (1.055 * std.f64.pow(v.to_f64(), 1.0 / 2.4) - 0.055).to_f32() }
+}
+@inline pub fn color_srgb_to_linear(c: Color) -> Color {
+    Color { r: chan_srgb_to_linear(c.r), g: chan_srgb_to_linear(c.g), b: chan_srgb_to_linear(c.b), a: c.a }
+}
+@inline pub fn color_linear_to_srgb(c: Color) -> Color {
+    Color { r: chan_linear_to_srgb(c.r), g: chan_linear_to_srgb(c.g), b: chan_linear_to_srgb(c.b), a: c.a }
+}
+@inline pub fn color_is_equal_approx(a: Color, b: Color) -> bool {
+    gd_is_equal_approx_f32(a.r, b.r) && gd_is_equal_approx_f32(a.g, b.g) &&
+    gd_is_equal_approx_f32(a.b, b.b) && gd_is_equal_approx_f32(a.a, b.a)
+}

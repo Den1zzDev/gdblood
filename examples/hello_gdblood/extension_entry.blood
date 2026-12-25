@@ -1,21 +1,5 @@
 namespace hello_gdblood
 
-// Bulk-reads HelloSpinnerState in 1 C-ABI crossing using a stack buffer (zero heap allocations).
-@inline
-priv fn load_state(instance: std.ffi.MutPtr<u8>) -> HelloSpinnerState needs { gdblood_sys.GdExtensionDispatch } {
-    let buf: [u8; 56] = [0u8; 56]
-    gdblood_sys.GdExtensionDispatch.slot_copy_out(std.ffi.Ptr.as_const(instance), 0, mut buf)
-    HelloSpinnerState.decode(buf)
-}
-
-// Bulk-writes HelloSpinnerState in 1 C-ABI crossing using a stack buffer (zero heap allocations).
-@inline
-priv fn store_state(instance: std.ffi.MutPtr<u8>, state: HelloSpinnerState) needs { gdblood_sys.GdExtensionDispatch } {
-    let buf: [u8; 56] = [0u8; 56]
-    state.encode_into(mut buf)
-    gdblood_sys.GdExtensionDispatch.slot_copy_in(instance, 0, buf)
-}
-
 priv extern service HelloCallbacks {
     fn bootstrap(
         get_proc_address: std.ffi.MutPtr<u8>,
@@ -72,19 +56,15 @@ pub fn gdblood_hello_create_instance(
     if class_tag != CLASS_TAG {
         return std.ffi.MutPtr.null()
     }
-    let cls_b: [u8] = PARENT_CLASS_NAME
-    let owner = gdblood_sys.GdExtensionDispatch.construct_object(cls_b)
-    if owner.is_null() {
+    let (owner, state_raw) = gdblood.construct_extension_instance(
+        PARENT_CLASS_NAME,
+        CLASS_NAME,
+        INSTANCE_BUFFER_BYTES,
+    )
+    if owner.is_null() || state_raw.is_null() {
         return std.ffi.MutPtr.null()
     }
-    let state_raw = gdblood_sys.GdExtensionDispatch.mem_alloc(INSTANCE_BUFFER_BYTES)
-    if state_raw.is_null() {
-        gdblood_sys.GdExtensionDispatch.object_destroy(owner)
-        return std.ffi.MutPtr.null()
-    }
-    store_state(state_raw, HelloSpinnerState.new(owner.raw()))
-    let name_b: [u8] = CLASS_NAME
-    gdblood_sys.GdExtensionDispatch.object_set_instance(owner, name_b, state_raw)
+    HelloSpinnerState.store_to(state_raw, HelloSpinnerState.new(owner.raw()))
     owner
 }
 
@@ -96,11 +76,11 @@ pub fn gdblood_hello_recreate_instance(
     if class_tag != CLASS_TAG || object_ptr.is_null() {
         return std.ffi.MutPtr.null()
     }
-    let state_raw = gdblood_sys.GdExtensionDispatch.mem_alloc(INSTANCE_BUFFER_BYTES)
+    let state_raw = gdblood.alloc_instance_buffer(INSTANCE_BUFFER_BYTES)
     if state_raw.is_null() {
         return std.ffi.MutPtr.null()
     }
-    store_state(state_raw, HelloSpinnerState.new(object_ptr.raw()))
+    HelloSpinnerState.store_to(state_raw, HelloSpinnerState.new(object_ptr.raw()))
     state_raw
 }
 
@@ -110,9 +90,7 @@ pub fn gdblood_hello_free_instance(
     instance: std.ffi.MutPtr<u8>,
 ) needs { gdblood_sys.GdExtensionDispatch } {
     let _ = class_tag
-    if !instance.is_null() {
-        gdblood_sys.GdExtensionDispatch.mem_free(instance)
-    }
+    gdblood.free_instance_buffer(instance)
 }
 
 @export("gdblood_hello_set_property")
@@ -225,12 +203,12 @@ pub fn gdblood_hello_notification(
     if instance.is_null() {
         return
     }
-    let count = gdblood_sys.GdExtensionDispatch.slot_read_u32(std.ffi.Ptr.as_const(instance), OFFSET_NOTIFICATION_COUNT)
-    gdblood_sys.GdExtensionDispatch.slot_write_u32(instance, OFFSET_NOTIFICATION_COUNT, count + 1)
+    let count = gdblood.read_slot_u32(instance, OFFSET_NOTIFICATION_COUNT)
+    gdblood.write_slot_u32(instance, OFFSET_NOTIFICATION_COUNT, count + 1)
     if what == gdblood.NODE_NOTIFICATION_ENTER_TREE.to_i32() {
-        gdblood_sys.GdExtensionDispatch.slot_write_u8(instance, OFFSET_ENTER_TREE_CALLED, 1)
+        gdblood.write_slot_u8(instance, OFFSET_ENTER_TREE_CALLED, 1)
     } else if what == gdblood.NODE_NOTIFICATION_EXIT_TREE.to_i32() {
-        gdblood_sys.GdExtensionDispatch.slot_write_u8(instance, OFFSET_EXIT_TREE_CALLED, 1)
+        gdblood.write_slot_u8(instance, OFFSET_EXIT_TREE_CALLED, 1)
     }
 }
 
@@ -241,15 +219,15 @@ pub fn gdblood_hello_to_string(
     out_string: std.ffi.MutPtr<u8>,
 ) needs { gdblood_sys.GdExtensionDispatch } {
     if instance.is_null() {
-        gdblood_sys.GdExtensionDispatch.write_u8(r_is_valid, 0)
+        gdblood.write_callback_u8(r_is_valid, 0)
         return
     }
-    let speed = gdblood_sys.GdExtensionDispatch.slot_read_f64(std.ffi.Ptr.as_const(instance), OFFSET_SPIN_SPEED)
-    let bursts = gdblood_sys.GdExtensionDispatch.slot_read_i64(std.ffi.Ptr.as_const(instance), OFFSET_BURST_COUNT)
-    let text = "HelloSpinner(speed=${speed}, bursts=${bursts})"
-    let text_b: [u8] = text
-    gdblood_sys.GdExtensionDispatch.string_new_utf8(out_string, text_b)
-    gdblood_sys.GdExtensionDispatch.write_u8(r_is_valid, 1)
+    let state = HelloSpinnerState.load_from(instance)
+    gdblood.write_callback_string(
+        out_string,
+        "HelloSpinner(speed=${state.spin_speed}, bursts=${state.burst_count})",
+    )
+    gdblood.write_callback_u8(r_is_valid, 1)
 }
 
 @export("gdblood_hello_reference")
@@ -289,7 +267,7 @@ pub fn gdblood_hello_virtual_ready(
     if instance.is_null() {
         return
     }
-    gdblood_sys.GdExtensionDispatch.slot_write_u8(instance, OFFSET_READY_CALLED, 1)
+    gdblood.write_slot_u8(instance, OFFSET_READY_CALLED, 1)
     gdblood.print_godot("HelloSpinner._ready executed in Blood")
 }
 
@@ -301,20 +279,18 @@ pub fn gdblood_hello_virtual_process(
     if instance.is_null() {
         return
     }
-    let delta_ptr = gdblood_sys.GdExtensionDispatch.ptr_array_get(args, 0)
-    let delta = gdblood_sys.GdExtensionDispatch.deref_f64(delta_ptr)
-    let base = std.ffi.Ptr.as_const(instance)
-    // Copy the hot prefix once, update the two moving fields in a single write, then call set_rotation.
-    let snapshot: [u8; 40] = [0u8; 40]
-    gdblood_sys.GdExtensionDispatch.slot_copy_out(base, 0, mut snapshot)
-    let speed = std.f64.from_bits(std.bytes.load_u64_le(snapshot, OFFSET_SPIN_SPEED))
-    let elapsed = std.f64.from_bits(std.bytes.load_u64_le(snapshot, OFFSET_ELAPSED_SECONDS)) + delta
-    let next_rotation = std.f64.from_bits(std.bytes.load_u64_le(snapshot, OFFSET_ROTATION_RAD)) + speed * delta
-    let motion: [u8; 16] = [0u8; 16]
-    std.bytes.store_u64_le_slice(mut motion, 0, std.f64.to_bits(elapsed))
-    std.bytes.store_u64_le_slice(mut motion, 8, std.f64.to_bits(next_rotation))
-    gdblood_sys.GdExtensionDispatch.slot_copy_in(instance, OFFSET_ELAPSED_SECONDS, motion)
-    let owner = gdblood_sys.GdExtensionDispatch.slot_read_ptr(base, OFFSET_OWNER_PTR)
+    let delta = gdblood.callback_arg_f64(args, 0)
+    // Read only contiguous (spin_speed, burst_count, elapsed_seconds, rotation_rad) slice (offset 8..40).
+    let buf: [u8; 32] = [0u8; 32]
+    gdblood.read_state_bytes(instance, OFFSET_SPIN_SPEED, mut buf)
+    let speed = std.f64.from_bits(std.bytes.load_u64_le(buf, 0))
+    let elapsed = std.f64.from_bits(std.bytes.load_u64_le(buf, 16)) + delta
+    let next_rotation = std.f64.from_bits(std.bytes.load_u64_le(buf, 24)) + speed * delta
+    let out: [u8; 16] = [0u8; 16]
+    std.bytes.store_u64_le_slice(mut out, 0, std.f64.to_bits(elapsed))
+    std.bytes.store_u64_le_slice(mut out, 8, std.f64.to_bits(next_rotation))
+    gdblood.write_state_bytes(instance, OFFSET_ELAPSED_SECONDS, out)
+    let owner = gdblood.read_slot_ptr(instance, OFFSET_OWNER_PTR)
     if !owner.is_null() {
         gdblood.Node2D.from_raw(owner).set_rotation(next_rotation)
     }
@@ -377,14 +353,31 @@ priv fn run_live_runtime_self_test(owner_raw: std.ffi.MutPtr<u8>) -> bool needs 
         return fail_self_test("process_mode mismatch")
     }
 
-    // 3. Utility function + builtin method slot calls.
+    // 3. Pure-Blood utility functions + builtin math methods (zero C-ABI crossings).
     let s = gdblood.GodotUtility.sin(0.0)
     if s != 0.0 {
         return fail_self_test("GodotUtility.sin(0.0) mismatch: ${s}")
     }
+    if !gdblood.GodotUtility.is_equal_approx(gdblood.GodotUtility.lerpf(10.0, 20.0, 0.25), 12.5) {
+        return fail_self_test("GodotUtility.lerpf mismatch")
+    }
+    if gdblood.GodotUtility.posmod(-1, 5) != 4 || gdblood.GodotUtility.nearest_po2(17) != 32 {
+        return fail_self_test("GodotUtility integer math mismatch")
+    }
     let ang = gdblood.Vector2.new(1.0, 0.0).gd_angle()
     if ang != 0.0 {
         return fail_self_test("Vector2.gd_angle mismatch: ${ang}")
+    }
+    let vlen = gdblood.Vector2.new(3.0, 4.0).gd_length()
+    if !gdblood.GodotUtility.is_equal_approx(vlen, 5.0) {
+        return fail_self_test("Vector2.gd_length mismatch: ${vlen}")
+    }
+    let cross = gdblood.Vector3.new(1.0, 0.0, 0.0).gd_cross(gdblood.Vector3.new(0.0, 1.0, 0.0))
+    if cross.z != 1.0 {
+        return fail_self_test("Vector3.gd_cross mismatch")
+    }
+    if gdblood.Color.rgba(1.0, 0.0, 0.5, 1.0).gd_to_html(false) != "ff0080" {
+        return fail_self_test("Color.gd_to_html mismatch")
     }
 
     // 4. Linear RefCounted (GdRef) lifecycle: construct(1) -> share(2) -> release(1) -> release(0).
@@ -443,7 +436,7 @@ priv fn run_live_runtime_self_test(owner_raw: std.ffi.MutPtr<u8>) -> bool needs 
 
     // 6. Verify O(1) dense method-bind slots hit on repeated calls.
     let _pos_again = node2d.get_position()
-    if gdblood_sys.GdExtensionDispatch.method_bind_slot_hits() == 0 {
+    if gdblood.method_bind_slot_hits() == 0 {
         return fail_self_test("method_bind_slot_hits was 0")
     }
     true
@@ -479,7 +472,7 @@ pub fn gdblood_hello_method_call(
         if arg_count > 1 {
             return gdblood_sys.CallErrorType.TooManyArguments.to_raw_tag()
         }
-        let arg0 = gdblood_sys.GdExtensionDispatch.ptr_array_get(args, 0)
+        let arg0 = gdblood.callback_arg_ptr(args, 0)
         if !validate_float_arg(arg0, 0) {
             return gdblood_sys.CallErrorType.InvalidArgument.to_raw_tag()
         }
@@ -502,18 +495,20 @@ pub fn gdblood_hello_method_call(
         if arg_count > 1 {
             return gdblood_sys.CallErrorType.TooManyArguments.to_raw_tag()
         }
-        let arg0 = gdblood_sys.GdExtensionDispatch.ptr_array_get(args, 0)
+        let arg0 = gdblood.callback_arg_ptr(args, 0)
         if !validate_float_arg(arg0, 0) {
             return gdblood_sys.CallErrorType.InvalidArgument.to_raw_tag()
         }
-        let previous_speed = gdblood_sys.GdExtensionDispatch.slot_read_f64(std.ffi.Ptr.as_const(instance), OFFSET_SPIN_SPEED)
-        let new_speed = previous_speed * gdblood.read_variant_f64(arg0)
-        let bursts = gdblood_sys.GdExtensionDispatch.slot_read_i64(std.ffi.Ptr.as_const(instance), OFFSET_BURST_COUNT) + 1
-        gdblood_sys.GdExtensionDispatch.slot_write_f64(instance, OFFSET_SPIN_SPEED, new_speed)
-        gdblood_sys.GdExtensionDispatch.slot_write_i64(instance, OFFSET_BURST_COUNT, bursts)
-        let owner_raw = gdblood_sys.GdExtensionDispatch.slot_read_ptr(std.ffi.Ptr.as_const(instance), OFFSET_OWNER_PTR)
+        let buf: [u8; 16] = [0u8; 16]
+        gdblood.read_state_bytes(instance, OFFSET_SPIN_SPEED, mut buf)
+        let new_speed = std.f64.from_bits(std.bytes.load_u64_le(buf, 0)) * gdblood.read_variant_f64(arg0)
+        let new_bursts = std.bytes.load_u64_le(buf, 8).to_i64() + 1
+        std.bytes.store_u64_le_slice(mut buf, 0, std.f64.to_bits(new_speed))
+        std.bytes.store_u64_le_slice(mut buf, 8, new_bursts.to_u64())
+        gdblood.write_state_bytes(instance, OFFSET_SPIN_SPEED, buf)
+        let owner_raw = gdblood.read_slot_ptr(instance, OFFSET_OWNER_PTR)
         if !owner_raw.is_null() {
-            let _ = gdblood.emit_signal_f64_i64(owner_raw, "burst_triggered", new_speed, bursts)
+            let _ = gdblood.emit_signal_f64_i64(owner_raw, "burst_triggered", new_speed, new_bursts)
         }
         gdblood.write_variant_f64(ret_var, new_speed)
         return gdblood_sys.CallErrorType.Ok.to_raw_tag()
@@ -539,7 +534,7 @@ pub fn gdblood_hello_method_call(
             gdblood.set_call_error(0, .Object)
             return gdblood_sys.CallErrorType.TooFewArguments.to_raw_tag()
         }
-        let arg0 = gdblood_sys.GdExtensionDispatch.ptr_array_get(args, 0)
+        let arg0 = gdblood.callback_arg_ptr(args, 0)
         match gdblood.variant_ptr_type(arg0) {
             .Some(.Object) | .Some(.Nil) => {
                 gdblood.store_object_from_variant(instance, OFFSET_TARGET_NODE_PTR, arg0)
@@ -559,13 +554,13 @@ pub fn gdblood_hello_method_call(
     }
 
     if method_tag == METHOD_GET_NOTIFICATION_COUNT {
-        let count = gdblood_sys.GdExtensionDispatch.slot_read_u32(std.ffi.Ptr.as_const(instance), OFFSET_NOTIFICATION_COUNT)
+        let count = gdblood.read_slot_u32(instance, OFFSET_NOTIFICATION_COUNT)
         gdblood.write_variant_i64(ret_var, count.to_i64())
         return gdblood_sys.CallErrorType.Ok.to_raw_tag()
     }
 
     if method_tag == METHOD_RUN_RUNTIME_SELF_TEST {
-        let owner_raw = gdblood_sys.GdExtensionDispatch.slot_read_ptr(std.ffi.Ptr.as_const(instance), OFFSET_OWNER_PTR)
+        let owner_raw = gdblood.read_slot_ptr(instance, OFFSET_OWNER_PTR)
         let ok = run_live_runtime_self_test(owner_raw)
         gdblood.write_variant_bool(ret_var, ok)
         return gdblood_sys.CallErrorType.Ok.to_raw_tag()
@@ -579,11 +574,11 @@ pub fn gdblood_hello_method_call(
         if arg_count > 1 {
             return gdblood_sys.CallErrorType.TooManyArguments.to_raw_tag()
         }
-        let arg0 = gdblood_sys.GdExtensionDispatch.ptr_array_get(args, 0)
+        let arg0 = gdblood.callback_arg_ptr(args, 0)
         match gdblood.variant_ptr_type(arg0) {
             .Some(.Int) => {
-                let state = load_state(instance)
-                let result = state.sim_step(gdblood.read_variant_i64(arg0))
+                let speed = gdblood.read_slot_f64(instance, OFFSET_SPIN_SPEED)
+                let result = sim_step_speed(speed, gdblood.read_variant_i64(arg0))
                 gdblood.write_variant_f64(ret_var, result)
                 return gdblood_sys.CallErrorType.Ok.to_raw_tag()
             }
@@ -598,6 +593,7 @@ pub fn gdblood_hello_method_call(
 }
 
 /// Direct `ptrcall` fast path (no Variant boxing overhead when Godot invokes via ptrcall).
+/// Covers every method registered by `HelloSpinner`.
 @export("gdblood_hello_method_ptrcall")
 pub fn gdblood_hello_method_ptrcall(
     method_tag: i64,
@@ -609,31 +605,41 @@ pub fn gdblood_hello_method_ptrcall(
         return
     }
     if method_tag == METHOD_SET_SPIN_SPEED {
-        let p0 = gdblood_sys.GdExtensionDispatch.ptr_array_get(args, 0)
-        gdblood_sys.GdExtensionDispatch.slot_write_f64(instance, OFFSET_SPIN_SPEED, gdblood_sys.GdExtensionDispatch.deref_f64(p0))
+        gdblood.write_slot_f64(instance, OFFSET_SPIN_SPEED, gdblood.callback_arg_f64(args, 0))
     } else if method_tag == METHOD_GET_SPIN_SPEED {
-        let v = gdblood_sys.GdExtensionDispatch.slot_read_f64(std.ffi.Ptr.as_const(instance), OFFSET_SPIN_SPEED)
-        gdblood_sys.GdExtensionDispatch.write_f64(ret_ptr, v)
+        gdblood.write_callback_f64(ret_ptr, gdblood.read_slot_f64(instance, OFFSET_SPIN_SPEED))
+    } else if method_tag == METHOD_SPIN_BURST {
+        let buf: [u8; 16] = [0u8; 16]
+        gdblood.read_state_bytes(instance, OFFSET_SPIN_SPEED, mut buf)
+        let new_speed = std.f64.from_bits(std.bytes.load_u64_le(buf, 0)) * gdblood.callback_arg_f64(args, 0)
+        let new_bursts = std.bytes.load_u64_le(buf, 8).to_i64() + 1
+        std.bytes.store_u64_le_slice(mut buf, 0, std.f64.to_bits(new_speed))
+        std.bytes.store_u64_le_slice(mut buf, 8, new_bursts.to_u64())
+        gdblood.write_state_bytes(instance, OFFSET_SPIN_SPEED, buf)
+        let owner_raw = gdblood.read_slot_ptr(instance, OFFSET_OWNER_PTR)
+        if !owner_raw.is_null() {
+            let _ = gdblood.emit_signal_f64_i64(owner_raw, "burst_triggered", new_speed, new_bursts)
+        }
+        gdblood.write_callback_f64(ret_ptr, new_speed)
     } else if method_tag == METHOD_GET_BURST_COUNT {
-        let v = gdblood_sys.GdExtensionDispatch.slot_read_i64(std.ffi.Ptr.as_const(instance), OFFSET_BURST_COUNT)
-        gdblood_sys.GdExtensionDispatch.write_i64(ret_ptr, v)
+        gdblood.write_callback_i64(ret_ptr, gdblood.read_slot_i64(instance, OFFSET_BURST_COUNT))
     } else if method_tag == METHOD_WAS_READY_CALLED {
-        let v = gdblood_sys.GdExtensionDispatch.slot_read_u8(std.ffi.Ptr.as_const(instance), OFFSET_READY_CALLED)
-        gdblood_sys.GdExtensionDispatch.write_u8(ret_ptr, v)
+        gdblood.write_callback_u8(ret_ptr, gdblood.read_slot_u8(instance, OFFSET_READY_CALLED))
     } else if method_tag == METHOD_GET_ELAPSED_SECONDS {
-        let v = gdblood_sys.GdExtensionDispatch.slot_read_f64(std.ffi.Ptr.as_const(instance), OFFSET_ELAPSED_SECONDS)
-        gdblood_sys.GdExtensionDispatch.write_f64(ret_ptr, v)
+        gdblood.write_callback_f64(ret_ptr, gdblood.read_slot_f64(instance, OFFSET_ELAPSED_SECONDS))
+    } else if method_tag == METHOD_SET_TARGET_NODE {
+        gdblood.write_slot_ptr(instance, OFFSET_TARGET_NODE_PTR, gdblood.callback_arg_obj(args, 0))
+    } else if method_tag == METHOD_GET_TARGET_NODE {
+        gdblood.write_callback_ptr(ret_ptr, gdblood.read_slot_ptr(instance, OFFSET_TARGET_NODE_PTR))
     } else if method_tag == METHOD_GET_NOTIFICATION_COUNT {
-        let count = gdblood_sys.GdExtensionDispatch.slot_read_u32(std.ffi.Ptr.as_const(instance), OFFSET_NOTIFICATION_COUNT)
-        gdblood_sys.GdExtensionDispatch.write_i64(ret_ptr, count.to_i64())
+        let count = gdblood.read_slot_u32(instance, OFFSET_NOTIFICATION_COUNT)
+        gdblood.write_callback_i64(ret_ptr, count.to_i64())
     } else if method_tag == METHOD_RUN_RUNTIME_SELF_TEST {
-        let owner_raw = gdblood_sys.GdExtensionDispatch.slot_read_ptr(std.ffi.Ptr.as_const(instance), OFFSET_OWNER_PTR)
+        let owner_raw = gdblood.read_slot_ptr(instance, OFFSET_OWNER_PTR)
         let ok: u8 = if run_live_runtime_self_test(owner_raw) { 1 } else { 0 }
-        gdblood_sys.GdExtensionDispatch.write_u8(ret_ptr, ok)
+        gdblood.write_callback_u8(ret_ptr, ok)
     } else if method_tag == METHOD_SIM_STEP {
-        let p0 = gdblood_sys.GdExtensionDispatch.ptr_array_get(args, 0)
-        let iterations = gdblood_sys.GdExtensionDispatch.deref_i64(p0)
-        let state = load_state(instance)
-        gdblood_sys.GdExtensionDispatch.write_f64(ret_ptr, state.sim_step(iterations))
+        let speed = gdblood.read_slot_f64(instance, OFFSET_SPIN_SPEED)
+        gdblood.write_callback_f64(ret_ptr, sim_step_speed(speed, gdblood.callback_arg_i64(args, 0)))
     }
 }

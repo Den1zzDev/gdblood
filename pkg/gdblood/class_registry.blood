@@ -171,6 +171,21 @@ pub fn finish_method() -> i32 needs { gdblood_sys.GdExtensionDispatch } {
     gdblood_sys.GdExtensionDispatch.method_spec_commit()
 }
 
+/// Commits the staged method registration and logs an error to Godot if it fails.
+pub fn finish_method_checked(context: str) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let rc = finish_method()
+    if rc != 0 {
+        print_error(
+            "failed to register method '${context}' (error code ${rc})",
+            "finish_method_checked",
+            "class_registry.blood",
+            175,
+        )
+        return false
+    }
+    true
+}
+
 /// Registers a property with explicit `class_name` and `PROPERTY_USAGE_*` flags.
 pub fn register_property_typed(
     class_name: str,
@@ -285,6 +300,21 @@ pub fn add_signal_arg_ex(
 /// Commits the staged signal registration and returns a `GDExtensionCallErrorType` code (`0` = OK).
 pub fn finish_signal() -> i32 needs { gdblood_sys.GdExtensionDispatch } {
     gdblood_sys.GdExtensionDispatch.signal_spec_commit()
+}
+
+/// Commits the staged signal registration and logs an error to Godot if it fails.
+pub fn finish_signal_checked(context: str) -> bool needs { gdblood_sys.GdExtensionDispatch } {
+    let rc = finish_signal()
+    if rc != 0 {
+        print_error(
+            "failed to register signal '${context}' (error code ${rc})",
+            "finish_signal_checked",
+            "class_registry.blood",
+            297,
+        )
+        return false
+    }
+    true
 }
 
 /// Begins emitting a signal on a Godot object handle.

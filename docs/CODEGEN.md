@@ -4,7 +4,7 @@
 
 ## Parsed `extension_api.json` sections
 
-`pkg/gdblood_codegen/extension_api_parser.blood` uses zero-copy `std.json.Cursor` (RFC 8259 streaming JavaScript Object Notation (JSON) parser) to read all 10 top-level sections of Godot `4.8`'s `extension_api.json`:
+`pkg/gdblood_codegen/extension_api_parser.blood` uses zero-copy `std.json.Cursor` (RFC 8259 streaming JavaScript Object Notation (JSON) parser) to read all 10 top-level sections of Godot `4.8`'s `extension_api.json`. For default allowlisted builds, `pkg/gdblood_codegen/fast_json_scanner.blood` uses 32-byte SIMD (`std.simd.u8x32`) to skip non-allowlisted `classes` and `builtin_classes` entries with zero AST allocations before passing selected spans to `std.json.Cursor` (`9.68 ms` wall time vs `37.82 ms` baseline, **3.91x faster**).
 
 1. `header`
 2. `builtin_class_sizes`
@@ -57,15 +57,15 @@ Before writing any binding files, `verify_math_builtin_offsets` checks every com
 
 ## Generated files
 
-Running `gdblood_codegen` with default settings writes 8,690 lines across 6 files. All generated files slice strings directly via `let b: [u8] = s` with zero `std.bytes.of_str` calls.
+Running `gdblood_codegen` with default settings writes 7,388 lines across 6 files (down from 8,690 lines after moving all 167 builtin math methods and 68 scalar utility functions to pure Blood via `pure_blood_emitter.blood`). All generated files slice strings directly via `let b: [u8] = s` with zero `std.bytes.of_str` calls.
 
 | File | Lines | Contents |
 | --- | ---: | --- |
 | `pkg/gdblood/generated/godot_global_enums.blood` | 580 | 529 `pub const` values covering 11 global constants and all 22 global enums |
 | `pkg/gdblood/generated/godot_builtin_math.blood` | 178 | 16 `@repr(C) @derive(Copy)` structs matching `builtin_class_member_offsets` |
-| `pkg/gdblood/generated/godot_builtin_methods.blood` | 1,643 | 167 `pub fn` builtin methods and 5 `pub const` values across 6 types |
-| `pkg/gdblood/generated/godot_engine_classes.blood` | 5,710 | 13 classes, 794 `pub fn` methods, `IS_REFCOUNTED_*`, `PROP_*`, `SIGNAL_*`, `VIRTUAL_HASH_*`, `cast_from`, `acquire_ref`, `emit_*`, and `begin_*_varcall` helpers |
-| `pkg/gdblood/generated/godot_utility_functions.blood` | 546 | 102 `pub fn` utility wrappers and 12 vararg hash constants |
+| `pkg/gdblood/generated/godot_builtin_methods.blood` | 517 | 167 `@inline` pure-Blood math methods (zero C-ABI crossings) and 5 `pub const` values across 6 types |
+| `pkg/gdblood/generated/godot_engine_classes.blood` | 5,622 | 13 classes, 794 `pub fn` methods, `IS_REFCOUNTED_*`, `PROP_*`, `SIGNAL_*`, `VIRTUAL_HASH_*`, `cast_from`, `acquire_ref`, `emit_*`, and `begin_*_varcall` helpers |
+| `pkg/gdblood/generated/godot_utility_functions.blood` | 458 | 102 `pub fn` utility wrappers (68 pure Blood, 34 Godot-backed) and 12 vararg hash constants |
 | `pkg/gdblood/generated/godot_native_structures.blood` | 33 | 14 `NATIVE_STRUCT_FORMAT_*` C layout descriptor constants |
 
 ## Upgrade to a new Godot version

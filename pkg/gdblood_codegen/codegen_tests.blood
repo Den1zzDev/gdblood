@@ -207,15 +207,50 @@ test "verify_math_builtin_offsets catches offset mismatches" {
     assert !errors.is_empty()
 }
 
-test "emit_callback_forwarder_c emits lifecycle, extended, and virtual slots" {
-    let c_src = emit_callback_forwarder_c("gdblood_demo", ["_ready", "_process"])
+test "emit_callback_forwarder_c emits lifecycle, extended, and virtual slots from header block" {
+    let header_stub = """
+// BEGIN GDBLOOD_CALLBACK_ABI
+typedef void (*gdblood_init_level_fn)(int32_t level);
+extern uint8_t gdblood_sys_init(void *a, void *b, void *c, int32_t d, gdblood_init_level_fn e, gdblood_init_level_fn f);
+// END GDBLOOD_CALLBACK_ABI
+"""
+    let .Some(c_src) = emit_callback_forwarder_c("gdblood_demo", ["_ready", "_process"], header_stub) else {
+        assert false
+        return
+    }
+    assert c_src.contains("gdblood_init_level_fn")
     assert c_src.contains("gdblood_sys_set_lifecycle_callbacks")
     assert c_src.contains("gdblood_demo_method_ptrcall")
     assert c_src.contains("forward_virtual_ready")
     assert c_src.contains("forward_virtual_process")
+    assert emit_callback_forwarder_c("gdblood_demo", ["_ready"], "no markers") is .None
 }
 
-test "escape_blood_ident escapes Blood 0.0.21 keywords" {
+test "plan_method_call enforces !is_double on float Vector2/Vector3 helpers" {
+    let cfg = AllowlistConfig.default_v1()
+    let idx = AllowlistIndex.build(cfg)
+    let vec2_bool = ClassMethodSpec {
+        name: "look_at_flag"
+        arguments: [
+            ArgumentSpec { name: "pos", godot_type: "Vector2" }
+            ArgumentSpec { name: "flag", godot_type: "bool" }
+        ]
+    }
+    assert plan_method_call(vec2_bool, idx, false) == .VoidVec2Bool
+    assert plan_method_call(vec2_bool, idx, true) == .Staged
+
+    let vec3_f64 = ClassMethodSpec {
+        name: "rotate_axis"
+        arguments: [
+            ArgumentSpec { name: "axis", godot_type: "Vector3" }
+            ArgumentSpec { name: "angle", godot_type: "float" }
+        ]
+    }
+    assert plan_method_call(vec3_f64, idx, false) == .VoidVec3F64
+    assert plan_method_call(vec3_f64, idx, true) == .Staged
+}
+
+test "escape_blood_ident escapes Blood 0.0.22 keywords" {
     assert escape_blood_ident("type") == "r#type"
     assert escape_blood_ident("linear") == "r#linear"
     assert escape_blood_ident("needs") == "r#needs"

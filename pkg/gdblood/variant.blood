@@ -3,11 +3,10 @@ namespace gdblood
 // Safe little-endian binary codecs for Godot float_64 POD math structs.
 // Uses Blood's intrinsic `load_u32_le`/`store_u32_le_slice` and `f32` bitcasts
 // so `pkg/gdblood` needs no unsafe pointer operations.
-
-@inline
-priv fn put_f32_le(mut buf: std.bytes.Bytes, at: u64, v: f32) {
-    buf.put_u32_le(at, std.f32.to_bits(v))
-}
+//
+// Each `encode_*_into` is the single layout definition; `encode_*`, `read_variant_*`,
+// and `write_variant_*` all delegate to stack-buffer `*_into` helpers with zero
+// heap allocation for Variant marshaling.
 
 @inline
 priv fn get_f32_le(data: [u8], at: u64) -> f32 {
@@ -15,260 +14,11 @@ priv fn get_f32_le(data: [u8], at: u64) -> f32 {
 }
 
 @inline
-priv fn put_i32_le(mut buf: std.bytes.Bytes, at: u64, v: i32) {
-    buf.put_u32_le(at, v.to_u32())
-}
-
-@inline
 priv fn get_i32_le(data: [u8], at: u64) -> i32 {
     std.bytes.load_u32_le(data, at).to_i32()
 }
 
-pub fn encode_vector2i(v: Vector2i) -> std.bytes.Bytes {
-    let b = std.bytes.Bytes.zeroed(8)
-    put_i32_le(mut b, 0, v.x)
-    put_i32_le(mut b, 4, v.y)
-    b
-}
-pub fn decode_vector2i(data: [u8]) -> Vector2i {
-    Vector2i { x: get_i32_le(data, 0), y: get_i32_le(data, 4) }
-}
-
-pub fn encode_vector2(v: Vector2) -> std.bytes.Bytes {
-    let b = std.bytes.Bytes.zeroed(8)
-    put_f32_le(mut b, 0, v.x)
-    put_f32_le(mut b, 4, v.y)
-    b
-}
-pub fn decode_vector2(data: [u8]) -> Vector2 {
-    Vector2 { x: get_f32_le(data, 0), y: get_f32_le(data, 4) }
-}
-
-pub fn encode_rect2(v: Rect2) -> std.bytes.Bytes {
-    let b = std.bytes.Bytes.zeroed(16)
-    put_f32_le(mut b, 0, v.position.x)
-    put_f32_le(mut b, 4, v.position.y)
-    put_f32_le(mut b, 8, v.size.x)
-    put_f32_le(mut b, 12, v.size.y)
-    b
-}
-pub fn decode_rect2(data: [u8]) -> Rect2 {
-    Rect2 {
-        position: Vector2 { x: get_f32_le(data, 0), y: get_f32_le(data, 4) }
-        size: Vector2 { x: get_f32_le(data, 8), y: get_f32_le(data, 12) }
-    }
-}
-
-pub fn encode_rect2i(v: Rect2i) -> std.bytes.Bytes {
-    let b = std.bytes.Bytes.zeroed(16)
-    put_i32_le(mut b, 0, v.position.x)
-    put_i32_le(mut b, 4, v.position.y)
-    put_i32_le(mut b, 8, v.size.x)
-    put_i32_le(mut b, 12, v.size.y)
-    b
-}
-pub fn decode_rect2i(data: [u8]) -> Rect2i {
-    Rect2i {
-        position: Vector2i { x: get_i32_le(data, 0), y: get_i32_le(data, 4) }
-        size: Vector2i { x: get_i32_le(data, 8), y: get_i32_le(data, 12) }
-    }
-}
-
-pub fn encode_vector3(v: Vector3) -> std.bytes.Bytes {
-    let b = std.bytes.Bytes.zeroed(12)
-    put_f32_le(mut b, 0, v.x)
-    put_f32_le(mut b, 4, v.y)
-    put_f32_le(mut b, 8, v.z)
-    b
-}
-pub fn decode_vector3(data: [u8]) -> Vector3 {
-    Vector3 { x: get_f32_le(data, 0), y: get_f32_le(data, 4), z: get_f32_le(data, 8) }
-}
-
-pub fn encode_vector3i(v: Vector3i) -> std.bytes.Bytes {
-    let b = std.bytes.Bytes.zeroed(12)
-    put_i32_le(mut b, 0, v.x)
-    put_i32_le(mut b, 4, v.y)
-    put_i32_le(mut b, 8, v.z)
-    b
-}
-pub fn decode_vector3i(data: [u8]) -> Vector3i {
-    Vector3i { x: get_i32_le(data, 0), y: get_i32_le(data, 4), z: get_i32_le(data, 8) }
-}
-
-pub fn encode_vector4(v: Vector4) -> std.bytes.Bytes {
-    let b = std.bytes.Bytes.zeroed(16)
-    put_f32_le(mut b, 0, v.x)
-    put_f32_le(mut b, 4, v.y)
-    put_f32_le(mut b, 8, v.z)
-    put_f32_le(mut b, 12, v.w)
-    b
-}
-pub fn decode_vector4(data: [u8]) -> Vector4 {
-    Vector4 { x: get_f32_le(data, 0), y: get_f32_le(data, 4), z: get_f32_le(data, 8), w: get_f32_le(data, 12) }
-}
-
-pub fn encode_vector4i(v: Vector4i) -> std.bytes.Bytes {
-    let b = std.bytes.Bytes.zeroed(16)
-    put_i32_le(mut b, 0, v.x)
-    put_i32_le(mut b, 4, v.y)
-    put_i32_le(mut b, 8, v.z)
-    put_i32_le(mut b, 12, v.w)
-    b
-}
-pub fn decode_vector4i(data: [u8]) -> Vector4i {
-    Vector4i { x: get_i32_le(data, 0), y: get_i32_le(data, 4), z: get_i32_le(data, 8), w: get_i32_le(data, 12) }
-}
-
-pub fn encode_color(v: Color) -> std.bytes.Bytes {
-    let b = std.bytes.Bytes.zeroed(16)
-    put_f32_le(mut b, 0, v.r)
-    put_f32_le(mut b, 4, v.g)
-    put_f32_le(mut b, 8, v.b)
-    put_f32_le(mut b, 12, v.a)
-    b
-}
-pub fn decode_color(data: [u8]) -> Color {
-    Color { r: get_f32_le(data, 0), g: get_f32_le(data, 4), b: get_f32_le(data, 8), a: get_f32_le(data, 12) }
-}
-
-pub fn encode_transform2d(v: Transform2D) -> std.bytes.Bytes {
-    let b = std.bytes.Bytes.zeroed(24)
-    put_f32_le(mut b, 0, v.x.x)
-    put_f32_le(mut b, 4, v.x.y)
-    put_f32_le(mut b, 8, v.y.x)
-    put_f32_le(mut b, 12, v.y.y)
-    put_f32_le(mut b, 16, v.origin.x)
-    put_f32_le(mut b, 20, v.origin.y)
-    b
-}
-pub fn decode_transform2d(data: [u8]) -> Transform2D {
-    Transform2D {
-        x: Vector2 { x: get_f32_le(data, 0), y: get_f32_le(data, 4) }
-        y: Vector2 { x: get_f32_le(data, 8), y: get_f32_le(data, 12) }
-        origin: Vector2 { x: get_f32_le(data, 16), y: get_f32_le(data, 20) }
-    }
-}
-
-pub fn encode_plane(v: Plane) -> std.bytes.Bytes {
-    let b = std.bytes.Bytes.zeroed(16)
-    put_f32_le(mut b, 0, v.normal.x)
-    put_f32_le(mut b, 4, v.normal.y)
-    put_f32_le(mut b, 8, v.normal.z)
-    put_f32_le(mut b, 12, v.d)
-    b
-}
-pub fn decode_plane(data: [u8]) -> Plane {
-    Plane {
-        normal: Vector3 { x: get_f32_le(data, 0), y: get_f32_le(data, 4), z: get_f32_le(data, 8) }
-        d: get_f32_le(data, 12)
-    }
-}
-
-pub fn encode_quaternion(v: Quaternion) -> std.bytes.Bytes {
-    let b = std.bytes.Bytes.zeroed(16)
-    put_f32_le(mut b, 0, v.x)
-    put_f32_le(mut b, 4, v.y)
-    put_f32_le(mut b, 8, v.z)
-    put_f32_le(mut b, 12, v.w)
-    b
-}
-pub fn decode_quaternion(data: [u8]) -> Quaternion {
-    Quaternion { x: get_f32_le(data, 0), y: get_f32_le(data, 4), z: get_f32_le(data, 8), w: get_f32_le(data, 12) }
-}
-
-pub fn encode_aabb(v: Aabb) -> std.bytes.Bytes {
-    let b = std.bytes.Bytes.zeroed(24)
-    put_f32_le(mut b, 0, v.position.x)
-    put_f32_le(mut b, 4, v.position.y)
-    put_f32_le(mut b, 8, v.position.z)
-    put_f32_le(mut b, 12, v.size.x)
-    put_f32_le(mut b, 16, v.size.y)
-    put_f32_le(mut b, 20, v.size.z)
-    b
-}
-pub fn decode_aabb(data: [u8]) -> Aabb {
-    Aabb {
-        position: Vector3 { x: get_f32_le(data, 0), y: get_f32_le(data, 4), z: get_f32_le(data, 8) }
-        size: Vector3 { x: get_f32_le(data, 12), y: get_f32_le(data, 16), z: get_f32_le(data, 20) }
-    }
-}
-
-pub fn encode_basis(v: Basis) -> std.bytes.Bytes {
-    let b = std.bytes.Bytes.zeroed(36)
-    put_f32_le(mut b, 0, v.x.x)
-    put_f32_le(mut b, 4, v.x.y)
-    put_f32_le(mut b, 8, v.x.z)
-    put_f32_le(mut b, 12, v.y.x)
-    put_f32_le(mut b, 16, v.y.y)
-    put_f32_le(mut b, 20, v.y.z)
-    put_f32_le(mut b, 24, v.z.x)
-    put_f32_le(mut b, 28, v.z.y)
-    put_f32_le(mut b, 32, v.z.z)
-    b
-}
-pub fn decode_basis(data: [u8]) -> Basis {
-    Basis {
-        x: Vector3 { x: get_f32_le(data, 0), y: get_f32_le(data, 4), z: get_f32_le(data, 8) }
-        y: Vector3 { x: get_f32_le(data, 12), y: get_f32_le(data, 16), z: get_f32_le(data, 20) }
-        z: Vector3 { x: get_f32_le(data, 24), y: get_f32_le(data, 28), z: get_f32_le(data, 32) }
-    }
-}
-
-pub fn encode_transform3d(v: Transform3D) -> std.bytes.Bytes {
-    let b = std.bytes.Bytes.zeroed(48)
-    put_f32_le(mut b, 0, v.basis.x.x)
-    put_f32_le(mut b, 4, v.basis.x.y)
-    put_f32_le(mut b, 8, v.basis.x.z)
-    put_f32_le(mut b, 12, v.basis.y.x)
-    put_f32_le(mut b, 16, v.basis.y.y)
-    put_f32_le(mut b, 20, v.basis.y.z)
-    put_f32_le(mut b, 24, v.basis.z.x)
-    put_f32_le(mut b, 28, v.basis.z.y)
-    put_f32_le(mut b, 32, v.basis.z.z)
-    put_f32_le(mut b, 36, v.origin.x)
-    put_f32_le(mut b, 40, v.origin.y)
-    put_f32_le(mut b, 44, v.origin.z)
-    b
-}
-pub fn decode_transform3d(data: [u8]) -> Transform3D {
-    Transform3D {
-        basis: decode_basis(data[0..36])
-        origin: Vector3 { x: get_f32_le(data, 36), y: get_f32_le(data, 40), z: get_f32_le(data, 44) }
-    }
-}
-
-pub fn encode_projection(v: Projection) -> std.bytes.Bytes {
-    let b = std.bytes.Bytes.zeroed(64)
-    put_f32_le(mut b, 0, v.x.x)
-    put_f32_le(mut b, 4, v.x.y)
-    put_f32_le(mut b, 8, v.x.z)
-    put_f32_le(mut b, 12, v.x.w)
-    put_f32_le(mut b, 16, v.y.x)
-    put_f32_le(mut b, 20, v.y.y)
-    put_f32_le(mut b, 24, v.y.z)
-    put_f32_le(mut b, 28, v.y.w)
-    put_f32_le(mut b, 32, v.z.x)
-    put_f32_le(mut b, 36, v.z.y)
-    put_f32_le(mut b, 40, v.z.z)
-    put_f32_le(mut b, 44, v.z.w)
-    put_f32_le(mut b, 48, v.w.x)
-    put_f32_le(mut b, 52, v.w.y)
-    put_f32_le(mut b, 56, v.w.z)
-    put_f32_le(mut b, 60, v.w.w)
-    b
-}
-pub fn decode_projection(data: [u8]) -> Projection {
-    Projection {
-        x: decode_vector4(data[0..16])
-        y: decode_vector4(data[16..32])
-        z: decode_vector4(data[32..48])
-        w: decode_vector4(data[48..64])
-    }
-}
-
-
-// --- Fixed-buffer math encoders (zero heap allocation for FFI argument staging) ---
+// --- Fixed-buffer math encoders (single source of truth, zero heap allocation) ---
 
 @inline
 pub fn encode_vector2i_into(mut dst: [u8], v: Vector2i) {
@@ -421,7 +171,178 @@ pub fn encode_projection_into(mut dst: [u8], v: Projection) {
     std.bytes.store_u32_le_slice(mut dst, 60, std.f32.to_bits(v.w.w))
 }
 
-// --- Variant readers ---
+// --- Decoders ---
+
+pub fn decode_vector2i(data: [u8]) -> Vector2i {
+    Vector2i { x: get_i32_le(data, 0), y: get_i32_le(data, 4) }
+}
+pub fn decode_vector2(data: [u8]) -> Vector2 {
+    Vector2 { x: get_f32_le(data, 0), y: get_f32_le(data, 4) }
+}
+pub fn decode_rect2(data: [u8]) -> Rect2 {
+    Rect2 {
+        position: Vector2 { x: get_f32_le(data, 0), y: get_f32_le(data, 4) }
+        size: Vector2 { x: get_f32_le(data, 8), y: get_f32_le(data, 12) }
+    }
+}
+pub fn decode_rect2i(data: [u8]) -> Rect2i {
+    Rect2i {
+        position: Vector2i { x: get_i32_le(data, 0), y: get_i32_le(data, 4) }
+        size: Vector2i { x: get_i32_le(data, 8), y: get_i32_le(data, 12) }
+    }
+}
+pub fn decode_vector3(data: [u8]) -> Vector3 {
+    Vector3 { x: get_f32_le(data, 0), y: get_f32_le(data, 4), z: get_f32_le(data, 8) }
+}
+pub fn decode_vector3i(data: [u8]) -> Vector3i {
+    Vector3i { x: get_i32_le(data, 0), y: get_i32_le(data, 4), z: get_i32_le(data, 8) }
+}
+pub fn decode_vector4(data: [u8]) -> Vector4 {
+    Vector4 { x: get_f32_le(data, 0), y: get_f32_le(data, 4), z: get_f32_le(data, 8), w: get_f32_le(data, 12) }
+}
+pub fn decode_vector4i(data: [u8]) -> Vector4i {
+    Vector4i { x: get_i32_le(data, 0), y: get_i32_le(data, 4), z: get_i32_le(data, 8), w: get_i32_le(data, 12) }
+}
+pub fn decode_color(data: [u8]) -> Color {
+    Color { r: get_f32_le(data, 0), g: get_f32_le(data, 4), b: get_f32_le(data, 8), a: get_f32_le(data, 12) }
+}
+pub fn decode_transform2d(data: [u8]) -> Transform2D {
+    Transform2D {
+        x: Vector2 { x: get_f32_le(data, 0), y: get_f32_le(data, 4) }
+        y: Vector2 { x: get_f32_le(data, 8), y: get_f32_le(data, 12) }
+        origin: Vector2 { x: get_f32_le(data, 16), y: get_f32_le(data, 20) }
+    }
+}
+pub fn decode_plane(data: [u8]) -> Plane {
+    Plane {
+        normal: Vector3 { x: get_f32_le(data, 0), y: get_f32_le(data, 4), z: get_f32_le(data, 8) }
+        d: get_f32_le(data, 12)
+    }
+}
+pub fn decode_quaternion(data: [u8]) -> Quaternion {
+    Quaternion { x: get_f32_le(data, 0), y: get_f32_le(data, 4), z: get_f32_le(data, 8), w: get_f32_le(data, 12) }
+}
+pub fn decode_aabb(data: [u8]) -> Aabb {
+    Aabb {
+        position: Vector3 { x: get_f32_le(data, 0), y: get_f32_le(data, 4), z: get_f32_le(data, 8) }
+        size: Vector3 { x: get_f32_le(data, 12), y: get_f32_le(data, 16), z: get_f32_le(data, 20) }
+    }
+}
+pub fn decode_basis(data: [u8]) -> Basis {
+    Basis {
+        x: Vector3 { x: get_f32_le(data, 0), y: get_f32_le(data, 4), z: get_f32_le(data, 8) }
+        y: Vector3 { x: get_f32_le(data, 12), y: get_f32_le(data, 16), z: get_f32_le(data, 20) }
+        z: Vector3 { x: get_f32_le(data, 24), y: get_f32_le(data, 28), z: get_f32_le(data, 32) }
+    }
+}
+pub fn decode_transform3d(data: [u8]) -> Transform3D {
+    Transform3D {
+        basis: decode_basis(data[0..36])
+        origin: Vector3 { x: get_f32_le(data, 36), y: get_f32_le(data, 40), z: get_f32_le(data, 44) }
+    }
+}
+pub fn decode_projection(data: [u8]) -> Projection {
+    Projection {
+        x: decode_vector4(data[0..16])
+        y: decode_vector4(data[16..32])
+        z: decode_vector4(data[32..48])
+        w: decode_vector4(data[48..64])
+    }
+}
+
+// --- Owned Bytes encoders (thin delegates over `encode_*_into`) ---
+
+pub fn encode_vector2i(v: Vector2i) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.zeroed(8)
+    encode_vector2i_into(mut b.slice_mut(0, 8), v)
+    b
+}
+pub fn encode_vector2(v: Vector2) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.zeroed(8)
+    encode_vector2_into(mut b.slice_mut(0, 8), v)
+    b
+}
+pub fn encode_rect2(v: Rect2) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.zeroed(16)
+    encode_rect2_into(mut b.slice_mut(0, 16), v)
+    b
+}
+pub fn encode_rect2i(v: Rect2i) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.zeroed(16)
+    encode_rect2i_into(mut b.slice_mut(0, 16), v)
+    b
+}
+pub fn encode_vector3(v: Vector3) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.zeroed(12)
+    encode_vector3_into(mut b.slice_mut(0, 12), v)
+    b
+}
+pub fn encode_vector3i(v: Vector3i) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.zeroed(12)
+    encode_vector3i_into(mut b.slice_mut(0, 12), v)
+    b
+}
+pub fn encode_vector4(v: Vector4) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.zeroed(16)
+    encode_vector4_into(mut b.slice_mut(0, 16), v)
+    b
+}
+pub fn encode_vector4i(v: Vector4i) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.zeroed(16)
+    encode_vector4i_into(mut b.slice_mut(0, 16), v)
+    b
+}
+pub fn encode_color(v: Color) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.zeroed(16)
+    encode_color_into(mut b.slice_mut(0, 16), v)
+    b
+}
+pub fn encode_transform2d(v: Transform2D) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.zeroed(24)
+    encode_transform2d_into(mut b.slice_mut(0, 24), v)
+    b
+}
+pub fn encode_plane(v: Plane) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.zeroed(16)
+    encode_plane_into(mut b.slice_mut(0, 16), v)
+    b
+}
+pub fn encode_quaternion(v: Quaternion) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.zeroed(16)
+    encode_quaternion_into(mut b.slice_mut(0, 16), v)
+    b
+}
+pub fn encode_aabb(v: Aabb) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.zeroed(24)
+    encode_aabb_into(mut b.slice_mut(0, 24), v)
+    b
+}
+pub fn encode_basis(v: Basis) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.zeroed(36)
+    encode_basis_into(mut b.slice_mut(0, 36), v)
+    b
+}
+pub fn encode_transform3d(v: Transform3D) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.zeroed(48)
+    encode_transform3d_into(mut b.slice_mut(0, 48), v)
+    b
+}
+pub fn encode_projection(v: Projection) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.zeroed(64)
+    encode_projection_into(mut b.slice_mut(0, 64), v)
+    b
+}
+
+// --- Variant readers (stack buffers, zero heap allocations for math types) ---
+
+@inline
+priv fn read_variant_into(
+    var_ptr: std.ffi.Ptr<u8>,
+    vt: gdblood_sys.VariantType,
+    mut out: [u8],
+) needs { gdblood_sys.GdExtensionDispatch } {
+    let _ = gdblood_sys.GdExtensionDispatch.variant_to_bytes(vt.to_raw_tag(), var_ptr, mut out)
+}
 
 @inline
 pub fn read_variant_f64(var_ptr: std.ffi.Ptr<u8>) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
@@ -464,18 +385,21 @@ pub fn read_variant_vector2(var_ptr: std.ffi.Ptr<u8>) -> Vector2 needs { gdblood
 }
 
 pub fn read_variant_vector2i(var_ptr: std.ffi.Ptr<u8>) -> Vector2i needs { gdblood_sys.GdExtensionDispatch } {
-    let b = read_variant_bytes(var_ptr, .Vector2i)
-    decode_vector2i(b.view_of())
+    let buf: [u8; 8] = [0u8; 8]
+    read_variant_into(var_ptr, .Vector2i, mut buf)
+    decode_vector2i(buf)
 }
 
 pub fn read_variant_rect2(var_ptr: std.ffi.Ptr<u8>) -> Rect2 needs { gdblood_sys.GdExtensionDispatch } {
-    let b = read_variant_bytes(var_ptr, .Rect2)
-    decode_rect2(b.view_of())
+    let buf: [u8; 16] = [0u8; 16]
+    read_variant_into(var_ptr, .Rect2, mut buf)
+    decode_rect2(buf)
 }
 
 pub fn read_variant_rect2i(var_ptr: std.ffi.Ptr<u8>) -> Rect2i needs { gdblood_sys.GdExtensionDispatch } {
-    let b = read_variant_bytes(var_ptr, .Rect2i)
-    decode_rect2i(b.view_of())
+    let buf: [u8; 16] = [0u8; 16]
+    read_variant_into(var_ptr, .Rect2i, mut buf)
+    decode_rect2i(buf)
 }
 
 pub fn read_variant_vector3(var_ptr: std.ffi.Ptr<u8>) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
@@ -488,53 +412,63 @@ pub fn read_variant_vector3(var_ptr: std.ffi.Ptr<u8>) -> Vector3 needs { gdblood
 }
 
 pub fn read_variant_vector3i(var_ptr: std.ffi.Ptr<u8>) -> Vector3i needs { gdblood_sys.GdExtensionDispatch } {
-    let b = read_variant_bytes(var_ptr, .Vector3i)
-    decode_vector3i(b.view_of())
+    let buf: [u8; 12] = [0u8; 12]
+    read_variant_into(var_ptr, .Vector3i, mut buf)
+    decode_vector3i(buf)
 }
 
 pub fn read_variant_vector4(var_ptr: std.ffi.Ptr<u8>) -> Vector4 needs { gdblood_sys.GdExtensionDispatch } {
-    let b = read_variant_bytes(var_ptr, .Vector4)
-    decode_vector4(b.view_of())
+    let buf: [u8; 16] = [0u8; 16]
+    read_variant_into(var_ptr, .Vector4, mut buf)
+    decode_vector4(buf)
 }
 
 pub fn read_variant_vector4i(var_ptr: std.ffi.Ptr<u8>) -> Vector4i needs { gdblood_sys.GdExtensionDispatch } {
-    let b = read_variant_bytes(var_ptr, .Vector4i)
-    decode_vector4i(b.view_of())
+    let buf: [u8; 16] = [0u8; 16]
+    read_variant_into(var_ptr, .Vector4i, mut buf)
+    decode_vector4i(buf)
 }
 
 pub fn read_variant_transform2d(var_ptr: std.ffi.Ptr<u8>) -> Transform2D needs { gdblood_sys.GdExtensionDispatch } {
-    let b = read_variant_bytes(var_ptr, .Transform2D)
-    decode_transform2d(b.view_of())
+    let buf: [u8; 24] = [0u8; 24]
+    read_variant_into(var_ptr, .Transform2D, mut buf)
+    decode_transform2d(buf)
 }
 
 pub fn read_variant_plane(var_ptr: std.ffi.Ptr<u8>) -> Plane needs { gdblood_sys.GdExtensionDispatch } {
-    let b = read_variant_bytes(var_ptr, .Plane)
-    decode_plane(b.view_of())
+    let buf: [u8; 16] = [0u8; 16]
+    read_variant_into(var_ptr, .Plane, mut buf)
+    decode_plane(buf)
 }
 
 pub fn read_variant_quaternion(var_ptr: std.ffi.Ptr<u8>) -> Quaternion needs { gdblood_sys.GdExtensionDispatch } {
-    let b = read_variant_bytes(var_ptr, .Quaternion)
-    decode_quaternion(b.view_of())
+    let buf: [u8; 16] = [0u8; 16]
+    read_variant_into(var_ptr, .Quaternion, mut buf)
+    decode_quaternion(buf)
 }
 
 pub fn read_variant_aabb(var_ptr: std.ffi.Ptr<u8>) -> Aabb needs { gdblood_sys.GdExtensionDispatch } {
-    let b = read_variant_bytes(var_ptr, .Aabb)
-    decode_aabb(b.view_of())
+    let buf: [u8; 24] = [0u8; 24]
+    read_variant_into(var_ptr, .Aabb, mut buf)
+    decode_aabb(buf)
 }
 
 pub fn read_variant_basis(var_ptr: std.ffi.Ptr<u8>) -> Basis needs { gdblood_sys.GdExtensionDispatch } {
-    let b = read_variant_bytes(var_ptr, .Basis)
-    decode_basis(b.view_of())
+    let buf: [u8; 36] = [0u8; 36]
+    read_variant_into(var_ptr, .Basis, mut buf)
+    decode_basis(buf)
 }
 
 pub fn read_variant_transform3d(var_ptr: std.ffi.Ptr<u8>) -> Transform3D needs { gdblood_sys.GdExtensionDispatch } {
-    let b = read_variant_bytes(var_ptr, .Transform3D)
-    decode_transform3d(b.view_of())
+    let buf: [u8; 48] = [0u8; 48]
+    read_variant_into(var_ptr, .Transform3D, mut buf)
+    decode_transform3d(buf)
 }
 
 pub fn read_variant_projection(var_ptr: std.ffi.Ptr<u8>) -> Projection needs { gdblood_sys.GdExtensionDispatch } {
-    let b = read_variant_bytes(var_ptr, .Projection)
-    decode_projection(b.view_of())
+    let buf: [u8; 64] = [0u8; 64]
+    read_variant_into(var_ptr, .Projection, mut buf)
+    decode_projection(buf)
 }
 
 pub fn read_variant_color(var_ptr: std.ffi.Ptr<u8>) -> Color needs { gdblood_sys.GdExtensionDispatch } {
@@ -552,7 +486,7 @@ pub fn read_variant_object_raw(var_ptr: std.ffi.Ptr<u8>) -> std.ffi.MutPtr<u8> n
     gdblood_sys.GdExtensionDispatch.variant_to_object(var_ptr)
 }
 
-// --- Variant writers ---
+// --- Variant writers (stack buffers, zero heap allocations for math types) ---
 
 @inline
 pub fn write_variant_f64(out_var: std.ffi.MutPtr<u8>, value: f64) needs { gdblood_sys.GdExtensionDispatch } {
@@ -599,18 +533,21 @@ pub fn write_variant_vector2(out_var: std.ffi.MutPtr<u8>, value: Vector2) needs 
 }
 
 pub fn write_variant_vector2i(out_var: std.ffi.MutPtr<u8>, value: Vector2i) needs { gdblood_sys.GdExtensionDispatch } {
-    let b = encode_vector2i(value)
-    let _ = write_variant_bytes(out_var, .Vector2i, b.view_of())
+    let buf: [u8; 8] = [0u8; 8]
+    encode_vector2i_into(mut buf, value)
+    let _ = write_variant_bytes(out_var, .Vector2i, buf)
 }
 
 pub fn write_variant_rect2(out_var: std.ffi.MutPtr<u8>, value: Rect2) needs { gdblood_sys.GdExtensionDispatch } {
-    let b = encode_rect2(value)
-    let _ = write_variant_bytes(out_var, .Rect2, b.view_of())
+    let buf: [u8; 16] = [0u8; 16]
+    encode_rect2_into(mut buf, value)
+    let _ = write_variant_bytes(out_var, .Rect2, buf)
 }
 
 pub fn write_variant_rect2i(out_var: std.ffi.MutPtr<u8>, value: Rect2i) needs { gdblood_sys.GdExtensionDispatch } {
-    let b = encode_rect2i(value)
-    let _ = write_variant_bytes(out_var, .Rect2i, b.view_of())
+    let buf: [u8; 16] = [0u8; 16]
+    encode_rect2i_into(mut buf, value)
+    let _ = write_variant_bytes(out_var, .Rect2i, buf)
 }
 
 @inline
@@ -619,53 +556,63 @@ pub fn write_variant_vector3(out_var: std.ffi.MutPtr<u8>, value: Vector3) needs 
 }
 
 pub fn write_variant_vector3i(out_var: std.ffi.MutPtr<u8>, value: Vector3i) needs { gdblood_sys.GdExtensionDispatch } {
-    let b = encode_vector3i(value)
-    let _ = write_variant_bytes(out_var, .Vector3i, b.view_of())
+    let buf: [u8; 12] = [0u8; 12]
+    encode_vector3i_into(mut buf, value)
+    let _ = write_variant_bytes(out_var, .Vector3i, buf)
 }
 
 pub fn write_variant_vector4(out_var: std.ffi.MutPtr<u8>, value: Vector4) needs { gdblood_sys.GdExtensionDispatch } {
-    let b = encode_vector4(value)
-    let _ = write_variant_bytes(out_var, .Vector4, b.view_of())
+    let buf: [u8; 16] = [0u8; 16]
+    encode_vector4_into(mut buf, value)
+    let _ = write_variant_bytes(out_var, .Vector4, buf)
 }
 
 pub fn write_variant_vector4i(out_var: std.ffi.MutPtr<u8>, value: Vector4i) needs { gdblood_sys.GdExtensionDispatch } {
-    let b = encode_vector4i(value)
-    let _ = write_variant_bytes(out_var, .Vector4i, b.view_of())
+    let buf: [u8; 16] = [0u8; 16]
+    encode_vector4i_into(mut buf, value)
+    let _ = write_variant_bytes(out_var, .Vector4i, buf)
 }
 
 pub fn write_variant_transform2d(out_var: std.ffi.MutPtr<u8>, value: Transform2D) needs { gdblood_sys.GdExtensionDispatch } {
-    let b = encode_transform2d(value)
-    let _ = write_variant_bytes(out_var, .Transform2D, b.view_of())
+    let buf: [u8; 24] = [0u8; 24]
+    encode_transform2d_into(mut buf, value)
+    let _ = write_variant_bytes(out_var, .Transform2D, buf)
 }
 
 pub fn write_variant_plane(out_var: std.ffi.MutPtr<u8>, value: Plane) needs { gdblood_sys.GdExtensionDispatch } {
-    let b = encode_plane(value)
-    let _ = write_variant_bytes(out_var, .Plane, b.view_of())
+    let buf: [u8; 16] = [0u8; 16]
+    encode_plane_into(mut buf, value)
+    let _ = write_variant_bytes(out_var, .Plane, buf)
 }
 
 pub fn write_variant_quaternion(out_var: std.ffi.MutPtr<u8>, value: Quaternion) needs { gdblood_sys.GdExtensionDispatch } {
-    let b = encode_quaternion(value)
-    let _ = write_variant_bytes(out_var, .Quaternion, b.view_of())
+    let buf: [u8; 16] = [0u8; 16]
+    encode_quaternion_into(mut buf, value)
+    let _ = write_variant_bytes(out_var, .Quaternion, buf)
 }
 
 pub fn write_variant_aabb(out_var: std.ffi.MutPtr<u8>, value: Aabb) needs { gdblood_sys.GdExtensionDispatch } {
-    let b = encode_aabb(value)
-    let _ = write_variant_bytes(out_var, .Aabb, b.view_of())
+    let buf: [u8; 24] = [0u8; 24]
+    encode_aabb_into(mut buf, value)
+    let _ = write_variant_bytes(out_var, .Aabb, buf)
 }
 
 pub fn write_variant_basis(out_var: std.ffi.MutPtr<u8>, value: Basis) needs { gdblood_sys.GdExtensionDispatch } {
-    let b = encode_basis(value)
-    let _ = write_variant_bytes(out_var, .Basis, b.view_of())
+    let buf: [u8; 36] = [0u8; 36]
+    encode_basis_into(mut buf, value)
+    let _ = write_variant_bytes(out_var, .Basis, buf)
 }
 
 pub fn write_variant_transform3d(out_var: std.ffi.MutPtr<u8>, value: Transform3D) needs { gdblood_sys.GdExtensionDispatch } {
-    let b = encode_transform3d(value)
-    let _ = write_variant_bytes(out_var, .Transform3D, b.view_of())
+    let buf: [u8; 48] = [0u8; 48]
+    encode_transform3d_into(mut buf, value)
+    let _ = write_variant_bytes(out_var, .Transform3D, buf)
 }
 
 pub fn write_variant_projection(out_var: std.ffi.MutPtr<u8>, value: Projection) needs { gdblood_sys.GdExtensionDispatch } {
-    let b = encode_projection(value)
-    let _ = write_variant_bytes(out_var, .Projection, b.view_of())
+    let buf: [u8; 64] = [0u8; 64]
+    encode_projection_into(mut buf, value)
+    let _ = write_variant_bytes(out_var, .Projection, buf)
 }
 
 @inline

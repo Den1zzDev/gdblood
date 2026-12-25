@@ -1,0 +1,26 @@
+namespace gdblood
+
+/// Prints a UTF-8 message to Godot's stdout / Output panel.
+@inline
+pub fn print_godot(message: str) needs { gdblood_sys.GdExtensionDispatch } {
+    let bytes: [u8] = message
+    gdblood_sys.GdExtensionDispatch.print_utf8(bytes)
+}
+
+/// Logs a warning to Godot's debugger / stderr with source location metadata.
+@cold
+pub fn print_warning(message: str, function_name: str, file_name: str, line: i32) needs { gdblood_sys.GdExtensionDispatch } {
+    let msg_b: [u8] = message
+    let fn_b: [u8] = function_name
+    let file_b: [u8] = file_name
+    gdblood_sys.GdExtensionDispatch.print_warning_utf8(msg_b, fn_b, file_b, line)
+}
+
+/// Logs an error to Godot's debugger / stderr with source location metadata.
+@cold
+pub fn print_error(message: str, function_name: str, file_name: str, line: i32) needs { gdblood_sys.GdExtensionDispatch } {
+    let msg_b: [u8] = message
+    let fn_b: [u8] = function_name
+    let file_b: [u8] = file_name
+    gdblood_sys.GdExtensionDispatch.print_error_utf8(msg_b, fn_b, file_b, line)
+}

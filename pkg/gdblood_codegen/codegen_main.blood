@@ -30,6 +30,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
     let check_only = false
     let all_classes = false
     let emit_callbacks_path = ""
+    let callbacks_header_path = "pkg/gdblood_sys/gdextension_callbacks.h"
     let callback_prefix = "gdblood_ext"
     let callback_virtuals: Vec<str> = ["_ready", "_process"]
     let positionals: Vec<str> = []
@@ -70,6 +71,9 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
         } else if a == "--emit-callbacks" && i + 1 < args.len() {
             emit_callbacks_path = args[i + 1].clone()
             i += 2
+        } else if a == "--callbacks-header" && i + 1 < args.len() {
+            callbacks_header_path = args[i + 1].clone()
+            i += 2
         } else if a == "--prefix" && i + 1 < args.len() {
             callback_prefix = args[i + 1].clone()
             i += 2
@@ -94,7 +98,18 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
 
     try {
         if emit_callbacks_path != "" {
-            let cb_src = emit_callback_forwarder_c(callback_prefix, callback_virtuals)
+            let max_header_bytes: u64 = 1024 * 1024
+            let header_bytes = std.sys.Fs.read_regular_bounded(callbacks_header_path, max_header_bytes)?
+            let header_src = std.text.from_utf8_slice(header_bytes.view_of()) catch {
+                Malformed { .. } => {
+                    std.sys.Stdio.eprintln("gdblood_codegen: non-UTF-8 callbacks header: ${callbacks_header_path}")
+                    return 1
+                }
+            }
+            let .Some(cb_src) = emit_callback_forwarder_c(callback_prefix, callback_virtuals, header_src) else {
+                std.sys.Stdio.eprintln("gdblood_codegen: missing callback ABI markers in ${callbacks_header_path}")
+                return 1
+            }
             if check_only {
                 if !check_file_matches(emit_callbacks_path, cb_src)? {
                     std.sys.Stdio.eprintln("gdblood_codegen drift: ${emit_callbacks_path}")
@@ -112,18 +127,35 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
 
         let max_api_bytes: u64 = 64 * 1024 * 1024
         let raw_bytes = std.sys.Fs.read_regular_bounded(api_path, max_api_bytes)?
-        let api = parse_extension_api(raw_bytes.view_of())?
-        let api_index = ExtensionApiIndex.build(api)
-
+        let total_classes: u64 = 0
+        let total_builtins: u64 = 0
+        let api = ExtensionApi {}
         if all_classes {
+            api = parse_extension_api(raw_bytes.view_of())?
+            total_classes = api.classes.len()
+            total_builtins = api.builtin_classes.len()
             let all_names: Vec<str> = []
             for c in api.classes {
                 all_names.push(c.name.clone())
             }
             allowlist.engine_classes = move all_names
         } else {
-            close_engine_class_parents(api, api_index, mut allowlist)
+            let allow_bmt: Set<str> = Set.new()
+            for n in allowlist.builtin_method_types {
+                let _ = allow_bmt.insert(n.clone())
+            }
+            let (parsed, resolved, tc, tb) = parse_extension_api_filtered(
+                raw_bytes.view_of(),
+                allow_bmt,
+                allowlist.engine_classes,
+                allowlist.close_class_parents,
+            )?
+            api = move parsed
+            allowlist.engine_classes = move resolved
+            total_classes = tc
+            total_builtins = tb
         }
+        let api_index = ExtensionApiIndex.build(api)
 
         let layout_errors = verify_math_builtin_offsets(api, allowlist)
         if !layout_errors.is_empty() {
@@ -197,7 +229,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
         std.sys.Fs.write_atomic(builtins_path, builtins_b)?
         std.sys.Fs.write_atomic(native_path, native_b)?
 
-        let summary = "gdblood_codegen: parsed ${api.header.version_full_name} (${api.classes.len()} classes, emitted ${allowlist.engine_classes.len()}; ${api.builtin_classes.len()} builtins; ${api.global_enums.len()} global enums; ${api.utility_functions.len()} utility functions; ${api.native_structures.len()} native structs) -> ${out_dir}\n"
+        let summary = "gdblood_codegen: parsed ${api.header.version_full_name} (${total_classes} classes, emitted ${allowlist.engine_classes.len()}; ${total_builtins} builtins; ${api.global_enums.len()} global enums; ${api.utility_functions.len()} utility functions; ${api.native_structures.len()} native structs) -> ${out_dir}\n"
         let sum_b: [u8] = summary
         std.sys.Stdio.write_out(sum_b)?
         0

@@ -1,0 +1,164 @@
+namespace gdblood
+
+/// Allocates a fixed-layout instance state buffer using Godot's allocator.
+@inline
+pub fn alloc_instance_buffer(byte_len: u64) -> std.ffi.MutPtr<u8> needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.mem_alloc(byte_len)
+}
+
+/// Frees an instance state buffer allocated with `alloc_instance_buffer`.
+@inline
+pub fn free_instance_buffer(instance: std.ffi.MutPtr<u8>) needs { gdblood_sys.GdExtensionDispatch } {
+    if !instance.is_null() {
+        gdblood_sys.GdExtensionDispatch.mem_free(instance)
+    }
+}
+
+/// Constructs a Godot parent object and attaches a freshly allocated extension state buffer.
+/// Destroys the parent object automatically if allocating the state buffer fails.
+/// Returns `(owner, state_ptr)`; both are null on failure.
+pub fn construct_extension_instance(
+    parent_class: str,
+    extension_class: str,
+    buffer_bytes: u64,
+) -> (std.ffi.MutPtr<u8>, std.ffi.MutPtr<u8>) needs { gdblood_sys.GdExtensionDispatch } {
+    let parent_b: [u8] = parent_class
+    let owner = gdblood_sys.GdExtensionDispatch.construct_object(parent_b)
+    if owner.is_null() {
+        return (std.ffi.MutPtr.null(), std.ffi.MutPtr.null())
+    }
+    let state_raw = gdblood_sys.GdExtensionDispatch.mem_alloc(buffer_bytes)
+    if state_raw.is_null() {
+        gdblood_sys.GdExtensionDispatch.object_destroy(owner)
+        return (std.ffi.MutPtr.null(), std.ffi.MutPtr.null())
+    }
+    let ext_b: [u8] = extension_class
+    gdblood_sys.GdExtensionDispatch.object_set_instance(owner, ext_b, state_raw)
+    (owner, state_raw)
+}
+
+/// Bulk-reads bytes from an extension instance buffer into `out`.
+@inline
+pub fn read_state_bytes(
+    instance: std.ffi.MutPtr<u8>,
+    byte_offset: u64,
+    mut out: [u8],
+) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.slot_copy_out(std.ffi.Ptr.as_const(instance), byte_offset, mut out)
+}
+
+/// Bulk-writes bytes from `src` into an extension instance buffer.
+@inline
+pub fn write_state_bytes(
+    instance: std.ffi.MutPtr<u8>,
+    byte_offset: u64,
+    src: [u8],
+) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.slot_copy_in(instance, byte_offset, src)
+}
+
+@inline
+pub fn read_slot_u8(instance: std.ffi.MutPtr<u8>, byte_offset: u64) -> u8 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.slot_read_u8(std.ffi.Ptr.as_const(instance), byte_offset)
+}
+
+@inline
+pub fn write_slot_u8(instance: std.ffi.MutPtr<u8>, byte_offset: u64, value: u8) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.slot_write_u8(instance, byte_offset, value)
+}
+
+@inline
+pub fn read_slot_u32(instance: std.ffi.MutPtr<u8>, byte_offset: u64) -> u32 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.slot_read_u32(std.ffi.Ptr.as_const(instance), byte_offset)
+}
+
+@inline
+pub fn write_slot_u32(instance: std.ffi.MutPtr<u8>, byte_offset: u64, value: u32) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.slot_write_u32(instance, byte_offset, value)
+}
+
+@inline
+pub fn read_slot_i64(instance: std.ffi.MutPtr<u8>, byte_offset: u64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.slot_read_i64(std.ffi.Ptr.as_const(instance), byte_offset)
+}
+
+@inline
+pub fn write_slot_i64(instance: std.ffi.MutPtr<u8>, byte_offset: u64, value: i64) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.slot_write_i64(instance, byte_offset, value)
+}
+
+@inline
+pub fn read_slot_f64(instance: std.ffi.MutPtr<u8>, byte_offset: u64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.slot_read_f64(std.ffi.Ptr.as_const(instance), byte_offset)
+}
+
+@inline
+pub fn write_slot_f64(instance: std.ffi.MutPtr<u8>, byte_offset: u64, value: f64) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.slot_write_f64(instance, byte_offset, value)
+}
+
+@inline
+pub fn read_slot_ptr(instance: std.ffi.MutPtr<u8>, byte_offset: u64) -> std.ffi.MutPtr<u8> needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.slot_read_ptr(std.ffi.Ptr.as_const(instance), byte_offset)
+}
+
+@inline
+pub fn write_slot_ptr(instance: std.ffi.MutPtr<u8>, byte_offset: u64, value: std.ffi.MutPtr<u8>) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.slot_write_ptr(instance, byte_offset, value)
+}
+
+/// Extracts the `index`-th pointer from a Godot `const void *const *args` callback array.
+@inline
+pub fn callback_arg_ptr(args: std.ffi.Ptr<u8>, index: i64) -> std.ffi.Ptr<u8> needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.ptr_array_get(args, index)
+}
+
+@inline
+pub fn callback_arg_f64(args: std.ffi.Ptr<u8>, index: i64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.ptr_array_read_f64(args, index)
+}
+
+@inline
+pub fn callback_arg_i64(args: std.ffi.Ptr<u8>, index: i64) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.ptr_array_read_i64(args, index)
+}
+
+@inline
+pub fn callback_arg_obj(args: std.ffi.Ptr<u8>, index: i64) -> std.ffi.MutPtr<u8> needs { gdblood_sys.GdExtensionDispatch } {
+    match gdblood_sys.GdExtensionDispatch.ptr_array_read_ptr(args, index) {
+        .Some(ptr) => ptr
+        .None => std.ffi.MutPtr.null()
+    }
+}
+
+@inline
+pub fn write_callback_u8(out_ptr: std.ffi.MutPtr<u8>, value: u8) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.write_u8(out_ptr, value)
+}
+
+@inline
+pub fn write_callback_i64(out_ptr: std.ffi.MutPtr<u8>, value: i64) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.write_i64(out_ptr, value)
+}
+
+@inline
+pub fn write_callback_f64(out_ptr: std.ffi.MutPtr<u8>, value: f64) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.write_f64(out_ptr, value)
+}
+
+@inline
+pub fn write_callback_ptr(out_ptr: std.ffi.MutPtr<u8>, value: std.ffi.MutPtr<u8>) needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.write_ptr(out_ptr, value)
+}
+
+@inline
+pub fn write_callback_string(out_string: std.ffi.MutPtr<u8>, value: str) needs { gdblood_sys.GdExtensionDispatch } {
+    let bytes: [u8] = value
+    gdblood_sys.GdExtensionDispatch.string_new_utf8(out_string, bytes)
+}
+
+/// Returns the number of O(1) dense method-bind slot hits on the current thread.
+@inline
+pub fn method_bind_slot_hits() -> u64 needs { gdblood_sys.GdExtensionDispatch } {
+    gdblood_sys.GdExtensionDispatch.method_bind_slot_hits()
+}

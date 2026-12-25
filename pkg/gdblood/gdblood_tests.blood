@@ -160,3 +160,97 @@ test "fixed-buffer math encoders round-trip with zero heap allocations" {
     let out = decode_color(buf)
     assert out.r == 1.0 && out.g == 0.5 && out.b == 0.25 && out.a == 1.0
 }
+
+test "finish_utf8_heap_read clamps written length to target buffer size" {
+    let b = std.bytes.Bytes.new()
+    b.push_str("gdblood!")
+    assert finish_utf8_heap_read(move b, 99, 5) == "gdblo"
+    let b2 = std.bytes.Bytes.new()
+    b2.push_str("gdblood!")
+    assert finish_utf8_heap_read(move b2, 3, 8) == "gdb"
+    let b3 = std.bytes.Bytes.new()
+    b3.push_str("abcd")
+    assert finish_utf8_heap_read(move b3, 0, 4) == ""
+}
+
+test "godot_abi_info and bounded stack UTF-8 decoder work without Godot initialized" {
+    provide { gdblood_sys.GdExtensionDispatch } {
+        assert is_single_precision_abi()
+        assert real_size_bytes() == 4
+        assert variant_size_bytes() == 24
+        let buf: [u8; 8] = [111, 107, 0, 0, 0, 0, 0, 0]
+        assert finish_utf8_slot_read(buf, 2) == "ok"
+        assert finish_utf8_slot_read(buf, 99).len() == 8
+        assert finish_utf8_slot_read(buf, -1) == ""
+        assert finish_utf8_stack_read(buf, 2, 8) == "ok"
+        assert finish_utf8_stack_read(buf, 99, 2) == "ok"
+        assert finish_utf8_stack_read(buf, 0, 8) == ""
+    }
+}
+
+test "pure-Blood Godot utility and builtin math match Godot 4.8 semantics" {
+    // Scalar utility functions (zero FFI, no GdExtensionDispatch needed).
+    assert GodotUtility.is_equal_approx(GodotUtility.sin(0.0), 0.0)
+    assert GodotUtility.is_equal_approx(GodotUtility.cos(0.0), 1.0)
+    assert GodotUtility.is_equal_approx(GodotUtility.sqrt(9.0), 3.0)
+    assert GodotUtility.is_equal_approx(GodotUtility.lerpf(10.0, 20.0, 0.25), 12.5)
+    assert GodotUtility.is_equal_approx(GodotUtility.inverse_lerp(10.0, 20.0, 15.0), 0.5)
+    assert GodotUtility.is_equal_approx(GodotUtility.remap(5.0, 0.0, 10.0, 100.0, 200.0), 150.0)
+    assert GodotUtility.is_equal_approx(GodotUtility.deg_to_rad(180.0), std.f64.PI)
+    assert GodotUtility.is_equal_approx(GodotUtility.rad_to_deg(std.f64.PI), 180.0)
+    assert GodotUtility.is_equal_approx(GodotUtility.fposmod(-1.0, 5.0), 4.0)
+    assert GodotUtility.posmod(-1, 5) == 4
+    assert GodotUtility.wrapi(-1, 0, 5) == 4
+    assert GodotUtility.is_equal_approx(GodotUtility.pingpong(3.0, 2.0), 1.0)
+    assert GodotUtility.roundf(2.5) == 3.0
+    assert GodotUtility.roundf(-2.5) == -3.0
+    assert GodotUtility.roundi(-2.5) == -3
+    assert GodotUtility.floori(-1.2) == -2
+    assert GodotUtility.ceili(1.2) == 2
+    assert GodotUtility.nearest_po2(17) == 32
+    assert GodotUtility.clampi(15, 0, 10) == 10
+    assert GodotUtility.absi(-42) == 42
+    assert GodotUtility.signi(-7) == -1
+    assert GodotUtility.is_equal_approx(GodotUtility.snappedf(1.37, 0.25), 1.25)
+    assert GodotUtility.step_decimals(0.025) == 3
+    assert GodotUtility.rid_from_int64(77).id == 77
+    assert GodotUtility.is_nan(std.f64.NAN)
+    assert GodotUtility.is_inf(std.f64.INFINITY)
+    assert !GodotUtility.is_finite(std.f64.INFINITY)
+    assert GodotUtility.is_zero_approx(1.0e-7)
+
+    // Vector2 / Vector3 / Rect2 / Transform2D / Quaternion / Color (pure Blood, zero FFI).
+    let v = Vector2.new(3.0, 4.0)
+    assert GodotUtility.is_equal_approx(v.gd_length(), 5.0)
+    assert GodotUtility.is_equal_approx(v.gd_length_squared(), 25.0)
+    assert v.gd_normalized().gd_is_normalized()
+    assert GodotUtility.is_equal_approx(Vector2.new(1.0, 0.0).gd_angle(), 0.0)
+    assert GodotUtility.is_equal_approx(Vector2.new(1.0, 0.0).gd_rotated(std.f64.HALF_PI).y.to_f64(), 1.0)
+    assert GodotUtility.is_equal_approx(Vector2.new(1.0, 0.0).gd_cross(Vector2.new(0.0, 1.0)), 1.0)
+
+    let r1 = Rect2.new(Vector2.new(0.0, 0.0), Vector2.new(10.0, 20.0))
+    let r2 = Rect2.new(Vector2.new(5.0, 5.0), Vector2.new(10.0, 10.0))
+    assert r1.gd_get_area() == 200.0
+    assert r1.gd_has_point(Vector2.new(5.0, 10.0))
+    assert r1.gd_intersects(r2, false)
+    assert r1.gd_intersection(r2).gd_get_area() == 50.0
+
+    let vx = Vector3.new(1.0, 0.0, 0.0)
+    let vy = Vector3.new(0.0, 1.0, 0.0)
+    assert vx.gd_cross(vy).z == 1.0
+    assert GodotUtility.is_equal_approx(Vector3.new(1.0, 2.0, 2.0).gd_length(), 3.0)
+
+    let xf = Transform2D.identity().gd_scaled(Vector2.new(2.0, 3.0)).gd_translated(Vector2.new(4.0, 5.0))
+    assert GodotUtility.is_equal_approx(xf.gd_determinant(), 6.0)
+    assert xf.gd_get_origin().x == 4.0 && xf.gd_get_origin().y == 5.0
+    assert xf.gd_affine_inverse().gd_is_finite()
+
+    let q = Quaternion.identity()
+    assert q.gd_is_normalized()
+    assert GodotUtility.is_equal_approx(q.gd_angle_to(q), 0.0)
+
+    let c = Color.rgba(1.0, 0.0, 0.5, 1.0)
+    assert c.gd_to_html(false) == "ff0080"
+    assert c.gd_to_html(true) == "ff0080ff"
+    assert GodotUtility.is_equal_approx(c.gd_srgb_to_linear().gd_linear_to_srgb().b.to_f64(), 0.5)
+}

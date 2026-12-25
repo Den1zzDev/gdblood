@@ -55,13 +55,7 @@ pub fn GdString.to_str(s: GdString) -> str needs { gdblood_sys.GdExtensionDispat
     }
     let out = std.bytes.Bytes.zeroed(target)
     let written = gdblood_sys.GdExtensionDispatch.string_to_utf8_copy_buf(s.raw, mut out.slice_mut(0, target))
-    if written <= 0 {
-        return ""
-    }
-    if written.to_u64() < target {
-        out.truncate(written.to_u64())
-    }
-    out.into_str_lossy()
+    finish_utf8_heap_read(move out, written, target)
 }
 
 pub fn GdString.release(move s: GdString) needs { gdblood_sys.GdExtensionDispatch } {

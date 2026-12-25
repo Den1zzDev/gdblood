@@ -175,15 +175,3 @@ pub fn close_engine_class_parents(api: ExtensionApi, index: ExtensionApiIndex, m
     expanded.reverse()
     config.engine_classes = move expanded
 }
-
-pub fn AllowlistConfig.includes_global_enum(config: AllowlistConfig, name: str) -> bool {
-    config.emit_all_global_enums || config.global_enums.contains(name)
-}
-
-pub fn AllowlistConfig.includes_math_builtin(config: AllowlistConfig, name: str) -> bool {
-    config.math_builtins.contains(name)
-}
-
-pub fn AllowlistConfig.includes_engine_class(config: AllowlistConfig, name: str) -> bool {
-    config.engine_classes.contains(name)
-}

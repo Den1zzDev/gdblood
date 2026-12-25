@@ -102,6 +102,22 @@ pub fn HelloSpinnerState.decode(data: [u8]) -> HelloSpinnerState {
     }
 }
 
+/// Bulk-reads `HelloSpinnerState` from an instance buffer in one crossing (zero heap allocs).
+@inline
+pub fn HelloSpinnerState.load_from(instance: std.ffi.MutPtr<u8>) -> HelloSpinnerState needs { gdblood_sys.GdExtensionDispatch } {
+    let buf: [u8; 56] = [0u8; 56]
+    gdblood.read_state_bytes(instance, 0, mut buf)
+    HelloSpinnerState.decode(buf)
+}
+
+/// Bulk-writes `HelloSpinnerState` into an instance buffer in one crossing (zero heap allocs).
+@inline
+pub fn HelloSpinnerState.store_to(instance: std.ffi.MutPtr<u8>, state: HelloSpinnerState) needs { gdblood_sys.GdExtensionDispatch } {
+    let buf: [u8; 56] = [0u8; 56]
+    state.encode_into(mut buf)
+    gdblood.write_state_bytes(instance, 0, buf)
+}
+
 @inline
 pub fn HelloSpinnerState.on_ready(mut state: HelloSpinnerState) {
     state.ready_called = 1
@@ -128,15 +144,21 @@ pub fn HelloSpinnerState.is_ready_called(state: HelloSpinnerState) -> bool {
 
 /// Deterministic math-loop workload used by benchmarks and live verification.
 @overflow(wrap)
-pub fn HelloSpinnerState.sim_step(state: HelloSpinnerState, iterations: i64) -> f64 {
-    let speed = state.spin_speed
+@inline
+pub fn sim_step_speed(speed: f64, iterations: i64) -> f64 {
+    let inc = speed * 0.000001
     let acc: f64 = 0.0
     let i: i64 = 0
     while i < iterations {
-        acc = acc * 0.999999 + speed * 0.000001
+        acc = acc * 0.999999 + inc
         i += 1
     }
     acc
+}
+
+@overflow(wrap)
+pub fn HelloSpinnerState.sim_step(state: HelloSpinnerState, iterations: i64) -> f64 {
+    sim_step_speed(state.spin_speed, iterations)
 }
 
 /// Registers `HelloSpinner`, its methods, exported properties (including an `Object`-typed
@@ -151,44 +173,44 @@ pub fn register_hello_spinner() needs { gdblood_sys.GdExtensionDispatch } {
     gdblood.begin_method(CLASS_NAME, "set_spin_speed", METHOD_SET_SPIN_SPEED, .None)
     gdblood.add_method_arg("speed", .Float)
     gdblood.set_last_method_arg_metadata(.RealIsDouble)
-    let _ = gdblood.finish_method()
+    let _ = gdblood.finish_method_checked("HelloSpinner.set_spin_speed")
 
     gdblood.begin_method(CLASS_NAME, "get_spin_speed", METHOD_GET_SPIN_SPEED, .Some(.Float))
     gdblood.set_method_return_metadata(.RealIsDouble)
-    let _ = gdblood.finish_method()
+    let _ = gdblood.finish_method_checked("HelloSpinner.get_spin_speed")
 
     gdblood.begin_method(CLASS_NAME, "spin_burst", METHOD_SPIN_BURST, .Some(.Float))
     gdblood.add_method_arg("multiplier", .Float)
     gdblood.add_method_default_f64(2.0)
-    let _ = gdblood.finish_method()
+    let _ = gdblood.finish_method_checked("HelloSpinner.spin_burst")
 
     gdblood.begin_method(CLASS_NAME, "get_burst_count", METHOD_GET_BURST_COUNT, .Some(.Int))
     gdblood.set_method_return_metadata(.IntIsInt64)
-    let _ = gdblood.finish_method()
+    let _ = gdblood.finish_method_checked("HelloSpinner.get_burst_count")
 
     gdblood.begin_method(CLASS_NAME, "was_ready_called", METHOD_WAS_READY_CALLED, .Some(.Bool))
-    let _ = gdblood.finish_method()
+    let _ = gdblood.finish_method_checked("HelloSpinner.was_ready_called")
 
     gdblood.begin_method(CLASS_NAME, "get_elapsed_seconds", METHOD_GET_ELAPSED_SECONDS, .Some(.Float))
-    let _ = gdblood.finish_method()
+    let _ = gdblood.finish_method_checked("HelloSpinner.get_elapsed_seconds")
 
     gdblood.begin_method(CLASS_NAME, "set_target_node", METHOD_SET_TARGET_NODE, .None)
     gdblood.add_method_arg_ex("node", .Object, "Node2D", 0, "", 0)
-    let _ = gdblood.finish_method()
+    let _ = gdblood.finish_method_checked("HelloSpinner.set_target_node")
 
     gdblood.begin_method(CLASS_NAME, "get_target_node", METHOD_GET_TARGET_NODE, .Some(.Object))
     gdblood.set_method_return_class("Node2D")
-    let _ = gdblood.finish_method()
+    let _ = gdblood.finish_method_checked("HelloSpinner.get_target_node")
 
     gdblood.begin_method(CLASS_NAME, "get_notification_count", METHOD_GET_NOTIFICATION_COUNT, .Some(.Int))
-    let _ = gdblood.finish_method()
+    let _ = gdblood.finish_method_checked("HelloSpinner.get_notification_count")
 
     gdblood.begin_method(CLASS_NAME, "run_runtime_self_test", METHOD_RUN_RUNTIME_SELF_TEST, .Some(.Bool))
-    let _ = gdblood.finish_method()
+    let _ = gdblood.finish_method_checked("HelloSpinner.run_runtime_self_test")
 
     gdblood.begin_method(CLASS_NAME, "sim_step", METHOD_SIM_STEP, .Some(.Float))
     gdblood.add_method_arg("iterations", .Int)
-    let _ = gdblood.finish_method()
+    let _ = gdblood.finish_method_checked("HelloSpinner.sim_step")
 
     gdblood.register_exported_property(
         CLASS_NAME,
@@ -212,7 +234,7 @@ pub fn register_hello_spinner() needs { gdblood_sys.GdExtensionDispatch } {
     gdblood.begin_signal(CLASS_NAME, "burst_triggered")
     gdblood.add_signal_arg("new_speed", .Float)
     gdblood.add_signal_arg("total_bursts", .Int)
-    let _ = gdblood.finish_signal()
+    let _ = gdblood.finish_signal_checked("HelloSpinner.burst_triggered")
 }
 
 pub fn unregister_hello_spinner() needs { gdblood_sys.GdExtensionDispatch } {

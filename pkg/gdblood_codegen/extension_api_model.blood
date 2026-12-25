@@ -256,23 +256,3 @@ pub fn ExtensionApi.find_class_indexed(api: ExtensionApi, index: ExtensionApiInd
     }
     api.classes.get_view(i)
 }
-
-/// Looks up a parsed `ClassSpec` by its Godot class name.
-pub fn ExtensionApi.find_class_view(api: ExtensionApi, class_name: str) -> Option<view ClassSpec> {
-    for i in 0..api.classes.len() {
-        if api.classes[i].name == class_name {
-            return api.classes.get_view(i)
-        }
-    }
-    .None
-}
-
-/// Looks up a parsed `BuiltinClassSpec` by its Godot builtin name.
-pub fn ExtensionApi.find_builtin_view(api: ExtensionApi, builtin_name: str) -> Option<view BuiltinClassSpec> {
-    for i in 0..api.builtin_classes.len() {
-        if api.builtin_classes[i].name == builtin_name {
-            return api.builtin_classes.get_view(i)
-        }
-    }
-    .None
-}

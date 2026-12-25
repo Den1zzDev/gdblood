@@ -1,0 +1,374 @@
+namespace gdblood_codegen
+
+/// Single authoritative table mapping Godot math builtin names to their
+/// `pkg/gdblood/variant.blood` codec suffix (`encode_<suffix>_into` / `decode_<suffix>`).
+pub fn math_codec_suffix(godot_type: str) -> Option<str> {
+    match godot_type {
+        "Vector2" => .Some("vector2")
+        "Vector2i" => .Some("vector2i")
+        "Rect2" => .Some("rect2")
+        "Rect2i" => .Some("rect2i")
+        "Vector3" => .Some("vector3")
+        "Vector3i" => .Some("vector3i")
+        "Vector4" => .Some("vector4")
+        "Vector4i" => .Some("vector4i")
+        "Transform2D" => .Some("transform2d")
+        "Plane" => .Some("plane")
+        "Quaternion" => .Some("quaternion")
+        "AABB" => .Some("aabb")
+        "Basis" => .Some("basis")
+        "Transform3D" => .Some("transform3d")
+        "Projection" => .Some("projection")
+        "Color" => .Some("color")
+        _ => .None
+    }
+}
+
+pub fn is_enum_type(godot_type: str) -> bool {
+    godot_type.starts_with("enum::") || godot_type.starts_with("bitfield::")
+}
+
+pub fn is_packed_array_type(godot_type: str) -> bool {
+    match godot_type {
+        "PackedByteArray" | "PackedInt32Array" | "PackedInt64Array" | "PackedFloat32Array" |
+        "PackedFloat64Array" | "PackedStringArray" | "PackedVector2Array" | "PackedVector3Array" |
+        "PackedColorArray" | "PackedVector4Array" => true
+        _ => false
+    }
+}
+
+pub fn variant_enum_name(godot_type: str) -> str {
+    if godot_type == "AABB" {
+        "Aabb"
+    } else if godot_type == "RID" {
+        "Rid"
+    } else if godot_type.starts_with("typedarray::") {
+        "Array"
+    } else {
+        godot_type.clone()
+    }
+}
+
+pub fn is_float64_codec_math_type(godot_type: str) -> bool {
+    match godot_type {
+        "Vector2i" | "Rect2" | "Rect2i" | "Vector3i" | "Vector4" | "Vector4i" |
+        "Transform2D" | "Plane" | "Quaternion" | "AABB" | "Basis" | "Transform3D" | "Projection" => true
+        _ => false
+    }
+}
+
+/// Checks whether a Godot type can be marshaled by generated `ptrcall` wrappers.
+pub fn map_ptrcall_type(godot_type: str, idx: AllowlistIndex) -> Option<str> {
+    if is_enum_type(godot_type) {
+        return .Some("i64")
+    }
+    if godot_type.starts_with("typedarray::") {
+        return .Some("GdArray")
+    }
+    match godot_type {
+        "float" => .Some("f64")
+        "int" => .Some("i64")
+        "bool" => .Some("bool")
+        "RID" => .Some("Rid")
+        "String" | "StringName" | "NodePath" => .Some("str")
+        "Vector2" | "Vector2i" | "Rect2" | "Rect2i" | "Vector3" | "Vector3i" |
+        "Vector4" | "Vector4i" | "Transform2D" | "Plane" | "Quaternion" |
+        "Basis" | "Transform3D" | "Projection" | "Color" => {
+            if idx.includes_math_builtin(godot_type) { .Some(godot_type.clone()) } else { .None }
+        }
+        "AABB" => {
+            if idx.includes_math_builtin("AABB") { .Some("Aabb") } else { .None }
+        }
+        "Array" => .Some("GdArray")
+        "Dictionary" => .Some("GdDictionary")
+        "Variant" => .Some("GdVariant")
+        _ => {
+            if is_packed_array_type(godot_type) {
+                .Some("GdPackedArray")
+            } else if idx.includes_engine_class(godot_type) {
+                .Some(godot_type.clone())
+            } else {
+                .None
+            }
+        }
+    }
+}
+
+/// C `string_kind` selector for `String` (0), `StringName` (1), and `NodePath` (2).
+pub fn string_kind_for(godot_type: str) -> Option<u32> {
+    match godot_type {
+        "String" => .Some(0u32)
+        "StringName" => .Some(1u32)
+        "NodePath" => .Some(2u32)
+        _ => .None
+    }
+}
+
+pub fn builtin_scalar_or_math(godot_type: str) -> bool {
+    if godot_type == "float" || godot_type == "int" || godot_type == "bool" || is_enum_type(godot_type) {
+        return true
+    }
+    math_codec_suffix(godot_type) is .Some(_)
+}
+
+pub fn is_int_like(godot_type: str) -> bool {
+    godot_type == "int" || is_enum_type(godot_type)
+}
+
+pub fn is_array_like(godot_type: str) -> bool {
+    godot_type == "Array" || godot_type.starts_with("typedarray::")
+}
+
+/// Lowered dispatch decision for a single engine class method.
+/// Separates ABI classification and precision guards (`!is_double`) from text rendering.
+@derive(Copy, Eq)
+pub enum MethodCallPlan {
+    Void0
+    F64_0
+    I64_0
+    Bool0
+    Obj0
+    Rid0
+    Math0
+    String0 { kind: u32 }
+    Array0
+    Dict0
+    Variant0
+    VoidF64
+    VoidI64
+    VoidBool
+    VoidVec2
+    VoidVec3
+    VoidColor
+    VoidObj
+    String1Void { kind: u32 }
+    String1Bool { kind: u32 }
+    String1I64 { kind: u32 }
+    String1F64 { kind: u32 }
+    String1Obj { kind: u32 }
+    BoolString2 { kind: u32 }
+    VoidRaw1
+    ReturnRaw1
+    ReturnRaw1Obj
+    ReturnRaw1Array
+    ReturnRaw1Dict
+    ReturnRaw1Variant
+    VoidObjBoolI64
+    ObjI64Bool
+    VoidI64F64
+    VoidI64Bool
+    VoidF64Bool
+    VoidI64I64
+    VoidI64I64I64
+    VoidObjBool
+    VoidVec2Bool
+    VoidVec3F64
+    Staged
+}
+
+/// Lowered dispatch decision for a global Godot utility function.
+@derive(Copy, Eq)
+pub enum UtilityCallPlan {
+    Void0
+    F64_0
+    I64_0
+    F64_1
+    F64ToI64_1
+    F64ToBool_1
+    F64_2
+    F64Bool_2
+    F64_3
+    F64_5
+    I64_1
+    I64ToBool_1
+    VoidI64_1
+    I64_2
+    I64_3
+    F64I64ToI64_2
+    Staged
+}
+
+/// Lowered dispatch decision for a Godot builtin method.
+@derive(Copy, Eq)
+pub enum BuiltinCallPlan {
+    Raw0Fast
+    Raw1Fast
+    Raw2Fast
+    Staged
+}
+
+/// Lowers an engine method signature into its ABI dispatch plan.
+/// Enforces `!is_double` consistently for every single-precision `float` helper
+/// (`VoidVec2`, `VoidVec3`, `VoidVec2Bool`, and `VoidVec3F64`).
+pub fn plan_method_call(
+    m: ClassMethodSpec,
+    idx: AllowlistIndex,
+    is_double: bool,
+) -> MethodCallPlan {
+    if m.is_static {
+        return .Staged
+    }
+    let argc = m.arguments.len()
+    let ret = m.return_type
+
+    if argc == 0 {
+        if ret == "" { return .Void0 }
+        if ret == "float" { return .F64_0 }
+        if is_int_like(ret) { return .I64_0 }
+        if ret == "bool" { return .Bool0 }
+        if idx.includes_engine_class(ret) { return .Obj0 }
+        if ret == "RID" { return .Rid0 }
+        if math_codec_suffix(ret) is .Some(_) { return .Math0 }
+        if string_kind_for(ret) is .Some(sk) { return .String0 { kind: sk } }
+        if is_array_like(ret) { return .Array0 }
+        if ret == "Dictionary" { return .Dict0 }
+        if ret == "Variant" { return .Variant0 }
+        return .Staged
+    }
+
+    let a0 = m.arguments[0].godot_type
+    if argc == 1 {
+        if ret == "" {
+            if a0 == "float" { return .VoidF64 }
+            if is_int_like(a0) { return .VoidI64 }
+            if a0 == "bool" { return .VoidBool }
+            if a0 == "Vector2" && !is_double { return .VoidVec2 }
+            if a0 == "Vector3" && !is_double { return .VoidVec3 }
+            if a0 == "Color" { return .VoidColor }
+            if idx.includes_engine_class(a0) { return .VoidObj }
+        }
+        if string_kind_for(a0) is .Some(sk) {
+            if ret == "" { return .String1Void { kind: sk } }
+            if ret == "bool" { return .String1Bool { kind: sk } }
+            if is_int_like(ret) { return .String1I64 { kind: sk } }
+            if ret == "float" { return .String1F64 { kind: sk } }
+            if idx.includes_engine_class(ret) { return .String1Obj { kind: sk } }
+            return .Staged
+        }
+        if ret == "" && math_codec_suffix(a0) is .Some(_) {
+            return .VoidRaw1
+        }
+        if builtin_scalar_or_math(a0) {
+            if math_codec_suffix(a0) is .Some(_) && math_codec_suffix(ret) is .Some(_) {
+                return .ReturnRaw1
+            }
+            if builtin_scalar_or_math(ret) {
+                return .ReturnRaw1
+            }
+            if idx.includes_engine_class(ret) {
+                return .ReturnRaw1Obj
+            }
+            if is_array_like(ret) {
+                return .ReturnRaw1Array
+            }
+            if ret == "Dictionary" {
+                return .ReturnRaw1Dict
+            }
+            if ret == "Variant" {
+                return .ReturnRaw1Variant
+            }
+        }
+        return .Staged
+    }
+
+    let a1 = m.arguments[1].godot_type
+    if argc == 2 {
+        if ret == "bool" &&
+            string_kind_for(a0) is .Some(sk0) &&
+            string_kind_for(a1) is .Some(sk1) && sk0 == sk1 {
+            return .BoolString2 { kind: sk0 }
+        }
+        if idx.includes_engine_class(ret) && is_int_like(a0) && a1 == "bool" {
+            return .ObjI64Bool
+        }
+        if ret == "" {
+            if is_int_like(a0) && a1 == "float" { return .VoidI64F64 }
+            if is_int_like(a0) && a1 == "bool" { return .VoidI64Bool }
+            if a0 == "float" && a1 == "bool" { return .VoidF64Bool }
+            if is_int_like(a0) && is_int_like(a1) { return .VoidI64I64 }
+            if idx.includes_engine_class(a0) && a1 == "bool" { return .VoidObjBool }
+            if a0 == "Vector2" && a1 == "bool" && !is_double { return .VoidVec2Bool }
+            if a0 == "Vector3" && a1 == "float" && !is_double { return .VoidVec3F64 }
+        }
+        return .Staged
+    }
+
+    let a2 = m.arguments[2].godot_type
+    if argc == 3 && ret == "" {
+        if idx.includes_engine_class(a0) && a1 == "bool" && is_int_like(a2) {
+            return .VoidObjBoolI64
+        }
+        if is_int_like(a0) && is_int_like(a1) && is_int_like(a2) {
+            return .VoidI64I64I64
+        }
+    }
+
+    .Staged
+}
+
+/// Lowers a global utility function signature into its ABI dispatch plan.
+pub fn plan_utility_call(u: UtilityFunctionSpec) -> UtilityCallPlan {
+    let argc = u.arguments.len()
+    let r = u.return_type
+    if argc == 0 {
+        if r == "" { return .Void0 }
+        if r == "float" { return .F64_0 }
+        if r == "int" { return .I64_0 }
+        return .Staged
+    }
+    let a0 = u.arguments[0].godot_type
+    if argc == 1 {
+        if a0 == "float" {
+            if r == "float" { return .F64_1 }
+            if r == "int" { return .F64ToI64_1 }
+            if r == "bool" { return .F64ToBool_1 }
+        }
+        if a0 == "int" {
+            if r == "int" { return .I64_1 }
+            if r == "bool" { return .I64ToBool_1 }
+            if r == "" { return .VoidI64_1 }
+        }
+        return .Staged
+    }
+    let a1 = u.arguments[1].godot_type
+    if argc == 2 {
+        if a0 == "float" && a1 == "float" {
+            if r == "float" { return .F64_2 }
+            if r == "bool" { return .F64Bool_2 }
+        }
+        if a0 == "int" && a1 == "int" && r == "int" { return .I64_2 }
+        if a0 == "float" && a1 == "int" && r == "int" { return .F64I64ToI64_2 }
+        return .Staged
+    }
+    let a2 = u.arguments[2].godot_type
+    if argc == 3 {
+        if a0 == "float" && a1 == "float" && a2 == "float" && r == "float" { return .F64_3 }
+        if a0 == "int" && a1 == "int" && a2 == "int" && r == "int" { return .I64_3 }
+        return .Staged
+    }
+    if argc == 5 &&
+        a0 == "float" && a1 == "float" && a2 == "float" &&
+        u.arguments[3].godot_type == "float" && u.arguments[4].godot_type == "float" &&
+        r == "float" {
+        return .F64_5
+    }
+    .Staged
+}
+
+/// Lowers a builtin method signature into its ABI dispatch plan.
+pub fn plan_builtin_call(m: BuiltinMethodSpec) -> BuiltinCallPlan {
+    let argc = m.arguments.len()
+    if argc > 2 || !builtin_scalar_or_math(m.return_type) {
+        return .Staged
+    }
+    for a in m.arguments {
+        if !builtin_scalar_or_math(a.godot_type) {
+            return .Staged
+        }
+    }
+    match argc {
+        0 => .Raw0Fast
+        1 => .Raw1Fast
+        _ => .Raw2Fast
+    }
+}

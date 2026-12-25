@@ -1,6 +1,6 @@
 namespace gdblood_codegen
 
-/// Escapes identifiers that collide with Blood `0.0.21` keywords.
+/// Escapes identifiers that collide with Blood `0.0.22` keywords.
 pub fn escape_blood_ident(name: str) -> str {
     match name {
         "type" => "r#type"

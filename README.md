@@ -43,7 +43,7 @@ Lower is better on every row. A 60 FPS frame gives your whole game `16.67 ms`.
 | Direct `spin_speed` property read/write | `20.5 ns` | `28.2 ns` | `31.2 ns` | `33.6 ns` | `gdblood` beats both `gdext` builds |
 | Call `get_spin_speed()` directly | `51.6 ns` | `48.1 ns` | `44.3 ns` | `46.0 ns` | Within 8 ns across all four |
 | Call `Object.call("get_spin_speed")` | `61.3 ns` | `90.1 ns` | `84.1 ns` | `86.0 ns` | Dynamic lookup dominates; within 29 ns |
-| Extra `.so` binary size in your export | `0 B` | `326 KB` (stripped) | `3.42 MB` | `3.50 MB` (`3.27 MB` stripped) | `gdblood` is **~10x smaller** than `gdext` |
+| Extra `.so` binary size in your export | `0 B` | `315 KB` (stripped) | `3.42 MB` | `3.50 MB` (`3.27 MB` stripped) | `gdblood` is **~10.6x smaller** than `gdext` |
 
 \*`gdext` (default) enables `safeguards balanced` runtime borrow checks; the disengaged column uses `safeguards-release-disengaged`. `gdblood` avoids `godot-rust`'s Rust-side guard overhead too, so it beats even disengaged `gdext` on `_process` and signal emission while matching it on pure math.
 
@@ -52,7 +52,9 @@ Lower is better on every row. A 60 FPS frame gives your whole game `16.67 ms`.
 - **Heavy simulation loops**: If your game updates 10,000 bullets, boids, or tiles per frame, moving that loop out of GDScript frees about `0.23 ms` per call. `gdblood` matches `gdext` within noise on pure math.
 - **Active scene nodes**: Updating 1,000 spinning `Node2D`s takes about `0.046 ms` in `gdblood`, versus `0.086 ms` in disengaged `gdext`, `0.138 ms` in GDScript, and `0.188 ms` in default `gdext`.
 - **Small cross-language calls**: Spawning waves, emitting signals, and reading properties from GDScript stay within tens of nanoseconds; direct property access is slightly faster in `gdblood` than `gdext`, while reflection-style `.set`/`.get` is fastest in GDScript.
-- **Export size**: The `gdblood` demo binary is `333,488 B` (already stripped), about one tenth the size of the equivalent `gdext` library (`3.27 MB` stripped).
+- **Export size**: The `gdblood` demo binary is `322,136 B` (`315 KB`, already stripped), about one tenth the size of the equivalent `gdext` library (`3.27 MB` stripped).
+- **Pure-Blood math & utility calls**: All 167 emitted builtin math methods (`Vector2`, `Rect2`, `Vector3`, `Transform2D`, `Quaternion`, `Color`) and 68 of 102 `GodotUtility` functions execute in **100% pure Blood** (`@inline`, zero C-ABI crossings, zero `needs { GdExtensionDispatch }`).
+- **Codegen speed**: `gdblood_codegen.main` runs in **`9.68 ms`** (median of 6, down from `37.82 ms` — **3.91x faster** with `-66.89%` instructions and `-28,229` fewer heap allocations) thanks to the AVX2-assisted pure-Blood JSON span scanner.
 
 `gdblood` uses inline fixed-layout handles and selected C single-crossing fast paths instead of `gdext`'s Rust guard layer, which keeps `_process` and signal emission ahead even against `gdext` with safeguards disengaged. On the `examples/hello_gdblood` demo specifically, `HelloSpinner._ready` prints a line so the verifier can inspect it; the benchmark copy silenced that print across all three runtimes to measure engine overhead fairly.
 
@@ -107,7 +109,7 @@ Godot loads `examples/hello_gdblood/godot_project`, tests properties, signals, `
 ```text
 gdblood: registered HelloSpinner on Godot 4.8.0
 HelloSpinner._ready executed in Blood
-GDBLOOD_VERIFY_PASS: spin_speed=10.0 bursts=1 elapsed=0.0377 rotation=0.3767 notifs=14
+GDBLOOD_VERIFY_PASS: spin_speed=10.0 bursts=1 elapsed=0.0186 rotation=0.1860 notifs=14
 ```
 
 You can also open `examples/hello_gdblood/godot_project/project.godot` directly in the Godot `4.8` editor after running `./scripts/verify.sh`.

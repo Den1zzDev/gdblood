@@ -5,1639 +5,513 @@ namespace gdblood
 
 pub const VECTOR2_AXIS_X: i64 = 0
 pub const VECTOR2_AXIS_Y: i64 = 1
-pub fn Vector2.gd_angle(value: Vector2) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "angle"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(0, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 466405837, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Vector2.gd_angle(value: Vector2) -> f64 {
+    vec2_angle(value)
 }
-pub fn Vector2.gd_angle_to(value: Vector2, to: Vector2) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "angle_to"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, to)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(1, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 3819070308, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Vector2.gd_angle_to(value: Vector2, to: Vector2) -> f64 {
+    vec2_angle_to(value, to)
 }
-pub fn Vector2.gd_angle_to_point(value: Vector2, to: Vector2) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "angle_to_point"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, to)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(2, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 3819070308, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Vector2.gd_angle_to_point(value: Vector2, to: Vector2) -> f64 {
+    vec2_angle_to_point(value, to)
 }
-pub fn Vector2.gd_direction_to(value: Vector2, to: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "direction_to"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, to)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(3, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2026743667, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_direction_to(value: Vector2, to: Vector2) -> Vector2 {
+    vec2_direction_to(value, to)
 }
-pub fn Vector2.gd_distance_to(value: Vector2, to: Vector2) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "distance_to"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, to)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(4, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 3819070308, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Vector2.gd_distance_to(value: Vector2, to: Vector2) -> f64 {
+    vec2_distance_to(value, to)
 }
-pub fn Vector2.gd_distance_squared_to(value: Vector2, to: Vector2) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "distance_squared_to"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, to)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(5, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 3819070308, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Vector2.gd_distance_squared_to(value: Vector2, to: Vector2) -> f64 {
+    vec2_distance_squared_to(value, to)
 }
-pub fn Vector2.gd_length(value: Vector2) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "length"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(6, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 466405837, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Vector2.gd_length(value: Vector2) -> f64 {
+    vec2_length(value)
 }
-pub fn Vector2.gd_length_squared(value: Vector2) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "length_squared"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(7, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 466405837, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Vector2.gd_length_squared(value: Vector2) -> f64 {
+    vec2_length_squared(value)
 }
-pub fn Vector2.gd_limit_length(value: Vector2, length: f64) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "limit_length"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(length))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(8, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2544004089, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_limit_length(value: Vector2, length: f64) -> Vector2 {
+    vec2_limit_length(value, length)
 }
-pub fn Vector2.gd_normalized(value: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "normalized"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(9, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2428350749, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_normalized(value: Vector2) -> Vector2 {
+    value.normalized()
 }
-pub fn Vector2.gd_is_normalized(value: Vector2) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "is_normalized"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(10, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 3918633141, _self_b, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Vector2.gd_is_normalized(value: Vector2) -> bool {
+    vec2_is_normalized(value)
 }
-pub fn Vector2.gd_is_equal_approx(value: Vector2, to: Vector2) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "is_equal_approx"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, to)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(11, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 3190634762, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Vector2.gd_is_equal_approx(value: Vector2, to: Vector2) -> bool {
+    vec2_is_equal_approx(value, to)
 }
-pub fn Vector2.gd_is_zero_approx(value: Vector2) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "is_zero_approx"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(12, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 3918633141, _self_b, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Vector2.gd_is_zero_approx(value: Vector2) -> bool {
+    vec2_is_zero_approx(value)
 }
-pub fn Vector2.gd_is_finite(value: Vector2) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "is_finite"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(13, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 3918633141, _self_b, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Vector2.gd_is_finite(value: Vector2) -> bool {
+    vec2_is_finite(value)
 }
-pub fn Vector2.gd_inverse(value: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "inverse"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(14, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2428350749, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_inverse(value: Vector2) -> Vector2 {
+    vec2_inverse(value)
 }
-pub fn Vector2.gd_posmod(value: Vector2, r#mod: f64) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "posmod"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(r#mod))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(15, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2544004089, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_posmod(value: Vector2, r#mod: f64) -> Vector2 {
+    vec2_posmod(value, r#mod)
 }
-pub fn Vector2.gd_posmodv(value: Vector2, modv: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "posmodv"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, modv)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(16, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2026743667, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_posmodv(value: Vector2, modv: Vector2) -> Vector2 {
+    vec2_posmodv(value, modv)
 }
-pub fn Vector2.gd_project(value: Vector2, b: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "project"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, b)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(17, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2026743667, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_project(value: Vector2, b: Vector2) -> Vector2 {
+    vec2_project(value, b)
 }
-pub fn Vector2.gd_lerp(value: Vector2, to: Vector2, weight: f64) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "lerp"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, to)
-    let _arg1: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg1, 0, std.f64.to_bits(weight))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(18, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 4250033116, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), _arg1, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_lerp(value: Vector2, to: Vector2, weight: f64) -> Vector2 {
+    vec2_lerp(value, to, weight)
 }
-pub fn Vector2.gd_slerp(value: Vector2, to: Vector2, weight: f64) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "slerp"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, to)
-    let _arg1: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg1, 0, std.f64.to_bits(weight))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(19, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 4250033116, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), _arg1, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_slerp(value: Vector2, to: Vector2, weight: f64) -> Vector2 {
+    vec2_slerp(value, to, weight)
 }
-pub fn Vector2.gd_cubic_interpolate(value: Vector2, b: Vector2, pre_a: Vector2, post_b: Vector2, weight: f64) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "cubic_interpolate"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    gdblood_sys.GdExtensionDispatch.builtin_call_begin_bytes(20, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 193522989, _self_b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(b.x, b.y)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(pre_a.x, pre_a.y)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(post_b.x, post_b.y)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(weight)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_cubic_interpolate(value: Vector2, b: Vector2, pre_a: Vector2, post_b: Vector2, weight: f64) -> Vector2 {
+    vec2_cubic_interpolate(value, b, pre_a, post_b, weight)
 }
-pub fn Vector2.gd_cubic_interpolate_in_time(value: Vector2, b: Vector2, pre_a: Vector2, post_b: Vector2, weight: f64, b_t: f64, pre_a_t: f64, post_b_t: f64) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "cubic_interpolate_in_time"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    gdblood_sys.GdExtensionDispatch.builtin_call_begin_bytes(21, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 1957055074, _self_b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(b.x, b.y)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(pre_a.x, pre_a.y)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(post_b.x, post_b.y)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(weight)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(b_t)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(pre_a_t)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(post_b_t)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_cubic_interpolate_in_time(value: Vector2, b: Vector2, pre_a: Vector2, post_b: Vector2, weight: f64, b_t: f64, pre_a_t: f64, post_b_t: f64) -> Vector2 {
+    vec2_cubic_interpolate_in_time(value, b, pre_a, post_b, weight, b_t, pre_a_t, post_b_t)
 }
-pub fn Vector2.gd_bezier_interpolate(value: Vector2, control_1: Vector2, control_2: Vector2, end: Vector2, t: f64) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "bezier_interpolate"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    gdblood_sys.GdExtensionDispatch.builtin_call_begin_bytes(22, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 193522989, _self_b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(control_1.x, control_1.y)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(control_2.x, control_2.y)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(end.x, end.y)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(t)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_bezier_interpolate(value: Vector2, control_1: Vector2, control_2: Vector2, end: Vector2, t: f64) -> Vector2 {
+    vec2_bezier_interpolate(value, control_1, control_2, end, t)
 }
-pub fn Vector2.gd_bezier_derivative(value: Vector2, control_1: Vector2, control_2: Vector2, end: Vector2, t: f64) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "bezier_derivative"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    gdblood_sys.GdExtensionDispatch.builtin_call_begin_bytes(23, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 193522989, _self_b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(control_1.x, control_1.y)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(control_2.x, control_2.y)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec2(end.x, end.y)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(t)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_bezier_derivative(value: Vector2, control_1: Vector2, control_2: Vector2, end: Vector2, t: f64) -> Vector2 {
+    vec2_bezier_derivative(value, control_1, control_2, end, t)
 }
-pub fn Vector2.gd_max_axis_index(value: Vector2) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "max_axis_index"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(24, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 3173160232, _self_b, gdblood_sys.VariantType.Int.to_raw_tag(), mut _ret, 128)
-    std.bytes.load_i64_le(_ret, 0)
+@inline pub fn Vector2.gd_max_axis_index(value: Vector2) -> i64 {
+    vec2_max_axis_index(value)
 }
-pub fn Vector2.gd_min_axis_index(value: Vector2) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "min_axis_index"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(25, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 3173160232, _self_b, gdblood_sys.VariantType.Int.to_raw_tag(), mut _ret, 128)
-    std.bytes.load_i64_le(_ret, 0)
+@inline pub fn Vector2.gd_min_axis_index(value: Vector2) -> i64 {
+    vec2_min_axis_index(value)
 }
-pub fn Vector2.gd_move_toward(value: Vector2, to: Vector2, delta: f64) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "move_toward"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, to)
-    let _arg1: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg1, 0, std.f64.to_bits(delta))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(26, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 4250033116, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), _arg1, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_move_toward(value: Vector2, to: Vector2, delta: f64) -> Vector2 {
+    vec2_move_toward(value, to, delta)
 }
-pub fn Vector2.gd_rotated(value: Vector2, angle: f64) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "rotated"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(angle))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(27, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2544004089, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_rotated(value: Vector2, angle: f64) -> Vector2 {
+    vec2_rotated(value, angle)
 }
-pub fn Vector2.gd_orthogonal(value: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "orthogonal"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(28, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2428350749, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_orthogonal(value: Vector2) -> Vector2 {
+    vec2_orthogonal(value)
 }
-pub fn Vector2.gd_floor(value: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "floor"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(29, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2428350749, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_floor(value: Vector2) -> Vector2 {
+    vec2_floor(value)
 }
-pub fn Vector2.gd_ceil(value: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "ceil"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(30, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2428350749, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_ceil(value: Vector2) -> Vector2 {
+    vec2_ceil(value)
 }
-pub fn Vector2.gd_round(value: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "round"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(31, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2428350749, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_round(value: Vector2) -> Vector2 {
+    vec2_round(value)
 }
-pub fn Vector2.gd_aspect(value: Vector2) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "aspect"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(32, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 466405837, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Vector2.gd_aspect(value: Vector2) -> f64 {
+    vec2_aspect(value)
 }
-pub fn Vector2.gd_dot(value: Vector2, r#with: Vector2) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "dot"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, r#with)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(33, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 3819070308, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Vector2.gd_dot(value: Vector2, r#with: Vector2) -> f64 {
+    vec2_dot(value, r#with)
 }
-pub fn Vector2.gd_slide(value: Vector2, n: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "slide"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, n)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(34, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2026743667, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_slide(value: Vector2, n: Vector2) -> Vector2 {
+    vec2_slide(value, n)
 }
-pub fn Vector2.gd_bounce(value: Vector2, n: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "bounce"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, n)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(35, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2026743667, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_bounce(value: Vector2, n: Vector2) -> Vector2 {
+    vec2_bounce(value, n)
 }
-pub fn Vector2.gd_reflect(value: Vector2, line: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "reflect"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, line)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(36, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2026743667, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_reflect(value: Vector2, line: Vector2) -> Vector2 {
+    vec2_reflect(value, line)
 }
-pub fn Vector2.gd_cross(value: Vector2, r#with: Vector2) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "cross"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, r#with)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(37, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 3819070308, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Vector2.gd_cross(value: Vector2, r#with: Vector2) -> f64 {
+    vec2_cross(value, r#with)
 }
-pub fn Vector2.gd_abs(value: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "abs"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(38, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2428350749, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_abs(value: Vector2) -> Vector2 {
+    vec2_abs(value)
 }
-pub fn Vector2.gd_sign(value: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "sign"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(39, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2428350749, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_sign(value: Vector2) -> Vector2 {
+    vec2_sign(value)
 }
-pub fn Vector2.gd_clamp(value: Vector2, min: Vector2, max: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "clamp"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, min)
-    let _arg1: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg1, max)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(40, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 318031021, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg1, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_clamp(value: Vector2, min: Vector2, max: Vector2) -> Vector2 {
+    vec2_clamp(value, min, max)
 }
-pub fn Vector2.gd_clampf(value: Vector2, min: f64, max: f64) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "clampf"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(min))
-    let _arg1: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg1, 0, std.f64.to_bits(max))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(41, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 3464402636, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), _arg1, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_clampf(value: Vector2, min: f64, max: f64) -> Vector2 {
+    vec2_clampf(value, min, max)
 }
-pub fn Vector2.gd_snapped(value: Vector2, step: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "snapped"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, step)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(42, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2026743667, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_snapped(value: Vector2, step: Vector2) -> Vector2 {
+    vec2_snapped(value, step)
 }
-pub fn Vector2.gd_snappedf(value: Vector2, step: f64) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "snappedf"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(step))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(43, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2544004089, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_snappedf(value: Vector2, step: f64) -> Vector2 {
+    vec2_snappedf(value, step)
 }
-pub fn Vector2.gd_min(value: Vector2, r#with: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "min"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, r#with)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(44, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2026743667, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_min(value: Vector2, r#with: Vector2) -> Vector2 {
+    vec2_min(value, r#with)
 }
-pub fn Vector2.gd_minf(value: Vector2, r#with: f64) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "minf"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(r#with))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(45, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2544004089, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_minf(value: Vector2, r#with: f64) -> Vector2 {
+    vec2_minf(value, r#with)
 }
-pub fn Vector2.gd_max(value: Vector2, r#with: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "max"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, r#with)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(46, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2026743667, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_max(value: Vector2, r#with: Vector2) -> Vector2 {
+    vec2_max(value, r#with)
 }
-pub fn Vector2.gd_maxf(value: Vector2, r#with: f64) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "maxf"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(r#with))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(47, gdblood_sys.VariantType.Vector2.to_raw_tag(), _mth, 2544004089, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector2.gd_maxf(value: Vector2, r#with: f64) -> Vector2 {
+    vec2_maxf(value, r#with)
 }
 
-pub fn Rect2.gd_get_center(value: Rect2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "get_center"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(48, gdblood_sys.VariantType.Rect2.to_raw_tag(), _mth, 2428350749, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Rect2.gd_get_center(value: Rect2) -> Vector2 {
+    rect2_get_center(value)
 }
-pub fn Rect2.gd_get_area(value: Rect2) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "get_area"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(49, gdblood_sys.VariantType.Rect2.to_raw_tag(), _mth, 466405837, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Rect2.gd_get_area(value: Rect2) -> f64 {
+    rect2_get_area(value)
 }
-pub fn Rect2.gd_has_area(value: Rect2) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "has_area"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(50, gdblood_sys.VariantType.Rect2.to_raw_tag(), _mth, 3918633141, _self_b, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Rect2.gd_has_area(value: Rect2) -> bool {
+    rect2_has_area(value)
 }
-pub fn Rect2.gd_has_point(value: Rect2, point: Vector2) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "has_point"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, point)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(51, gdblood_sys.VariantType.Rect2.to_raw_tag(), _mth, 3190634762, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Rect2.gd_has_point(value: Rect2, point: Vector2) -> bool {
+    rect2_has_point(value, point)
 }
-pub fn Rect2.gd_is_equal_approx(value: Rect2, rect: Rect2) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "is_equal_approx"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _arg0, rect)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(52, gdblood_sys.VariantType.Rect2.to_raw_tag(), _mth, 1908192260, _self_b, gdblood_sys.VariantType.Rect2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Rect2.gd_is_equal_approx(value: Rect2, rect: Rect2) -> bool {
+    rect2_is_equal_approx(value, rect)
 }
-pub fn Rect2.gd_is_finite(value: Rect2) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "is_finite"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(53, gdblood_sys.VariantType.Rect2.to_raw_tag(), _mth, 3918633141, _self_b, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Rect2.gd_is_finite(value: Rect2) -> bool {
+    rect2_is_finite(value)
 }
-pub fn Rect2.gd_intersects(value: Rect2, b: Rect2, include_borders: bool) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "intersects"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _arg0, b)
-    let _arg1: [u8; 128] = [0u8; 128]
-    _arg1[0] = if include_borders { 1 } else { 0 }
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(54, gdblood_sys.VariantType.Rect2.to_raw_tag(), _mth, 819294880, _self_b, gdblood_sys.VariantType.Rect2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Bool.to_raw_tag(), _arg1, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Rect2.gd_intersects(value: Rect2, b: Rect2, include_borders: bool) -> bool {
+    rect2_intersects(value, b, include_borders)
 }
-pub fn Rect2.gd_encloses(value: Rect2, b: Rect2) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "encloses"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _arg0, b)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(55, gdblood_sys.VariantType.Rect2.to_raw_tag(), _mth, 1908192260, _self_b, gdblood_sys.VariantType.Rect2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Rect2.gd_encloses(value: Rect2, b: Rect2) -> bool {
+    rect2_encloses(value, b)
 }
-pub fn Rect2.gd_intersection(value: Rect2, b: Rect2) -> Rect2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "intersection"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _arg0, b)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(56, gdblood_sys.VariantType.Rect2.to_raw_tag(), _mth, 2282977743, _self_b, gdblood_sys.VariantType.Rect2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Rect2.to_raw_tag(), mut _ret, 128)
-    decode_rect2(_ret)
+@inline pub fn Rect2.gd_intersection(value: Rect2, b: Rect2) -> Rect2 {
+    rect2_intersection(value, b)
 }
-pub fn Rect2.gd_merge(value: Rect2, b: Rect2) -> Rect2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "merge"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _arg0, b)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(57, gdblood_sys.VariantType.Rect2.to_raw_tag(), _mth, 2282977743, _self_b, gdblood_sys.VariantType.Rect2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Rect2.to_raw_tag(), mut _ret, 128)
-    decode_rect2(_ret)
+@inline pub fn Rect2.gd_merge(value: Rect2, b: Rect2) -> Rect2 {
+    rect2_merge(value, b)
 }
-pub fn Rect2.gd_expand(value: Rect2, to: Vector2) -> Rect2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "expand"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, to)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(58, gdblood_sys.VariantType.Rect2.to_raw_tag(), _mth, 293272265, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Rect2.to_raw_tag(), mut _ret, 128)
-    decode_rect2(_ret)
+@inline pub fn Rect2.gd_expand(value: Rect2, to: Vector2) -> Rect2 {
+    rect2_expand(value, to)
 }
-pub fn Rect2.gd_get_support(value: Rect2, direction: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "get_support"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, direction)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(59, gdblood_sys.VariantType.Rect2.to_raw_tag(), _mth, 2026743667, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Rect2.gd_get_support(value: Rect2, direction: Vector2) -> Vector2 {
+    rect2_get_support(value, direction)
 }
-pub fn Rect2.gd_grow(value: Rect2, amount: f64) -> Rect2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "grow"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(amount))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(60, gdblood_sys.VariantType.Rect2.to_raw_tag(), _mth, 39664498, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Rect2.to_raw_tag(), mut _ret, 128)
-    decode_rect2(_ret)
+@inline pub fn Rect2.gd_grow(value: Rect2, amount: f64) -> Rect2 {
+    rect2_grow(value, amount)
 }
-pub fn Rect2.gd_grow_side(value: Rect2, side: i64, amount: f64) -> Rect2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "grow_side"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, side.to_u64())
-    let _arg1: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg1, 0, std.f64.to_bits(amount))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(61, gdblood_sys.VariantType.Rect2.to_raw_tag(), _mth, 4177736158, _self_b, gdblood_sys.VariantType.Int.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), _arg1, gdblood_sys.VariantType.Rect2.to_raw_tag(), mut _ret, 128)
-    decode_rect2(_ret)
+@inline pub fn Rect2.gd_grow_side(value: Rect2, side: i64, amount: f64) -> Rect2 {
+    rect2_grow_side(value, side, amount)
 }
-pub fn Rect2.gd_grow_individual(value: Rect2, left: f64, top: f64, right: f64, bottom: f64) -> Rect2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "grow_individual"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _self_b, value)
-    gdblood_sys.GdExtensionDispatch.builtin_call_begin_bytes(62, gdblood_sys.VariantType.Rect2.to_raw_tag(), _mth, 3203390369, _self_b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(left)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(top)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(right)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(bottom)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Rect2.to_raw_tag(), mut _ret)
-    decode_rect2(_ret)
+@inline pub fn Rect2.gd_grow_individual(value: Rect2, left: f64, top: f64, right: f64, bottom: f64) -> Rect2 {
+    rect2_grow_individual(value, left, top, right, bottom)
 }
-pub fn Rect2.gd_abs(value: Rect2) -> Rect2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "abs"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_rect2_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(63, gdblood_sys.VariantType.Rect2.to_raw_tag(), _mth, 3107653634, _self_b, gdblood_sys.VariantType.Rect2.to_raw_tag(), mut _ret, 128)
-    decode_rect2(_ret)
+@inline pub fn Rect2.gd_abs(value: Rect2) -> Rect2 {
+    rect2_abs(value)
 }
 
 pub const VECTOR3_AXIS_X: i64 = 0
 pub const VECTOR3_AXIS_Y: i64 = 1
 pub const VECTOR3_AXIS_Z: i64 = 2
-pub fn Vector3.gd_min_axis_index(value: Vector3) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "min_axis_index"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(64, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 3173160232, _self_b, gdblood_sys.VariantType.Int.to_raw_tag(), mut _ret, 128)
-    std.bytes.load_i64_le(_ret, 0)
+@inline pub fn Vector3.gd_min_axis_index(value: Vector3) -> i64 {
+    vec3_min_axis_index(value)
 }
-pub fn Vector3.gd_max_axis_index(value: Vector3) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "max_axis_index"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(65, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 3173160232, _self_b, gdblood_sys.VariantType.Int.to_raw_tag(), mut _ret, 128)
-    std.bytes.load_i64_le(_ret, 0)
+@inline pub fn Vector3.gd_max_axis_index(value: Vector3) -> i64 {
+    vec3_max_axis_index(value)
 }
-pub fn Vector3.gd_angle_to(value: Vector3, to: Vector3) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "angle_to"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, to)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(66, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 1047977935, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Vector3.gd_angle_to(value: Vector3, to: Vector3) -> f64 {
+    vec3_angle_to(value, to)
 }
-pub fn Vector3.gd_signed_angle_to(value: Vector3, to: Vector3, axis: Vector3) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "signed_angle_to"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, to)
-    let _arg1: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg1, axis)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(67, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 2781412522, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg1, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Vector3.gd_signed_angle_to(value: Vector3, to: Vector3, axis: Vector3) -> f64 {
+    vec3_signed_angle_to(value, to, axis)
 }
-pub fn Vector3.gd_direction_to(value: Vector3, to: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "direction_to"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, to)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(68, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 2923479887, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_direction_to(value: Vector3, to: Vector3) -> Vector3 {
+    vec3_direction_to(value, to)
 }
-pub fn Vector3.gd_distance_to(value: Vector3, to: Vector3) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "distance_to"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, to)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(69, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 1047977935, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Vector3.gd_distance_to(value: Vector3, to: Vector3) -> f64 {
+    vec3_distance_to(value, to)
 }
-pub fn Vector3.gd_distance_squared_to(value: Vector3, to: Vector3) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "distance_squared_to"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, to)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(70, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 1047977935, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Vector3.gd_distance_squared_to(value: Vector3, to: Vector3) -> f64 {
+    vec3_distance_squared_to(value, to)
 }
-pub fn Vector3.gd_length(value: Vector3) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "length"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(71, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 466405837, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Vector3.gd_length(value: Vector3) -> f64 {
+    vec3_length(value)
 }
-pub fn Vector3.gd_length_squared(value: Vector3) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "length_squared"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(72, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 466405837, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Vector3.gd_length_squared(value: Vector3) -> f64 {
+    vec3_length_squared(value)
 }
-pub fn Vector3.gd_limit_length(value: Vector3, length: f64) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "limit_length"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(length))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(73, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 514930144, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_limit_length(value: Vector3, length: f64) -> Vector3 {
+    vec3_limit_length(value, length)
 }
-pub fn Vector3.gd_normalized(value: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "normalized"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(74, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 1776574132, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_normalized(value: Vector3) -> Vector3 {
+    value.normalized()
 }
-pub fn Vector3.gd_is_normalized(value: Vector3) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "is_normalized"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(75, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 3918633141, _self_b, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Vector3.gd_is_normalized(value: Vector3) -> bool {
+    vec3_is_normalized(value)
 }
-pub fn Vector3.gd_is_equal_approx(value: Vector3, to: Vector3) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "is_equal_approx"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, to)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(76, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 1749054343, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Vector3.gd_is_equal_approx(value: Vector3, to: Vector3) -> bool {
+    vec3_is_equal_approx(value, to)
 }
-pub fn Vector3.gd_is_zero_approx(value: Vector3) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "is_zero_approx"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(77, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 3918633141, _self_b, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Vector3.gd_is_zero_approx(value: Vector3) -> bool {
+    vec3_is_zero_approx(value)
 }
-pub fn Vector3.gd_is_finite(value: Vector3) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "is_finite"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(78, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 3918633141, _self_b, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Vector3.gd_is_finite(value: Vector3) -> bool {
+    vec3_is_finite(value)
 }
-pub fn Vector3.gd_inverse(value: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "inverse"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(79, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 1776574132, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_inverse(value: Vector3) -> Vector3 {
+    vec3_inverse(value)
 }
-pub fn Vector3.gd_clamp(value: Vector3, min: Vector3, max: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "clamp"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, min)
-    let _arg1: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg1, max)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(80, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 4145107892, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg1, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_clamp(value: Vector3, min: Vector3, max: Vector3) -> Vector3 {
+    vec3_clamp(value, min, max)
 }
-pub fn Vector3.gd_clampf(value: Vector3, min: f64, max: f64) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "clampf"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(min))
-    let _arg1: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg1, 0, std.f64.to_bits(max))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(81, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 2329594628, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), _arg1, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_clampf(value: Vector3, min: f64, max: f64) -> Vector3 {
+    vec3_clampf(value, min, max)
 }
-pub fn Vector3.gd_snapped(value: Vector3, step: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "snapped"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, step)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(82, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 2923479887, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_snapped(value: Vector3, step: Vector3) -> Vector3 {
+    vec3_snapped(value, step)
 }
-pub fn Vector3.gd_snappedf(value: Vector3, step: f64) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "snappedf"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(step))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(83, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 514930144, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_snappedf(value: Vector3, step: f64) -> Vector3 {
+    vec3_snappedf(value, step)
 }
-pub fn Vector3.gd_rotated(value: Vector3, axis: Vector3, angle: f64) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "rotated"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, axis)
-    let _arg1: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg1, 0, std.f64.to_bits(angle))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(84, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 1682608829, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), _arg1, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_rotated(value: Vector3, axis: Vector3, angle: f64) -> Vector3 {
+    vec3_rotated(value, axis, angle)
 }
-pub fn Vector3.gd_lerp(value: Vector3, to: Vector3, weight: f64) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "lerp"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, to)
-    let _arg1: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg1, 0, std.f64.to_bits(weight))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(85, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 1682608829, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), _arg1, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_lerp(value: Vector3, to: Vector3, weight: f64) -> Vector3 {
+    vec3_lerp(value, to, weight)
 }
-pub fn Vector3.gd_slerp(value: Vector3, to: Vector3, weight: f64) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "slerp"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, to)
-    let _arg1: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg1, 0, std.f64.to_bits(weight))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(86, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 1682608829, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), _arg1, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_slerp(value: Vector3, to: Vector3, weight: f64) -> Vector3 {
+    vec3_slerp(value, to, weight)
 }
-pub fn Vector3.gd_cubic_interpolate(value: Vector3, b: Vector3, pre_a: Vector3, post_b: Vector3, weight: f64) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "cubic_interpolate"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    gdblood_sys.GdExtensionDispatch.builtin_call_begin_bytes(87, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 2597922253, _self_b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(b.x, b.y, b.z)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(pre_a.x, pre_a.y, pre_a.z)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(post_b.x, post_b.y, post_b.z)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(weight)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_cubic_interpolate(value: Vector3, b: Vector3, pre_a: Vector3, post_b: Vector3, weight: f64) -> Vector3 {
+    vec3_cubic_interpolate(value, b, pre_a, post_b, weight)
 }
-pub fn Vector3.gd_cubic_interpolate_in_time(value: Vector3, b: Vector3, pre_a: Vector3, post_b: Vector3, weight: f64, b_t: f64, pre_a_t: f64, post_b_t: f64) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "cubic_interpolate_in_time"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    gdblood_sys.GdExtensionDispatch.builtin_call_begin_bytes(88, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 3256682901, _self_b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(b.x, b.y, b.z)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(pre_a.x, pre_a.y, pre_a.z)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(post_b.x, post_b.y, post_b.z)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(weight)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(b_t)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(pre_a_t)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(post_b_t)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_cubic_interpolate_in_time(value: Vector3, b: Vector3, pre_a: Vector3, post_b: Vector3, weight: f64, b_t: f64, pre_a_t: f64, post_b_t: f64) -> Vector3 {
+    vec3_cubic_interpolate_in_time(value, b, pre_a, post_b, weight, b_t, pre_a_t, post_b_t)
 }
-pub fn Vector3.gd_bezier_interpolate(value: Vector3, control_1: Vector3, control_2: Vector3, end: Vector3, t: f64) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "bezier_interpolate"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    gdblood_sys.GdExtensionDispatch.builtin_call_begin_bytes(89, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 2597922253, _self_b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(control_1.x, control_1.y, control_1.z)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(control_2.x, control_2.y, control_2.z)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(end.x, end.y, end.z)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(t)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_bezier_interpolate(value: Vector3, control_1: Vector3, control_2: Vector3, end: Vector3, t: f64) -> Vector3 {
+    vec3_bezier_interpolate(value, control_1, control_2, end, t)
 }
-pub fn Vector3.gd_bezier_derivative(value: Vector3, control_1: Vector3, control_2: Vector3, end: Vector3, t: f64) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "bezier_derivative"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    gdblood_sys.GdExtensionDispatch.builtin_call_begin_bytes(90, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 2597922253, _self_b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(control_1.x, control_1.y, control_1.z)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(control_2.x, control_2.y, control_2.z)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_vec3(end.x, end.y, end.z)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(t)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_bezier_derivative(value: Vector3, control_1: Vector3, control_2: Vector3, end: Vector3, t: f64) -> Vector3 {
+    vec3_bezier_derivative(value, control_1, control_2, end, t)
 }
-pub fn Vector3.gd_move_toward(value: Vector3, to: Vector3, delta: f64) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "move_toward"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, to)
-    let _arg1: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg1, 0, std.f64.to_bits(delta))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(91, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 1682608829, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), _arg1, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_move_toward(value: Vector3, to: Vector3, delta: f64) -> Vector3 {
+    vec3_move_toward(value, to, delta)
 }
-pub fn Vector3.gd_dot(value: Vector3, r#with: Vector3) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "dot"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, r#with)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(92, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 1047977935, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Vector3.gd_dot(value: Vector3, r#with: Vector3) -> f64 {
+    vec3_dot(value, r#with)
 }
-pub fn Vector3.gd_cross(value: Vector3, r#with: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "cross"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, r#with)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(93, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 2923479887, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_cross(value: Vector3, r#with: Vector3) -> Vector3 {
+    vec3_cross(value, r#with)
 }
-pub fn Vector3.gd_outer(value: Vector3, r#with: Vector3) -> Basis needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "outer"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, r#with)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(94, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 3934786792, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Basis.to_raw_tag(), mut _ret, 128)
-    decode_basis(_ret)
+@inline pub fn Vector3.gd_outer(value: Vector3, r#with: Vector3) -> Basis {
+    vec3_outer(value, r#with)
 }
-pub fn Vector3.gd_abs(value: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "abs"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(95, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 1776574132, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_abs(value: Vector3) -> Vector3 {
+    vec3_abs(value)
 }
-pub fn Vector3.gd_floor(value: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "floor"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(96, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 1776574132, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_floor(value: Vector3) -> Vector3 {
+    vec3_floor(value)
 }
-pub fn Vector3.gd_ceil(value: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "ceil"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(97, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 1776574132, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_ceil(value: Vector3) -> Vector3 {
+    vec3_ceil(value)
 }
-pub fn Vector3.gd_round(value: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "round"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(98, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 1776574132, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_round(value: Vector3) -> Vector3 {
+    vec3_round(value)
 }
-pub fn Vector3.gd_posmod(value: Vector3, r#mod: f64) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "posmod"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(r#mod))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(99, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 514930144, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_posmod(value: Vector3, r#mod: f64) -> Vector3 {
+    vec3_posmod(value, r#mod)
 }
-pub fn Vector3.gd_posmodv(value: Vector3, modv: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "posmodv"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, modv)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(100, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 2923479887, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_posmodv(value: Vector3, modv: Vector3) -> Vector3 {
+    vec3_posmodv(value, modv)
 }
-pub fn Vector3.gd_project(value: Vector3, b: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "project"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, b)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(101, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 2923479887, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_project(value: Vector3, b: Vector3) -> Vector3 {
+    vec3_project(value, b)
 }
-pub fn Vector3.gd_slide(value: Vector3, n: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "slide"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, n)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(102, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 2923479887, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_slide(value: Vector3, n: Vector3) -> Vector3 {
+    vec3_slide(value, n)
 }
-pub fn Vector3.gd_bounce(value: Vector3, n: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "bounce"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, n)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(103, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 2923479887, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_bounce(value: Vector3, n: Vector3) -> Vector3 {
+    vec3_bounce(value, n)
 }
-pub fn Vector3.gd_reflect(value: Vector3, n: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "reflect"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, n)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(104, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 2923479887, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_reflect(value: Vector3, n: Vector3) -> Vector3 {
+    vec3_reflect(value, n)
 }
-pub fn Vector3.gd_sign(value: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "sign"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(105, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 1776574132, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_sign(value: Vector3) -> Vector3 {
+    vec3_sign(value)
 }
-pub fn Vector3.gd_octahedron_encode(value: Vector3) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "octahedron_encode"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(106, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 2428350749, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Vector3.gd_octahedron_encode(value: Vector3) -> Vector2 {
+    vec3_octahedron_encode(value)
 }
-pub fn Vector3.gd_min(value: Vector3, r#with: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "min"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, r#with)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(107, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 2923479887, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_min(value: Vector3, r#with: Vector3) -> Vector3 {
+    vec3_min(value, r#with)
 }
-pub fn Vector3.gd_minf(value: Vector3, r#with: f64) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "minf"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(r#with))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(108, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 514930144, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_minf(value: Vector3, r#with: f64) -> Vector3 {
+    vec3_minf(value, r#with)
 }
-pub fn Vector3.gd_max(value: Vector3, r#with: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "max"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg0, r#with)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(109, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 2923479887, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_max(value: Vector3, r#with: Vector3) -> Vector3 {
+    vec3_max(value, r#with)
 }
-pub fn Vector3.gd_maxf(value: Vector3, r#with: f64) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "maxf"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(r#with))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(110, gdblood_sys.VariantType.Vector3.to_raw_tag(), _mth, 514930144, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Vector3.gd_maxf(value: Vector3, r#with: f64) -> Vector3 {
+    vec3_maxf(value, r#with)
 }
 
-pub fn Transform2D.gd_inverse(value: Transform2D) -> Transform2D needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "inverse"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(111, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 1420440541, _self_b, gdblood_sys.VariantType.Transform2D.to_raw_tag(), mut _ret, 128)
-    decode_transform2d(_ret)
+@inline pub fn Transform2D.gd_inverse(value: Transform2D) -> Transform2D {
+    xform2d_inverse(value)
 }
-pub fn Transform2D.gd_affine_inverse(value: Transform2D) -> Transform2D needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "affine_inverse"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(112, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 1420440541, _self_b, gdblood_sys.VariantType.Transform2D.to_raw_tag(), mut _ret, 128)
-    decode_transform2d(_ret)
+@inline pub fn Transform2D.gd_affine_inverse(value: Transform2D) -> Transform2D {
+    xform2d_affine_inverse(value)
 }
-pub fn Transform2D.gd_get_rotation(value: Transform2D) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "get_rotation"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(113, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 466405837, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Transform2D.gd_get_rotation(value: Transform2D) -> f64 {
+    xform2d_get_rotation(value)
 }
-pub fn Transform2D.gd_get_origin(value: Transform2D) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "get_origin"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(114, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 2428350749, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Transform2D.gd_get_origin(value: Transform2D) -> Vector2 {
+    xform2d_get_origin(value)
 }
-pub fn Transform2D.gd_get_scale(value: Transform2D) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "get_scale"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(115, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 2428350749, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Transform2D.gd_get_scale(value: Transform2D) -> Vector2 {
+    xform2d_get_scale(value)
 }
-pub fn Transform2D.gd_get_skew(value: Transform2D) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "get_skew"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(116, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 466405837, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Transform2D.gd_get_skew(value: Transform2D) -> f64 {
+    xform2d_get_skew(value)
 }
-pub fn Transform2D.gd_orthonormalized(value: Transform2D) -> Transform2D needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "orthonormalized"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(117, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 1420440541, _self_b, gdblood_sys.VariantType.Transform2D.to_raw_tag(), mut _ret, 128)
-    decode_transform2d(_ret)
+@inline pub fn Transform2D.gd_orthonormalized(value: Transform2D) -> Transform2D {
+    xform2d_orthonormalized(value)
 }
-pub fn Transform2D.gd_rotated(value: Transform2D, angle: f64) -> Transform2D needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "rotated"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(angle))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(118, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 729597514, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Transform2D.to_raw_tag(), mut _ret, 128)
-    decode_transform2d(_ret)
+@inline pub fn Transform2D.gd_rotated(value: Transform2D, angle: f64) -> Transform2D {
+    xform2d_rotated(value, angle)
 }
-pub fn Transform2D.gd_rotated_local(value: Transform2D, angle: f64) -> Transform2D needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "rotated_local"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(angle))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(119, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 729597514, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Transform2D.to_raw_tag(), mut _ret, 128)
-    decode_transform2d(_ret)
+@inline pub fn Transform2D.gd_rotated_local(value: Transform2D, angle: f64) -> Transform2D {
+    xform2d_rotated_local(value, angle)
 }
-pub fn Transform2D.gd_scaled(value: Transform2D, scale: Vector2) -> Transform2D needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "scaled"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, scale)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(120, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 1446323263, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Transform2D.to_raw_tag(), mut _ret, 128)
-    decode_transform2d(_ret)
+@inline pub fn Transform2D.gd_scaled(value: Transform2D, scale: Vector2) -> Transform2D {
+    xform2d_scaled(value, scale)
 }
-pub fn Transform2D.gd_scaled_local(value: Transform2D, scale: Vector2) -> Transform2D needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "scaled_local"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, scale)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(121, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 1446323263, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Transform2D.to_raw_tag(), mut _ret, 128)
-    decode_transform2d(_ret)
+@inline pub fn Transform2D.gd_scaled_local(value: Transform2D, scale: Vector2) -> Transform2D {
+    xform2d_scaled_local(value, scale)
 }
-pub fn Transform2D.gd_translated(value: Transform2D, offset: Vector2) -> Transform2D needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "translated"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, offset)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(122, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 1446323263, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Transform2D.to_raw_tag(), mut _ret, 128)
-    decode_transform2d(_ret)
+@inline pub fn Transform2D.gd_translated(value: Transform2D, offset: Vector2) -> Transform2D {
+    xform2d_translated(value, offset)
 }
-pub fn Transform2D.gd_translated_local(value: Transform2D, offset: Vector2) -> Transform2D needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "translated_local"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, offset)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(123, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 1446323263, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Transform2D.to_raw_tag(), mut _ret, 128)
-    decode_transform2d(_ret)
+@inline pub fn Transform2D.gd_translated_local(value: Transform2D, offset: Vector2) -> Transform2D {
+    xform2d_translated_local(value, offset)
 }
-pub fn Transform2D.gd_determinant(value: Transform2D) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "determinant"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(124, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 466405837, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Transform2D.gd_determinant(value: Transform2D) -> f64 {
+    xform2d_determinant(value)
 }
-pub fn Transform2D.gd_basis_xform(value: Transform2D, v: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "basis_xform"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, v)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(125, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 2026743667, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Transform2D.gd_basis_xform(value: Transform2D, v: Vector2) -> Vector2 {
+    xform2d_basis_xform(value, v)
 }
-pub fn Transform2D.gd_basis_xform_inv(value: Transform2D, v: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "basis_xform_inv"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, v)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(126, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 2026743667, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
-    decode_vector2(_ret)
+@inline pub fn Transform2D.gd_basis_xform_inv(value: Transform2D, v: Vector2) -> Vector2 {
+    xform2d_basis_xform_inv(value, v)
 }
-pub fn Transform2D.gd_interpolate_with(value: Transform2D, xform: Transform2D, weight: f64) -> Transform2D needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "interpolate_with"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _arg0, xform)
-    let _arg1: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg1, 0, std.f64.to_bits(weight))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(127, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 359399686, _self_b, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), _arg1, gdblood_sys.VariantType.Transform2D.to_raw_tag(), mut _ret, 128)
-    decode_transform2d(_ret)
+@inline pub fn Transform2D.gd_interpolate_with(value: Transform2D, xform: Transform2D, weight: f64) -> Transform2D {
+    xform2d_interpolate_with(value, xform, weight)
 }
-pub fn Transform2D.gd_is_conformal(value: Transform2D) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "is_conformal"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(128, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 3918633141, _self_b, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Transform2D.gd_is_conformal(value: Transform2D) -> bool {
+    xform2d_is_conformal(value)
 }
-pub fn Transform2D.gd_is_equal_approx(value: Transform2D, xform: Transform2D) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "is_equal_approx"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _arg0, xform)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(129, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 3837431929, _self_b, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _arg0, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Transform2D.gd_is_equal_approx(value: Transform2D, xform: Transform2D) -> bool {
+    xform2d_is_equal_approx(value, xform)
 }
-pub fn Transform2D.gd_is_finite(value: Transform2D) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "is_finite"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(130, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 3918633141, _self_b, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Transform2D.gd_is_finite(value: Transform2D) -> bool {
+    xform2d_is_finite(value)
 }
-pub fn Transform2D.gd_looking_at(value: Transform2D, target: Vector2) -> Transform2D needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "looking_at"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_transform2d_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg0, target)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(131, gdblood_sys.VariantType.Transform2D.to_raw_tag(), _mth, 1446323263, _self_b, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Transform2D.to_raw_tag(), mut _ret, 128)
-    decode_transform2d(_ret)
+@inline pub fn Transform2D.gd_looking_at(value: Transform2D, target: Vector2) -> Transform2D {
+    xform2d_looking_at(value, target)
 }
 
-pub fn Quaternion.gd_length(value: Quaternion) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "length"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(132, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 466405837, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Quaternion.gd_length(value: Quaternion) -> f64 {
+    quat_length(value)
 }
-pub fn Quaternion.gd_length_squared(value: Quaternion) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "length_squared"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(133, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 466405837, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Quaternion.gd_length_squared(value: Quaternion) -> f64 {
+    quat_length_squared(value)
 }
-pub fn Quaternion.gd_normalized(value: Quaternion) -> Quaternion needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "normalized"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(134, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 4274879941, _self_b, gdblood_sys.VariantType.Quaternion.to_raw_tag(), mut _ret, 128)
-    decode_quaternion(_ret)
+@inline pub fn Quaternion.gd_normalized(value: Quaternion) -> Quaternion {
+    quat_normalized(value)
 }
-pub fn Quaternion.gd_is_normalized(value: Quaternion) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "is_normalized"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(135, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 3918633141, _self_b, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Quaternion.gd_is_normalized(value: Quaternion) -> bool {
+    quat_is_normalized(value)
 }
-pub fn Quaternion.gd_is_equal_approx(value: Quaternion, to: Quaternion) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "is_equal_approx"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _arg0, to)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(136, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 1682156903, _self_b, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _arg0, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Quaternion.gd_is_equal_approx(value: Quaternion, to: Quaternion) -> bool {
+    quat_is_equal_approx(value, to)
 }
-pub fn Quaternion.gd_is_finite(value: Quaternion) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "is_finite"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(137, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 3918633141, _self_b, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Quaternion.gd_is_finite(value: Quaternion) -> bool {
+    quat_is_finite(value)
 }
-pub fn Quaternion.gd_inverse(value: Quaternion) -> Quaternion needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "inverse"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(138, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 4274879941, _self_b, gdblood_sys.VariantType.Quaternion.to_raw_tag(), mut _ret, 128)
-    decode_quaternion(_ret)
+@inline pub fn Quaternion.gd_inverse(value: Quaternion) -> Quaternion {
+    quat_inverse(value)
 }
-pub fn Quaternion.gd_log(value: Quaternion) -> Quaternion needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "log"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(139, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 4274879941, _self_b, gdblood_sys.VariantType.Quaternion.to_raw_tag(), mut _ret, 128)
-    decode_quaternion(_ret)
+@inline pub fn Quaternion.gd_log(value: Quaternion) -> Quaternion {
+    quat_log(value)
 }
-pub fn Quaternion.gd_exp(value: Quaternion) -> Quaternion needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "exp"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(140, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 4274879941, _self_b, gdblood_sys.VariantType.Quaternion.to_raw_tag(), mut _ret, 128)
-    decode_quaternion(_ret)
+@inline pub fn Quaternion.gd_exp(value: Quaternion) -> Quaternion {
+    quat_exp(value)
 }
-pub fn Quaternion.gd_angle_to(value: Quaternion, to: Quaternion) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "angle_to"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _arg0, to)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(141, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 3244682419, _self_b, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Quaternion.gd_angle_to(value: Quaternion, to: Quaternion) -> f64 {
+    quat_angle_to(value, to)
 }
-pub fn Quaternion.gd_dot(value: Quaternion, r#with: Quaternion) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "dot"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _arg0, r#with)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(142, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 3244682419, _self_b, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Quaternion.gd_dot(value: Quaternion, r#with: Quaternion) -> f64 {
+    quat_dot(value, r#with)
 }
-pub fn Quaternion.gd_slerp(value: Quaternion, to: Quaternion, weight: f64) -> Quaternion needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "slerp"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _arg0, to)
-    let _arg1: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg1, 0, std.f64.to_bits(weight))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(143, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 1773590316, _self_b, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), _arg1, gdblood_sys.VariantType.Quaternion.to_raw_tag(), mut _ret, 128)
-    decode_quaternion(_ret)
+@inline pub fn Quaternion.gd_slerp(value: Quaternion, to: Quaternion, weight: f64) -> Quaternion {
+    quat_slerp(value, to, weight)
 }
-pub fn Quaternion.gd_slerpni(value: Quaternion, to: Quaternion, weight: f64) -> Quaternion needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "slerpni"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _arg0, to)
-    let _arg1: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg1, 0, std.f64.to_bits(weight))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(144, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 1773590316, _self_b, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), _arg1, gdblood_sys.VariantType.Quaternion.to_raw_tag(), mut _ret, 128)
-    decode_quaternion(_ret)
+@inline pub fn Quaternion.gd_slerpni(value: Quaternion, to: Quaternion, weight: f64) -> Quaternion {
+    quat_slerpni(value, to, weight)
 }
-pub fn Quaternion.gd_spherical_cubic_interpolate(value: Quaternion, b: Quaternion, pre_a: Quaternion, post_b: Quaternion, weight: f64) -> Quaternion needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "spherical_cubic_interpolate"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    gdblood_sys.GdExtensionDispatch.builtin_call_begin_bytes(145, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 2150967576, _self_b)
-    let _arg_buf_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _arg_buf_b, b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_bytes(gdblood_sys.VariantType.Quaternion.to_raw_tag(), _arg_buf_b)
-    let _arg_buf_pre_a: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _arg_buf_pre_a, pre_a)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_bytes(gdblood_sys.VariantType.Quaternion.to_raw_tag(), _arg_buf_pre_a)
-    let _arg_buf_post_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _arg_buf_post_b, post_b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_bytes(gdblood_sys.VariantType.Quaternion.to_raw_tag(), _arg_buf_post_b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(weight)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Quaternion.to_raw_tag(), mut _ret)
-    decode_quaternion(_ret)
+@inline pub fn Quaternion.gd_spherical_cubic_interpolate(value: Quaternion, b: Quaternion, pre_a: Quaternion, post_b: Quaternion, weight: f64) -> Quaternion {
+    quat_spherical_cubic_interpolate(value, b, pre_a, post_b, weight)
 }
-pub fn Quaternion.gd_spherical_cubic_interpolate_in_time(value: Quaternion, b: Quaternion, pre_a: Quaternion, post_b: Quaternion, weight: f64, b_t: f64, pre_a_t: f64, post_b_t: f64) -> Quaternion needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "spherical_cubic_interpolate_in_time"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    gdblood_sys.GdExtensionDispatch.builtin_call_begin_bytes(146, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 1436023539, _self_b)
-    let _arg_buf_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _arg_buf_b, b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_bytes(gdblood_sys.VariantType.Quaternion.to_raw_tag(), _arg_buf_b)
-    let _arg_buf_pre_a: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _arg_buf_pre_a, pre_a)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_bytes(gdblood_sys.VariantType.Quaternion.to_raw_tag(), _arg_buf_pre_a)
-    let _arg_buf_post_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _arg_buf_post_b, post_b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_bytes(gdblood_sys.VariantType.Quaternion.to_raw_tag(), _arg_buf_post_b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(weight)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(b_t)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(pre_a_t)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_f64(post_b_t)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_commit_bytes(gdblood_sys.VariantType.Quaternion.to_raw_tag(), mut _ret)
-    decode_quaternion(_ret)
+@inline pub fn Quaternion.gd_spherical_cubic_interpolate_in_time(value: Quaternion, b: Quaternion, pre_a: Quaternion, post_b: Quaternion, weight: f64, b_t: f64, pre_a_t: f64, post_b_t: f64) -> Quaternion {
+    quat_spherical_cubic_interpolate_in_time(value, b, pre_a, post_b, weight, b_t, pre_a_t, post_b_t)
 }
-pub fn Quaternion.gd_get_euler(value: Quaternion, order: i64) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "get_euler"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, order.to_u64())
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(147, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 1394941017, _self_b, gdblood_sys.VariantType.Int.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Quaternion.gd_get_euler(value: Quaternion, order: i64) -> Vector3 {
+    quat_get_euler(value, order)
 }
-pub fn Quaternion.gd_get_axis(value: Quaternion) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "get_axis"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(148, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 1776574132, _self_b, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
-    decode_vector3(_ret)
+@inline pub fn Quaternion.gd_get_axis(value: Quaternion) -> Vector3 {
+    quat_get_axis(value)
 }
-pub fn Quaternion.gd_get_angle(value: Quaternion) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "get_angle"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_quaternion_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(149, gdblood_sys.VariantType.Quaternion.to_raw_tag(), _mth, 466405837, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Quaternion.gd_get_angle(value: Quaternion) -> f64 {
+    quat_get_angle(value)
 }
 
-pub fn Color.gd_to_argb32(value: Color) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "to_argb32"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(150, gdblood_sys.VariantType.Color.to_raw_tag(), _mth, 3173160232, _self_b, gdblood_sys.VariantType.Int.to_raw_tag(), mut _ret, 128)
-    std.bytes.load_i64_le(_ret, 0)
+@inline pub fn Color.gd_to_argb32(value: Color) -> i64 {
+    color_to_argb32(value)
 }
-pub fn Color.gd_to_abgr32(value: Color) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "to_abgr32"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(151, gdblood_sys.VariantType.Color.to_raw_tag(), _mth, 3173160232, _self_b, gdblood_sys.VariantType.Int.to_raw_tag(), mut _ret, 128)
-    std.bytes.load_i64_le(_ret, 0)
+@inline pub fn Color.gd_to_abgr32(value: Color) -> i64 {
+    color_to_abgr32(value)
 }
-pub fn Color.gd_to_rgba32(value: Color) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "to_rgba32"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(152, gdblood_sys.VariantType.Color.to_raw_tag(), _mth, 3173160232, _self_b, gdblood_sys.VariantType.Int.to_raw_tag(), mut _ret, 128)
-    std.bytes.load_i64_le(_ret, 0)
+@inline pub fn Color.gd_to_rgba32(value: Color) -> i64 {
+    color_to_rgba32(value)
 }
-pub fn Color.gd_to_argb64(value: Color) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "to_argb64"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(153, gdblood_sys.VariantType.Color.to_raw_tag(), _mth, 3173160232, _self_b, gdblood_sys.VariantType.Int.to_raw_tag(), mut _ret, 128)
-    std.bytes.load_i64_le(_ret, 0)
+@inline pub fn Color.gd_to_argb64(value: Color) -> i64 {
+    color_to_argb64(value)
 }
-pub fn Color.gd_to_abgr64(value: Color) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "to_abgr64"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(154, gdblood_sys.VariantType.Color.to_raw_tag(), _mth, 3173160232, _self_b, gdblood_sys.VariantType.Int.to_raw_tag(), mut _ret, 128)
-    std.bytes.load_i64_le(_ret, 0)
+@inline pub fn Color.gd_to_abgr64(value: Color) -> i64 {
+    color_to_abgr64(value)
 }
-pub fn Color.gd_to_rgba64(value: Color) -> i64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "to_rgba64"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(155, gdblood_sys.VariantType.Color.to_raw_tag(), _mth, 3173160232, _self_b, gdblood_sys.VariantType.Int.to_raw_tag(), mut _ret, 128)
-    std.bytes.load_i64_le(_ret, 0)
+@inline pub fn Color.gd_to_rgba64(value: Color) -> i64 {
+    color_to_rgba64(value)
 }
-pub fn Color.gd_to_html(value: Color, with_alpha: bool) -> str needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "to_html"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _self_b, value)
-    gdblood_sys.GdExtensionDispatch.builtin_call_begin_bytes(156, gdblood_sys.VariantType.Color.to_raw_tag(), _mth, 3429816538, _self_b)
-    gdblood_sys.GdExtensionDispatch.ptrcall_push_bool(if with_alpha { 1 } else { 0 })
-    let _len = gdblood_sys.GdExtensionDispatch.ptrcall_commit_string_last()
-    take_last_utf8(_len)
+@inline pub fn Color.gd_to_html(value: Color, with_alpha: bool) -> str {
+    color_to_html(value, with_alpha)
 }
-pub fn Color.gd_clamp(value: Color, min: Color, max: Color) -> Color needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "clamp"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _arg0, min)
-    let _arg1: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _arg1, max)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(157, gdblood_sys.VariantType.Color.to_raw_tag(), _mth, 105651410, _self_b, gdblood_sys.VariantType.Color.to_raw_tag(), _arg0, gdblood_sys.VariantType.Color.to_raw_tag(), _arg1, gdblood_sys.VariantType.Color.to_raw_tag(), mut _ret, 128)
-    decode_color(_ret)
+@inline pub fn Color.gd_clamp(value: Color, min: Color, max: Color) -> Color {
+    color_clamp(value, min, max)
 }
-pub fn Color.gd_inverted(value: Color) -> Color needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "inverted"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(158, gdblood_sys.VariantType.Color.to_raw_tag(), _mth, 3334027602, _self_b, gdblood_sys.VariantType.Color.to_raw_tag(), mut _ret, 128)
-    decode_color(_ret)
+@inline pub fn Color.gd_inverted(value: Color) -> Color {
+    color_inverted(value)
 }
-pub fn Color.gd_lerp(value: Color, to: Color, weight: f64) -> Color needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "lerp"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _arg0, to)
-    let _arg1: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg1, 0, std.f64.to_bits(weight))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw2_fast(159, gdblood_sys.VariantType.Color.to_raw_tag(), _mth, 402949615, _self_b, gdblood_sys.VariantType.Color.to_raw_tag(), _arg0, gdblood_sys.VariantType.Float.to_raw_tag(), _arg1, gdblood_sys.VariantType.Color.to_raw_tag(), mut _ret, 128)
-    decode_color(_ret)
+@inline pub fn Color.gd_lerp(value: Color, to: Color, weight: f64) -> Color {
+    color_lerp(value, to, weight)
 }
-pub fn Color.gd_lightened(value: Color, amount: f64) -> Color needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "lightened"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(amount))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(160, gdblood_sys.VariantType.Color.to_raw_tag(), _mth, 1466039168, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Color.to_raw_tag(), mut _ret, 128)
-    decode_color(_ret)
+@inline pub fn Color.gd_lightened(value: Color, amount: f64) -> Color {
+    color_lightened(value, amount)
 }
-pub fn Color.gd_darkened(value: Color, amount: f64) -> Color needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "darkened"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    std.bytes.store_u64_le_slice(mut _arg0, 0, std.f64.to_bits(amount))
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(161, gdblood_sys.VariantType.Color.to_raw_tag(), _mth, 1466039168, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), _arg0, gdblood_sys.VariantType.Color.to_raw_tag(), mut _ret, 128)
-    decode_color(_ret)
+@inline pub fn Color.gd_darkened(value: Color, amount: f64) -> Color {
+    color_darkened(value, amount)
 }
-pub fn Color.gd_blend(value: Color, over: Color) -> Color needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "blend"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _arg0, over)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(162, gdblood_sys.VariantType.Color.to_raw_tag(), _mth, 3803690977, _self_b, gdblood_sys.VariantType.Color.to_raw_tag(), _arg0, gdblood_sys.VariantType.Color.to_raw_tag(), mut _ret, 128)
-    decode_color(_ret)
+@inline pub fn Color.gd_blend(value: Color, over: Color) -> Color {
+    color_blend(value, over)
 }
-pub fn Color.gd_get_luminance(value: Color) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "get_luminance"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(163, gdblood_sys.VariantType.Color.to_raw_tag(), _mth, 466405837, _self_b, gdblood_sys.VariantType.Float.to_raw_tag(), mut _ret, 128)
-    std.f64.from_bits(std.bytes.load_u64_le(_ret, 0))
+@inline pub fn Color.gd_get_luminance(value: Color) -> f64 {
+    color_get_luminance(value)
 }
-pub fn Color.gd_srgb_to_linear(value: Color) -> Color needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "srgb_to_linear"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(164, gdblood_sys.VariantType.Color.to_raw_tag(), _mth, 3334027602, _self_b, gdblood_sys.VariantType.Color.to_raw_tag(), mut _ret, 128)
-    decode_color(_ret)
+@inline pub fn Color.gd_srgb_to_linear(value: Color) -> Color {
+    color_srgb_to_linear(value)
 }
-pub fn Color.gd_linear_to_srgb(value: Color) -> Color needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "linear_to_srgb"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw0_fast(165, gdblood_sys.VariantType.Color.to_raw_tag(), _mth, 3334027602, _self_b, gdblood_sys.VariantType.Color.to_raw_tag(), mut _ret, 128)
-    decode_color(_ret)
+@inline pub fn Color.gd_linear_to_srgb(value: Color) -> Color {
+    color_linear_to_srgb(value)
 }
-pub fn Color.gd_is_equal_approx(value: Color, to: Color) -> bool needs { gdblood_sys.GdExtensionDispatch } {
-    let _mth: [u8] = "is_equal_approx"
-    let _self_b: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _self_b, value)
-    let _ret: [u8; 128] = [0u8; 128]
-    let _arg0: [u8; 128] = [0u8; 128]
-    encode_color_into(mut _arg0, to)
-    let _ = gdblood_sys.GdExtensionDispatch.builtin_call_raw1_fast(166, gdblood_sys.VariantType.Color.to_raw_tag(), _mth, 3167426256, _self_b, gdblood_sys.VariantType.Color.to_raw_tag(), _arg0, gdblood_sys.VariantType.Bool.to_raw_tag(), mut _ret, 128)
-    _ret[0] != 0
+@inline pub fn Color.gd_is_equal_approx(value: Color, to: Color) -> bool {
+    color_is_equal_approx(value, to)
 }
 

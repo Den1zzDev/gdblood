@@ -109,11 +109,7 @@ pub fn Resource.get_path(obj: Resource) -> str needs { gdblood_sys.GdExtensionDi
     let _mth: [u8] = "get_path"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(6, _cls, _mth, 201670096, obj.raw, 0, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Resource.set_path_cache(obj: Resource, path: str) needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Resource"
@@ -132,11 +128,7 @@ pub fn Resource.get_name(obj: Resource) -> str needs { gdblood_sys.GdExtensionDi
     let _mth: [u8] = "get_name"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(9, _cls, _mth, 201670096, obj.raw, 0, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Resource.get_rid(obj: Resource) -> Rid needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Resource"
@@ -210,11 +202,7 @@ pub fn Resource.get_scene_unique_id(obj: Resource) -> str needs { gdblood_sys.Gd
     let _mth: [u8] = "get_scene_unique_id"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(21, _cls, _mth, 201670096, obj.raw, 0, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Resource.emit_changed(obj: Resource) needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Resource"
@@ -522,11 +510,7 @@ pub fn Node3D.get_visibility_parent(obj: Node3D) -> str needs { gdblood_sys.GdEx
     let _mth: [u8] = "get_visibility_parent"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(63, _cls, _mth, 4075236667, obj.raw, 2, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Node3D.update_gizmos(obj: Node3D) needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Node3D"
@@ -682,19 +666,19 @@ pub fn Node3D.look_at_from_position(obj: Node3D, position: Vector3, target: Vect
 pub fn Node3D.to_local(obj: Node3D, global_point: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Node3D"
     let _mth: [u8] = "to_local"
-    let _arg: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg, global_point)
+    let _arg0: [u8; 128] = [0u8; 128]
+    encode_vector3_into(mut _arg0, global_point)
     let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_raw1_fast(92, _cls, _mth, 192990374, obj.raw, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_raw1_fast(92, _cls, _mth, 192990374, obj.raw, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
     decode_vector3(_ret)
 }
 pub fn Node3D.to_global(obj: Node3D, local_point: Vector3) -> Vector3 needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Node3D"
     let _mth: [u8] = "to_global"
-    let _arg: [u8; 128] = [0u8; 128]
-    encode_vector3_into(mut _arg, local_point)
+    let _arg0: [u8; 128] = [0u8; 128]
+    encode_vector3_into(mut _arg0, local_point)
     let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_raw1_fast(93, _cls, _mth, 192990374, obj.raw, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_raw1_fast(93, _cls, _mth, 192990374, obj.raw, gdblood_sys.VariantType.Vector3.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector3.to_raw_tag(), mut _ret, 128)
     decode_vector3(_ret)
 }
 pub fn Node3D.emit_visibility_changed(obj: Node3D) -> i32 needs { gdblood_sys.GdExtensionDispatch } {
@@ -1390,11 +1374,7 @@ pub fn Control.get_theme_type_variation(obj: Control) -> str needs { gdblood_sys
     let _mth: [u8] = "get_theme_type_variation"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(174, _cls, _mth, 2002593661, obj.raw, 1, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Control.begin_bulk_theme_override(obj: Control) needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Control"
@@ -1654,11 +1634,7 @@ pub fn Control.get_tooltip_text(obj: Control) -> str needs { gdblood_sys.GdExten
     let _mth: [u8] = "get_tooltip_text"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(214, _cls, _mth, 201670096, obj.raw, 0, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Control.get_tooltip(obj: Control, at_position: Vector2) -> str needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Control"
@@ -1679,11 +1655,7 @@ pub fn Control.get_translation_context(obj: Control) -> str needs { gdblood_sys.
     let _mth: [u8] = "get_translation_context"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(217, _cls, _mth, 2002593661, obj.raw, 1, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Control.set_default_cursor_shape(obj: Control, shape: i64) needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Control"
@@ -1732,11 +1704,7 @@ pub fn Control.get_focus_next(obj: Control) -> str needs { gdblood_sys.GdExtensi
     let _mth: [u8] = "get_focus_next"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(224, _cls, _mth, 4075236667, obj.raw, 2, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Control.set_focus_previous(obj: Control, previous: str) needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Control"
@@ -1749,11 +1717,7 @@ pub fn Control.get_focus_previous(obj: Control) -> str needs { gdblood_sys.GdExt
     let _mth: [u8] = "get_focus_previous"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(226, _cls, _mth, 4075236667, obj.raw, 2, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Control.force_drag(obj: Control, data: GdVariant, preview: Control) needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Control"
@@ -1784,11 +1748,7 @@ pub fn Control.get_accessibility_name(obj: Control) -> str needs { gdblood_sys.G
     let _mth: [u8] = "get_accessibility_name"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(231, _cls, _mth, 201670096, obj.raw, 0, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Control.set_accessibility_description(obj: Control, description: str) needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Control"
@@ -1801,11 +1761,7 @@ pub fn Control.get_accessibility_description(obj: Control) -> str needs { gdbloo
     let _mth: [u8] = "get_accessibility_description"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(233, _cls, _mth, 201670096, obj.raw, 0, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Control.set_accessibility_live(obj: Control, mode: i64) needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Control"
@@ -2505,10 +2461,10 @@ pub fn CanvasItem.force_update_transform(obj: CanvasItem) needs { gdblood_sys.Gd
 pub fn CanvasItem.make_canvas_position_local(obj: CanvasItem, viewport_point: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "CanvasItem"
     let _mth: [u8] = "make_canvas_position_local"
-    let _arg: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg, viewport_point)
+    let _arg0: [u8; 128] = [0u8; 128]
+    encode_vector2_into(mut _arg0, viewport_point)
     let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_raw1_fast(326, _cls, _mth, 2656412154, obj.raw, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_raw1_fast(326, _cls, _mth, 2656412154, obj.raw, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
     decode_vector2(_ret)
 }
 pub fn CanvasItem.set_visibility_layer(obj: CanvasItem, r#layer: i64) needs { gdblood_sys.GdExtensionDispatch } {
@@ -2793,19 +2749,19 @@ pub fn Node2D.get_angle_to(obj: Node2D, point: Vector2) -> f64 needs { gdblood_s
 pub fn Node2D.to_local(obj: Node2D, global_point: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Node2D"
     let _mth: [u8] = "to_local"
-    let _arg: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg, global_point)
+    let _arg0: [u8; 128] = [0u8; 128]
+    encode_vector2_into(mut _arg0, global_point)
     let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_raw1_fast(369, _cls, _mth, 2656412154, obj.raw, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_raw1_fast(369, _cls, _mth, 2656412154, obj.raw, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
     decode_vector2(_ret)
 }
 pub fn Node2D.to_global(obj: Node2D, local_point: Vector2) -> Vector2 needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Node2D"
     let _mth: [u8] = "to_global"
-    let _arg: [u8; 128] = [0u8; 128]
-    encode_vector2_into(mut _arg, local_point)
+    let _arg0: [u8; 128] = [0u8; 128]
+    encode_vector2_into(mut _arg0, local_point)
     let _ret: [u8; 128] = [0u8; 128]
-    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_raw1_fast(370, _cls, _mth, 2656412154, obj.raw, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
+    let _ = gdblood_sys.GdExtensionDispatch.ptrcall_slot_return_raw1_fast(370, _cls, _mth, 2656412154, obj.raw, gdblood_sys.VariantType.Vector2.to_raw_tag(), _arg0, gdblood_sys.VariantType.Vector2.to_raw_tag(), mut _ret, 128)
     decode_vector2(_ret)
 }
 pub fn Node2D.get_relative_transform_to_parent(obj: Node2D, parent: Node) -> Transform2D needs { gdblood_sys.GdExtensionDispatch } {
@@ -3176,11 +3132,7 @@ pub fn Node.get_name(obj: Node) -> str needs { gdblood_sys.GdExtensionDispatch }
     let _mth: [u8] = "get_name"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(400, _cls, _mth, 2002593661, obj.raw, 1, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Node.add_child(obj: Node, node: Node, force_readable_name: bool, internal: i64) needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Node"
@@ -3318,11 +3270,7 @@ pub fn Node.get_path(obj: Node) -> str needs { gdblood_sys.GdExtensionDispatch }
     let _mth: [u8] = "get_path"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(420, _cls, _mth, 4075236667, obj.raw, 2, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Node.get_path_to(obj: Node, node: Node, use_unique_path: bool) -> str needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Node"
@@ -3403,22 +3351,14 @@ pub fn Node.get_tree_string(obj: Node) -> str needs { gdblood_sys.GdExtensionDis
     let _mth: [u8] = "get_tree_string"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(432, _cls, _mth, 2841200299, obj.raw, 0, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Node.get_tree_string_pretty(obj: Node) -> str needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Node"
     let _mth: [u8] = "get_tree_string_pretty"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(433, _cls, _mth, 2841200299, obj.raw, 0, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Node.set_scene_file_path(obj: Node, scene_file_path: str) needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Node"
@@ -3431,11 +3371,7 @@ pub fn Node.get_scene_file_path(obj: Node) -> str needs { gdblood_sys.GdExtensio
     let _mth: [u8] = "get_scene_file_path"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(435, _cls, _mth, 201670096, obj.raw, 0, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Node.propagate_notification(obj: Node, what: i64) needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Node"
@@ -3773,11 +3709,7 @@ pub fn Node.get_editor_description(obj: Node) -> str needs { gdblood_sys.GdExten
     let _mth: [u8] = "get_editor_description"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(499, _cls, _mth, 201670096, obj.raw, 0, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Node.set_unique_name_in_owner(obj: Node, enable: bool) needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Node"
@@ -4347,11 +4279,7 @@ pub fn Viewport.gui_get_drag_description(obj: Viewport) -> str needs { gdblood_s
     let _mth: [u8] = "gui_get_drag_description"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(560, _cls, _mth, 201670096, obj.raw, 0, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Viewport.gui_set_drag_description(obj: Viewport, description: str) needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Viewport"
@@ -5413,11 +5341,7 @@ pub fn Object.get_translation_domain(obj: Object) -> str needs { gdblood_sys.GdE
     let _mth: [u8] = "get_translation_domain"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(709, _cls, _mth, 2002593661, obj.raw, 1, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Object.set_translation_domain(obj: Object, domain: str) needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Object"
@@ -5595,22 +5519,14 @@ pub fn Engine.get_license_text(obj: Engine) -> str needs { gdblood_sys.GdExtensi
     let _mth: [u8] = "get_license_text"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(734, _cls, _mth, 201670096, obj.raw, 0, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Engine.get_architecture_name(obj: Engine) -> str needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Engine"
     let _mth: [u8] = "get_architecture_name"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(735, _cls, _mth, 201670096, obj.raw, 0, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Engine.is_in_physics_frame(obj: Engine) -> bool needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Engine"
@@ -5681,11 +5597,7 @@ pub fn Engine.get_write_movie_path(obj: Engine) -> str needs { gdblood_sys.GdExt
     let _mth: [u8] = "get_write_movie_path"
     let _buf: [u8; 256] = [0u8; 256]
     let _written = gdblood_sys.GdExtensionDispatch.ptrcall_slot_string_0_into_fast(746, _cls, _mth, 201670096, obj.raw, 0, mut _buf, 256)
-    if _written >= 0 {
-        std.text.from_utf8_lossy(_buf[0.._written.to_u64()])
-    } else {
-        take_last_utf8(gdblood_sys.GdExtensionDispatch.last_utf8_len())
-    }
+    finish_utf8_slot_read(_buf, _written)
 }
 pub fn Engine.set_print_to_stdout(obj: Engine, enabled: bool) needs { gdblood_sys.GdExtensionDispatch } {
     let _cls: [u8] = "Engine"

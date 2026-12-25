@@ -1,0 +1,13 @@
+namespace gdblood
+
+/// Registers an `EditorPlugin` subclass with the Godot editor.
+pub fn editor_add_plugin(class_name: str) needs { gdblood_sys.GdExtensionDispatch } {
+    let bytes: [u8] = class_name
+    gdblood_sys.GdExtensionDispatch.editor_add_plugin(bytes)
+}
+
+/// Removes a previously registered `EditorPlugin` subclass.
+pub fn editor_remove_plugin(class_name: str) needs { gdblood_sys.GdExtensionDispatch } {
+    let bytes: [u8] = class_name
+    gdblood_sys.GdExtensionDispatch.editor_remove_plugin(bytes)
+}

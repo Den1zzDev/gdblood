@@ -44,6 +44,7 @@ REQUIRED_FILES = [
     "docs/CODEGEN.md",
     "workspace.blood",
     "pkg/gdblood_sys/package.blood",
+    "pkg/gdblood_sys/gdextension_callbacks.h",
     "pkg/gdblood_codegen/package.blood",
     "pkg/gdblood/package.blood",
     "examples/hello_gdblood/package.blood",
@@ -142,22 +143,34 @@ def check_extension_api_schema(errors: list[str]) -> None:
 
 
 def check_callback_typedef_parity(errors: list[str]) -> None:
-    header = (ROOT / "pkg/gdblood_sys/gdextension_dispatch.h").read_text(encoding="utf-8")
+    callbacks_header = (ROOT / "pkg/gdblood_sys/gdextension_callbacks.h").read_text(encoding="utf-8")
+    dispatch_header = (ROOT / "pkg/gdblood_sys/gdextension_dispatch.h").read_text(encoding="utf-8")
     forwarder = (ROOT / "examples/hello_gdblood/hello_callbacks.c").read_text(encoding="utf-8")
+
+    if '#include "gdextension_callbacks.h"' not in dispatch_header:
+        errors.append('gdextension_dispatch.h must include "gdextension_callbacks.h"')
+
     typedef_re = re.compile(r"^typedef\s+[^;]+\(\*gdblood_[^;]+;", re.MULTILINE)
-    header_defs = {m.group(0) for m in typedef_re.finditer(header)}
+    header_defs = {m.group(0) for m in typedef_re.finditer(callbacks_header)}
     forwarder_defs = {m.group(0) for m in typedef_re.finditer(forwarder)}
     for d in sorted(forwarder_defs - header_defs):
-        errors.append(f"callback typedef drift in hello_callbacks.c: {d}")
+        errors.append(f"extra callback typedef in hello_callbacks.c: {d}")
+    for d in sorted(header_defs - forwarder_defs):
+        errors.append(f"missing callback typedef in hello_callbacks.c: {d}")
 
     norm = lambda s: re.sub(r"\s+", " ", s.strip())
     extern_re = re.compile(r"^extern\s+([a-zA-Z0-9_\s\*]+gdblood_sys_[a-zA-Z0-9_]+\([^;]*\));", re.MULTILINE)
-    decl_re = re.compile(r"^((?:uint8_t|void)\s+gdblood_sys_(?:init|set_dispatch_callbacks|set_extended_callbacks|set_lifecycle_callbacks)\([^;]*\));", re.MULTILINE)
-    header_externs = {norm(m.group(1)) for m in decl_re.finditer(header)}
-    for m in extern_re.finditer(forwarder):
-        sig = norm(m.group(1))
-        if sig not in header_externs:
-            errors.append(f"extern declaration drift in hello_callbacks.c: {sig}")
+    header_externs = {norm(m.group(1)) for m in extern_re.finditer(callbacks_header)}
+    forwarder_externs = {norm(m.group(1)) for m in extern_re.finditer(forwarder)}
+    for sig in sorted(forwarder_externs - header_externs):
+        errors.append(f"extra extern declaration in hello_callbacks.c: {sig}")
+    for sig in sorted(header_externs - forwarder_externs):
+        errors.append(f"missing extern declaration in hello_callbacks.c: {sig}")
+
+    if not header_defs:
+        errors.append("no callback typedefs found in gdextension_callbacks.h")
+    if not header_externs:
+        errors.append("no extern callback declarations found in gdextension_callbacks.h")
 
 
 def check_tracked_artifacts(errors: list[str]) -> None:

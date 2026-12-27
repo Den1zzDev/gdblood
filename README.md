@@ -8,7 +8,7 @@
   Mascot and logo crafted by my IRL friend <strong>Elül (Eylül)</strong> — huge shoutout and thank you! ❤️
 </p>
 
-Write Godot `4.8` gameplay logic in [Blood](https://github.com/anomalyco/blood) (`0.0.22` or later) and keep your scenes, UI, and wiring in GDScript. `gdblood` talks directly to Godot's C GDExtension interface without `godot-cpp` or any C++ code.
+Write Godot `4.8` gameplay logic in [Blood](https://github.com/anomalyco/blood) (`0.0.25` or later) and keep your scenes, UI, and wiring in GDScript. `gdblood` talks directly to Godot's C GDExtension interface without `godot-cpp` or any C++ code.
 
 Both Blood and `gdblood` are experimental pre-1.0 projects. We aim to get better every day, though today it fits prototypes, learning Blood, and testing hot simulation code rather than shipping a commercial game.
 
@@ -89,7 +89,7 @@ From GDScript, the registered `HelloSpinner` behaves like any `Node2D`. You can 
 
 ## Start a new Godot `4.8` project in one command
 
-Install Blood `0.0.22+`, Clang `16+`, Python 3, and Godot `4.8.stable`, then run:
+Install Blood `0.0.25+`, Clang `16+`, Python 3, and Godot `4.8.stable`, then run:
 
 ```sh
 git clone https://github.com/Den1zzDev/gdblood.git
@@ -104,7 +104,7 @@ That vendors `gdblood`, generates a minimal `--minimal` C11 callback forwarder (
 
 Install these tools first:
 
-- Blood `0.0.22` or later (tested on `blood 0.0.22`)
+- Blood `0.0.25` or later (tested on `blood 0.0.25`)
 - Clang `16` or later (tested on `clang 23.1.7`)
 - Python 3
 - Godot `4.8.stable` for Linux `x86_64`
@@ -135,16 +135,16 @@ You can also open `examples/hello_gdblood/godot_project/project.godot` directly 
 - **Small default class set**: Default codegen emits 13 common classes (`Object`, `RefCounted`, `Resource`, `Node`, `CanvasItem`, `Node2D`, `Node3D`, `Control`, `Sprite2D`, `Viewport`, `SceneTree`, `Engine`, and `MainLoop`), all 16 math types, 22 global enums, 102 utility functions, and 14 native struct descriptors. Pass `--all-classes` to `gdblood_codegen` to emit all 1,069 Godot `4.8` classes.
 - **`double_64` codec layer**: `pkg/gdblood/variant_double64.blood` provides exact `f64` layout structs and little-endian codecs matching Godot's `-DREAL_T_IS_DOUBLE` ABI, while default generated engine bindings target `float_64`.
 - **One tested platform**: Tests currently cover only Linux `x86_64`. Cross-platform TLS fallbacks (`pthread` and Win32 FLS) compile, but Linux `arm64`, macOS, and Windows `x86_64` do not yet have CI test runs.
-- **Small generated C file per extension**: Because of Blood `0.0.22` Foreign Function Interface (FFI) limits, each extension compiles a generated C11 callback forwarder (`hello_callbacks.c`). `gdblood_codegen --emit-callbacks` writes it for you.
+- **Small generated C file per extension**: Because of Blood `0.0.25` Foreign Function Interface (FFI) limits, each extension compiles a generated C11 callback forwarder (`hello_callbacks.c`). `gdblood_codegen --emit-callbacks` writes it for you.
 
 ## Go deeper
 
 If you want to contribute, extend the bindings, or inspect the C Application Binary Interface (ABI) internals, read these docs:
 
 - [Quickstart](docs/QUICKSTART.md): Create a new Godot `4.8` GDExtension in Blood from scratch.
-- [Architecture](docs/ARCHITECTURE.md): Layer split, Blood `0.0.22` FFI limits, thread-local caches, and internal C11 microbenchmarks.
+- [Architecture](docs/ARCHITECTURE.md): Layer split, Blood `0.0.25` FFI limits, thread-local caches, and internal C11 microbenchmarks.
 - [Code generation](docs/CODEGEN.md): `extension_api.json` sections, CLI flags, generated file counts, and Godot upgrade steps.
-- [Changelog](CHANGELOG.md): Release notes and known limitations for `v0.1.0`.
+- [Changelog](CHANGELOG.md): Release notes and known limitations for `v0.1.1`.
 - [Benchmarks](benchmarks/run_bench.sh): Reproducible local build-size, codegen-timing, and Godot `sim_step` harness.
 - [Contributing](CONTRIBUTING.md): Setup, verification commands, repository rules, and pull request workflow.
 - [Security](SECURITY.md): Private vulnerability reporting, C-ABI protections, and experimental toolchain warnings.

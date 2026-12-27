@@ -5344,7 +5344,7 @@ int32_t gdblood_sys_string_name_equals_utf8(const void *sn_ptr, const uint8_t *u
 }
 
 // --- Alignment-safe memory accessors ---
-// Kept in C11 because Blood 0.0.22 rejects `std.Unsafe` in external dependencies.
+// Kept in C11 because Blood 0.0.25 rejects `std.Unsafe` in external dependencies.
 
 const void *gdblood_sys_ptr_array_get(const void *const *arr, int64_t index) {
     return (arr && index >= 0) ? arr[index] : NULL;
@@ -5729,26 +5729,8 @@ static int32_t gdblood_emit_signal_fast_call(
                          value_count > GDBLOOD_MAX_STAGED_ARGS)) {
         return (int32_t)GDEXTENSION_CALL_ERROR_INVALID_METHOD;
     }
-    gdblood_tls_state_t *tls = g_tls;
-    if (GDBLOOD_UNLIKELY(!tls || tls->epoch != g_rt.epoch)) {
-        tls = gdblood_get_tls();
-    }
-    uint64_t recent_bits = 0;
     gdblood_string_name_t local_sn;
-    uint8_t destroy_local_sn = 0;
-    if (gdblood_recent_name_find_text_bits(tls, signal_name, signal_len, &recent_bits)) {
-        memcpy(&local_sn, &recent_bits, sizeof(local_sn));
-    } else {
-        const gdblood_string_name_t *cached_sn = gdblood_intern_string_name(signal_name, signal_len);
-        if (cached_sn) {
-            memcpy(&local_sn, cached_sn, sizeof(local_sn));
-            gdblood_recent_name_record(tls, cached_sn, signal_name, signal_len);
-        } else {
-            memset(&local_sn, 0, sizeof(local_sn));
-            g_rt.string_name_new_utf8(&local_sn, (const char *)signal_name, (GDExtensionInt)signal_len);
-            destroy_local_sn = 1;
-        }
-    }
+    uint8_t destroy_local_sn = gdblood_construct_string_arg(1, signal_name, signal_len, &local_sn);
     gdblood_variant_t sig_var;
     gdblood_variant_t ret_var;
     g_rt.from_type[GDEXTENSION_VARIANT_TYPE_STRING_NAME](&sig_var, (GDExtensionTypePtr)&local_sn);

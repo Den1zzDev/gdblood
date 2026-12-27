@@ -225,7 +225,7 @@ pub enum InstanceSlot<T> {
 ///
 /// Handles pack `(generation << 32) | (slot_index + 1)` so freed handles become
 /// permanently invalid (ABA-safe) and handle `0` is always vacant.
-/// Note: Blood `0.0.22` has no mutable globals or user-facing TLS, so extensions
+/// Note: Blood `0.0.25` has no mutable globals or user-facing TLS, so extensions
 /// hold a table inside explicit owner state rather than a global static.
 pub struct InstanceSlotTable<T> {
     priv slots: Vec<InstanceSlot<T>> = []
@@ -323,7 +323,7 @@ pub fn InstanceSlotTable.is_live<T>(table: InstanceSlotTable<T>, handle: u64) ->
     let .Some(idx) = table.resolve_index(handle) else {
         return false
     }
-    table.slots[idx] is .Occupied { .. }
+    table.slots[idx] is .Occupied
 }
 
 /// Borrows the slot stored under `handle` (`0` or stale generation returns `None`).
@@ -354,7 +354,7 @@ pub fn InstanceSlotTable.replace<T: std.Storable>(
     let .Some(idx) = table.resolve_index(handle) else {
         return false
     }
-    if table.slots[idx] is .Occupied { .. } {
+    if table.slots[idx] is .Occupied {
         let _ = std.mem.replace(mut table.slots[idx], .Occupied { value: move next_value })
         return true
     }
@@ -367,7 +367,7 @@ pub fn InstanceSlotTable.take<T: std.Storable>(mut table: InstanceSlotTable<T>, 
     let .Some(idx) = table.resolve_index(handle) else {
         return .None
     }
-    if table.slots[idx] is .Occupied { .. } {
+    if table.slots[idx] is .Occupied {
         let prev = std.mem.replace(mut table.slots[idx], .Vacant)
         table.generations[idx] = next_generation(table.generations[idx])
         table.free_indices.push(idx)

@@ -22,7 +22,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 META_FILE = "gdblood.json"
-DEFAULT_TOOLCHAIN = "0.0.22"
+DEFAULT_TOOLCHAIN = "0.0.25"
 
 
 def find_blood() -> str:

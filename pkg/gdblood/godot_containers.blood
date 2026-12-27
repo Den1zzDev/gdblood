@@ -41,21 +41,7 @@ pub fn GdString.from_str(value: str) -> GdString needs { gdblood_sys.GdExtension
 
 pub fn GdString.to_str(s: GdString) -> str needs { gdblood_sys.GdExtensionDispatch } {
     let len = gdblood_sys.GdExtensionDispatch.string_to_utf8_len_buf(s.raw)
-    if len <= 0 {
-        return ""
-    }
-    let target = len.to_u64()
-    if target <= 256 {
-        let stack: [u8; 256] = [0u8; 256]
-        let written = gdblood_sys.GdExtensionDispatch.string_to_utf8_copy_buf(s.raw, mut stack[0..target])
-        if written <= 0 {
-            return ""
-        }
-        return std.text.from_utf8_lossy(stack[0..std.num.min(written.to_u64(), target)])
-    }
-    let out = std.bytes.Bytes.zeroed(target)
-    let written = gdblood_sys.GdExtensionDispatch.string_to_utf8_copy_buf(s.raw, mut out.slice_mut(0, target))
-    finish_utf8_heap_read(move out, written, target)
+    read_utf8_with(len) { mut dst => gdblood_sys.GdExtensionDispatch.string_to_utf8_copy_buf(s.raw, mut dst) }
 }
 
 pub fn GdString.release(move s: GdString) needs { gdblood_sys.GdExtensionDispatch } {
@@ -80,21 +66,7 @@ pub fn GdStringName.from_str(value: str) -> GdStringName needs { gdblood_sys.GdE
 
 pub fn GdStringName.to_str(sn: GdStringName) -> str needs { gdblood_sys.GdExtensionDispatch } {
     let len = gdblood_sys.GdExtensionDispatch.string_name_to_utf8_len_buf(sn.raw)
-    if len <= 0 {
-        return ""
-    }
-    let target = len.to_u64()
-    if target <= 256 {
-        let stack: [u8; 256] = [0u8; 256]
-        let written = gdblood_sys.GdExtensionDispatch.string_name_to_utf8_copy_buf(sn.raw, mut stack[0..target])
-        if written <= 0 {
-            return ""
-        }
-        return std.text.from_utf8_lossy(stack[0..std.num.min(written.to_u64(), target)])
-    }
-    let out = std.bytes.Bytes.zeroed(target)
-    let written = gdblood_sys.GdExtensionDispatch.string_name_to_utf8_copy_buf(sn.raw, mut out.slice_mut(0, target))
-    finish_utf8_heap_read(move out, written, target)
+    read_utf8_with(len) { mut dst => gdblood_sys.GdExtensionDispatch.string_name_to_utf8_copy_buf(sn.raw, mut dst) }
 }
 
 pub fn GdStringName.release(move sn: GdStringName) needs { gdblood_sys.GdExtensionDispatch } {
@@ -116,21 +88,7 @@ pub fn GdNodePath.from_str(value: str) -> GdNodePath needs { gdblood_sys.GdExten
 
 pub fn GdNodePath.to_str(np: GdNodePath) -> str needs { gdblood_sys.GdExtensionDispatch } {
     let len = gdblood_sys.GdExtensionDispatch.node_path_to_utf8_len_buf(np.raw)
-    if len <= 0 {
-        return ""
-    }
-    let target = len.to_u64()
-    if target <= 256 {
-        let stack: [u8; 256] = [0u8; 256]
-        let written = gdblood_sys.GdExtensionDispatch.node_path_to_utf8_copy_buf(np.raw, mut stack[0..target])
-        if written <= 0 {
-            return ""
-        }
-        return std.text.from_utf8_lossy(stack[0..std.num.min(written.to_u64(), target)])
-    }
-    let out = std.bytes.Bytes.zeroed(target)
-    let written = gdblood_sys.GdExtensionDispatch.node_path_to_utf8_copy_buf(np.raw, mut out.slice_mut(0, target))
-    finish_utf8_heap_read(move out, written, target)
+    read_utf8_with(len) { mut dst => gdblood_sys.GdExtensionDispatch.node_path_to_utf8_copy_buf(np.raw, mut dst) }
 }
 
 pub fn GdNodePath.release(move np: GdNodePath) needs { gdblood_sys.GdExtensionDispatch } {
@@ -606,7 +564,11 @@ pub fn GdPackedArray.copy_out_all_bytes(p: GdPackedArray) -> std.bytes.Bytes nee
     if count <= 0 || esz == 0 {
         return std.bytes.Bytes.zeroed(0)
     }
-    p.copy_out_bytes(count.to_u64() * esz)
+    let n = count.to_u64()
+    if n > std.u64.MAX / esz {
+        return std.bytes.Bytes.zeroed(0)
+    }
+    p.copy_out_bytes(n * esz)
 }
 
 pub fn GdPackedArray.clear(mut p: GdPackedArray) needs { gdblood_sys.GdExtensionDispatch } {

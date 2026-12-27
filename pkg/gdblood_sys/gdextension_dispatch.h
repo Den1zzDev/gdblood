@@ -716,7 +716,7 @@ void *gdblood_sys_object_get_instance_binding_simple(
 uint8_t gdblood_sys_tls_cleanup_mode(void);
 
 // Alignment-safe helpers for reading/writing raw arguments and slot buffers
-// inside Blood callbacks. Kept in C11 because Blood 0.0.22 forbids `std.Unsafe`
+// inside Blood callbacks. Kept in C11 because Blood 0.0.25 forbids `std.Unsafe`
 // in external dependencies (only std, the compiler, and local `ffi` packages
 // may hold `.Unsafe`).
 const void *gdblood_sys_ptr_array_get(const void *const *arr, int64_t index);

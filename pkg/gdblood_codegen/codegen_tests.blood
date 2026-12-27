@@ -280,7 +280,7 @@ test "plan_method_call enforces !is_double on float Vector2/Vector3 helpers" {
     assert plan_method_call(vec3_f64, idx, true) == .Staged
 }
 
-test "escape_blood_ident escapes Blood 0.0.22 keywords" {
+test "escape_blood_ident escapes Blood 0.0.25 keywords" {
     assert escape_blood_ident("type") == "r#type"
     assert escape_blood_ident("linear") == "r#linear"
     assert escape_blood_ident("needs") == "r#needs"

@@ -124,9 +124,17 @@ test "math builtin byte codecs round-trip losslessly" {
     assert p2.x.x == 1.0 && p2.w.w == 16.0
 }
 
-test "inline opaque handles are fixed-size aligned storage without heap headers" {
+test "inline linear handle sizes and alignments match Godot 4.8 ABI" {
     assert std.mem.size_of<GdString>() == 8
     assert std.mem.align_of<GdString>() == 8
+    assert std.mem.size_of<GdStringName>() == 8
+    assert std.mem.align_of<GdStringName>() == 8
+    assert std.mem.size_of<GdNodePath>() == 8
+    assert std.mem.align_of<GdNodePath>() == 8
+    assert std.mem.size_of<GdCallable>() == 16
+    assert std.mem.align_of<GdCallable>() == 8
+    assert std.mem.size_of<GdSignal>() == 16
+    assert std.mem.align_of<GdSignal>() == 8
     assert std.mem.size_of<GdVariant>() == 40
     assert std.mem.align_of<GdVariant>() == 8
     assert std.mem.size_of<GdArray>() == 8
@@ -274,6 +282,73 @@ test "double_64 math structs match Godot REAL_T_IS_DOUBLE ABI sizes and round-tr
     let v2_out = decode_vector2_double64(b2)
     assert v2_out.x == v2.x && v2_out.y == v2.y
 
+    let r = Rect2d { position: Vector2d { x: 1.5, y: -2.25 }, size: Vector2d { x: 100.0, y: 200.5 } }
+    let br: [u8; 32] = [0u8; 32]
+    encode_rect2_double64_into(mut br, r)
+    let r_out = decode_rect2_double64(br)
+    assert r_out.position.x == 1.5 && r_out.position.y == -2.25 && r_out.size.x == 100.0 && r_out.size.y == 200.5
+
+    let v3 = Vector3d { x: 1.25, y: -2.5, z: 3.75 }
+    let b3: [u8; 24] = [0u8; 24]
+    encode_vector3_double64_into(mut b3, v3)
+    let v3_out = decode_vector3_double64(b3)
+    assert v3_out.x == 1.25 && v3_out.y == -2.5 && v3_out.z == 3.75
+
+    let v4 = Vector4d { x: 1.0, y: 2.0, z: 3.0, w: 4.0 }
+    let b4: [u8; 32] = [0u8; 32]
+    encode_vector4_double64_into(mut b4, v4)
+    let v4_out = decode_vector4_double64(b4)
+    assert v4_out.x == 1.0 && v4_out.y == 2.0 && v4_out.z == 3.0 && v4_out.w == 4.0
+
+    let t2d = Transform2Dd {
+        x: Vector2d { x: 1.0, y: 0.0 }
+        y: Vector2d { x: 0.0, y: 1.0 }
+        origin: Vector2d { x: 42.125, y: -8.5 }
+    }
+    let bt2: [u8; 48] = [0u8; 48]
+    encode_transform2d_double64_into(mut bt2, t2d)
+    let t2d_out = decode_transform2d_double64(bt2)
+    assert t2d_out.x.x == 1.0 && t2d_out.origin.x == 42.125 && t2d_out.origin.y == -8.5
+
+    let pl = Planed { normal: Vector3d { x: 0.0, y: 1.0, z: 0.0 }, d: 9.25 }
+    let bpl: [u8; 32] = [0u8; 32]
+    encode_plane_double64_into(mut bpl, pl)
+    let pl_out = decode_plane_double64(bpl)
+    assert pl_out.normal.y == 1.0 && pl_out.d == 9.25
+
+    let qd = Quaterniond { x: 0.0, y: 0.5, z: 0.0, w: 0.8660254037844386 }
+    let bq: [u8; 32] = [0u8; 32]
+    encode_quaternion_double64_into(mut bq, qd)
+    let qd_out = decode_quaternion_double64(bq)
+    assert qd_out.y == 0.5 && qd_out.w == qd.w
+
+    let ab = Aabbd { position: Vector3d { x: -1.0, y: -2.0, z: -3.0 }, size: Vector3d { x: 4.0, y: 5.0, z: 6.0 } }
+    let bab: [u8; 48] = [0u8; 48]
+    encode_aabb_double64_into(mut bab, ab)
+    let ab_out = decode_aabb_double64(bab)
+    assert ab_out.position.z == -3.0 && ab_out.size.y == 5.0
+
+    let bd = Basisd {
+        x: Vector3d { x: 1.0, y: 0.0, z: 0.0 }
+        y: Vector3d { x: 0.0, y: 2.0, z: 0.0 }
+        z: Vector3d { x: 0.0, y: 0.0, z: 3.0 }
+    }
+    let bbd: [u8; 72] = [0u8; 72]
+    encode_basis_double64_into(mut bbd, bd)
+    let bd_out = decode_basis_double64(bbd)
+    assert bd_out.y.y == 2.0 && bd_out.z.z == 3.0
+
+    let pr = Projectiond {
+        x: Vector4d { x: 1.0, y: 2.0, z: 3.0, w: 4.0 }
+        y: Vector4d { x: 5.0, y: 6.0, z: 7.0, w: 8.0 }
+        z: Vector4d { x: 9.0, y: 10.0, z: 11.0, w: 12.0 }
+        w: Vector4d { x: 13.0, y: 14.0, z: 15.0, w: 16.0 }
+    }
+    let bpr: [u8; 128] = [0u8; 128]
+    encode_projection_double64_into(mut bpr, pr)
+    let pr_out = decode_projection_double64(bpr)
+    assert pr_out.x.x == 1.0 && pr_out.w.w == 16.0
+
     let xf = Transform3Dd {
         basis: Basisd {
             x: Vector3d { x: 1.0, y: 0.0, z: 0.0 }
@@ -289,13 +364,68 @@ test "double_64 math structs match Godot REAL_T_IS_DOUBLE ABI sizes and round-tr
     assert xf_out.origin.x == 100000.25 && xf_out.origin.y == -200000.5 && xf_out.origin.z == 300000.75
 }
 
-test "inline linear handle sizes match Godot 4.8 ABI" {
-    assert std.mem.size_of<GdString>() == 8
-    assert std.mem.size_of<GdStringName>() == 8
-    assert std.mem.size_of<GdNodePath>() == 8
-    assert std.mem.size_of<GdArray>() == 8
-    assert std.mem.size_of<GdDictionary>() == 8
-    assert std.mem.size_of<GdCallable>() == 16
-    assert std.mem.size_of<GdSignal>() == 16
-    assert std.mem.size_of<GdVariant>() == 40
+@budget(max_heap_allocs: 0)
+priv fn color_to_html_zero_alloc(c: Color, with_alpha: bool) -> bool {
+    let html = color_to_html(c, with_alpha)
+    if with_alpha { html == "ff0080ff" } else { html == "ff0080" }
+}
+
+test "bounce, exact IEEE rounding, lerp endpoints, and zero-alloc color_to_html" {
+    // Regression: bounce(v, n) must equal -reflect(v, n) = v - 2*dot(v, n)*n.
+    let v2 = Vector2.new(0.0, -1.0)
+    let n2 = Vector2.new(0.0, 1.0)
+    let b2 = vec2_bounce(v2, n2)
+    let r2 = vec2_reflect(v2, n2)
+    assert GodotUtility.is_equal_approx(b2.x.to_f64(), 0.0)
+    assert GodotUtility.is_equal_approx(b2.y.to_f64(), 1.0)
+    assert GodotUtility.is_equal_approx(b2.x.to_f64(), -r2.x.to_f64())
+    assert GodotUtility.is_equal_approx(b2.y.to_f64(), -r2.y.to_f64())
+
+    let v2a = Vector2.new(1.0, -1.0)
+    let b2a = vec2_bounce(v2a, n2)
+    assert GodotUtility.is_equal_approx(b2a.x.to_f64(), 1.0)
+    assert GodotUtility.is_equal_approx(b2a.y.to_f64(), 1.0)
+
+    let v3 = Vector3.new(1.0, -2.0, 3.0)
+    let n3 = Vector3.new(0.0, 1.0, 0.0)
+    let b3 = vec3_bounce(v3, n3)
+    let r3 = vec3_reflect(v3, n3)
+    assert GodotUtility.is_equal_approx(b3.x.to_f64(), 1.0)
+    assert GodotUtility.is_equal_approx(b3.y.to_f64(), 2.0)
+    assert GodotUtility.is_equal_approx(b3.z.to_f64(), 3.0)
+    assert GodotUtility.is_equal_approx(b3.x.to_f64(), -r3.x.to_f64())
+    assert GodotUtility.is_equal_approx(b3.y.to_f64(), -r3.y.to_f64())
+    assert GodotUtility.is_equal_approx(b3.z.to_f64(), -r3.z.to_f64())
+
+    // Regression: x + 0.5 rounded 0.49999999999999994 to 1.0 instead of 0.0.
+    assert gd_round_half_away(0.49999999999999994) == 0.0
+    assert gd_round_half_away(-0.49999999999999994) == 0.0
+    assert gd_round_half_away(2.5) == 3.0
+    assert gd_round_half_away(-2.5) == -3.0
+    assert gd_round_half_away_f32(0.49999997) == 0.0
+    assert gd_round_half_away_f32(-0.49999997) == 0.0
+
+    // std.f64.lerp exact endpoint preservation and no spurious overflow.
+    assert gd_lerpf(10.0, 20.0, 0.0) == 10.0
+    assert gd_lerpf(10.0, 20.0, 1.0) == 20.0
+    assert std.f64.is_finite(gd_lerpf(-1.0e308, 1.0e308, 0.5))
+
+    // Zero heap allocations for inline <= 23B HTML color strings.
+    let c = Color.rgba(1.0, 0.0, 0.5, 1.0)
+    assert color_to_html_zero_alloc(c, false)
+    assert color_to_html_zero_alloc(c, true)
+}
+
+test "read_utf8_with handles empty, negative, stack, and clamped lengths" {
+    provide { gdblood_sys.GdExtensionDispatch } {
+        assert read_utf8_with(0) { mut dst => dst.len().to_i64() } == ""
+        assert read_utf8_with(-5) { mut dst => dst.len().to_i64() } == ""
+        let out = read_utf8_with(3) { mut dst =>
+            dst[0] = 'o'
+            dst[1] = 'k'
+            dst[2] = '!'
+            99
+        }
+        assert out == "ok!"
+    }
 }

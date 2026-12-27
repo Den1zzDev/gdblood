@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Smoke-tests consuming `gdblood` and `gdblood_sys` from an external workspace
 # outside this repository (verifying package.blood, allow_ffi, header inclusion,
-# and std.Unsafe-free dependency wiring on Blood 0.0.22+).
+# and std.Unsafe-free dependency wiring on Blood 0.0.25+).
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BLOOD="${BLOOD:-blood}"
@@ -25,7 +25,7 @@ Workspace {
         "vendor/gdblood"
         "downstream_ext"
     ]
-    toolchain: "0.0.22"
+    toolchain: "0.0.25"
 }
 EOF
 

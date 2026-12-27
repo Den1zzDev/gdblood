@@ -27,7 +27,7 @@ pub fn gdblood_hello_on_init(level: i32) needs { gdblood_sys.GdExtensionDispatch
                 "gdblood requires a single-precision (float_64) Godot build",
                 "gdblood_hello_on_init",
                 "extension_entry.blood",
-                45,
+                30,
             )
             return
         }
@@ -127,7 +127,7 @@ pub fn gdblood_hello_get_property(
         return 1
     }
     if gdblood.string_name_ptr_equals(name_sn, "runtime_tag") {
-        gdblood.write_variant_str(ret_var, "blood-v0.1.0")
+        gdblood.write_variant_str(ret_var, "blood-v0.1.1")
         return 1
     }
     if gdblood.string_name_ptr_equals(name_sn, "target_node") {
@@ -546,6 +546,21 @@ priv fn run_live_runtime_self_test(owner_raw: std.ffi.MutPtr<u8>) -> bool needs 
     true
 }
 
+priv fn execute_spin_burst(instance: std.ffi.MutPtr<u8>, multiplier: f64) -> f64 needs { gdblood_sys.GdExtensionDispatch } {
+    let buf: [u8; 16] = [0u8; 16]
+    gdblood.read_state_bytes(instance, OFFSET_SPIN_SPEED, mut buf)
+    let new_speed = std.f64.from_bits(std.bytes.load_u64_le(buf, 0)) * multiplier
+    let new_bursts = std.bytes.load_u64_le(buf, 8).to_i64() + 1
+    std.bytes.store_u64_le_slice(mut buf, 0, std.f64.to_bits(new_speed))
+    std.bytes.store_u64_le_slice(mut buf, 8, new_bursts.to_u64())
+    gdblood.write_state_bytes(instance, OFFSET_SPIN_SPEED, buf)
+    let owner_raw = gdblood.read_slot_ptr(instance, OFFSET_OWNER_PTR)
+    if !owner_raw.is_null() {
+        let _ = gdblood.emit_signal_f64_i64(owner_raw, "burst_triggered", new_speed, new_bursts)
+    }
+    new_speed
+}
+
 priv fn validate_float_arg(arg_ptr: std.ffi.Ptr<u8>, arg_index: i32) -> bool needs { gdblood_sys.GdExtensionDispatch } {
     match gdblood.variant_ptr_type(arg_ptr) {
         .Some(.Float) | .Some(.Int) => true
@@ -603,17 +618,7 @@ pub fn gdblood_hello_method_call(
         if !validate_float_arg(arg0, 0) {
             return gdblood_sys.CallErrorType.InvalidArgument.to_raw_tag()
         }
-        let buf: [u8; 16] = [0u8; 16]
-        gdblood.read_state_bytes(instance, OFFSET_SPIN_SPEED, mut buf)
-        let new_speed = std.f64.from_bits(std.bytes.load_u64_le(buf, 0)) * gdblood.read_variant_f64(arg0)
-        let new_bursts = std.bytes.load_u64_le(buf, 8).to_i64() + 1
-        std.bytes.store_u64_le_slice(mut buf, 0, std.f64.to_bits(new_speed))
-        std.bytes.store_u64_le_slice(mut buf, 8, new_bursts.to_u64())
-        gdblood.write_state_bytes(instance, OFFSET_SPIN_SPEED, buf)
-        let owner_raw = gdblood.read_slot_ptr(instance, OFFSET_OWNER_PTR)
-        if !owner_raw.is_null() {
-            let _ = gdblood.emit_signal_f64_i64(owner_raw, "burst_triggered", new_speed, new_bursts)
-        }
+        let new_speed = execute_spin_burst(instance, gdblood.read_variant_f64(arg0))
         gdblood.write_variant_f64(ret_var, new_speed)
         return gdblood_sys.CallErrorType.Ok.to_raw_tag()
     }
@@ -637,6 +642,9 @@ pub fn gdblood_hello_method_call(
         if arg_count < 1 {
             gdblood.set_call_error(0, .Object)
             return gdblood_sys.CallErrorType.TooFewArguments.to_raw_tag()
+        }
+        if arg_count > 1 {
+            return gdblood_sys.CallErrorType.TooManyArguments.to_raw_tag()
         }
         let arg0 = gdblood.callback_arg_ptr(args, 0)
         match gdblood.variant_ptr_type(arg0) {
@@ -713,17 +721,7 @@ pub fn gdblood_hello_method_ptrcall(
     } else if method_tag == METHOD_GET_SPIN_SPEED {
         gdblood.write_callback_f64(ret_ptr, gdblood.read_slot_f64(instance, OFFSET_SPIN_SPEED))
     } else if method_tag == METHOD_SPIN_BURST {
-        let buf: [u8; 16] = [0u8; 16]
-        gdblood.read_state_bytes(instance, OFFSET_SPIN_SPEED, mut buf)
-        let new_speed = std.f64.from_bits(std.bytes.load_u64_le(buf, 0)) * gdblood.callback_arg_f64(args, 0)
-        let new_bursts = std.bytes.load_u64_le(buf, 8).to_i64() + 1
-        std.bytes.store_u64_le_slice(mut buf, 0, std.f64.to_bits(new_speed))
-        std.bytes.store_u64_le_slice(mut buf, 8, new_bursts.to_u64())
-        gdblood.write_state_bytes(instance, OFFSET_SPIN_SPEED, buf)
-        let owner_raw = gdblood.read_slot_ptr(instance, OFFSET_OWNER_PTR)
-        if !owner_raw.is_null() {
-            let _ = gdblood.emit_signal_f64_i64(owner_raw, "burst_triggered", new_speed, new_bursts)
-        }
+        let new_speed = execute_spin_burst(instance, gdblood.callback_arg_f64(args, 0))
         gdblood.write_callback_f64(ret_ptr, new_speed)
     } else if method_tag == METHOD_GET_BURST_COUNT {
         gdblood.write_callback_i64(ret_ptr, gdblood.read_slot_i64(instance, OFFSET_BURST_COUNT))

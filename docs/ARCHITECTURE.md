@@ -1,6 +1,6 @@
 # Architecture
 
-`gdblood` uses the same three-layer design as `godot-rust` (`gdext`), adapted to Blood `0.0.22` package, Foreign Function Interface (FFI), and ownership rules. Each layer keeps Godot's C Application Binary Interface (ABI) isolated from game code.
+`gdblood` uses the same three-layer design as `godot-rust` (`gdext`), adapted to Blood `0.0.25` package, Foreign Function Interface (FFI), and ownership rules. Each layer keeps Godot's C Application Binary Interface (ABI) isolated from game code.
 
 ## Layer boundaries
 
@@ -21,14 +21,14 @@ Godot 4.8 C ABI (gdextension_interface.h and GDExtensionClassCreationInfo6)
 
 ## Why `gdblood_sys` keeps a C11 dispatch file
 
-Godot `4.8` exposes 179 `GDExtensionInterface*` typedefs in `gdextension_interface.h` (the `GetProcAddress` loader plus 178 runtime function pointers) and passes C structs up to 160 B across the ABI. Four Blood `0.0.22` limits prevent implementing all of `gdblood_sys` in pure Blood today (upstream [`anomalyco/blood#346`](https://github.com/anomalyco/blood/issues/346) is fixed in Blood `0.0.21` by PR [`#549`](https://github.com/anomalyco/blood/pull/549), while [`anomalyco/blood#347`](https://github.com/anomalyco/blood/issues/347) remains open):
+Godot `4.8` exposes 179 `GDExtensionInterface*` typedefs in `gdextension_interface.h` (the `GetProcAddress` loader plus 178 runtime function pointers) and passes C structs up to 160 B across the ABI. Four Blood `0.0.25` limits prevent implementing all of `gdblood_sys` in pure Blood today (upstream [`anomalyco/blood#346`](https://github.com/anomalyco/blood/issues/346) is fixed in Blood `0.0.21` by PR [`#549`](https://github.com/anomalyco/blood/pull/549), while [`anomalyco/blood#347`](https://github.com/anomalyco/blood/issues/347) remains open):
 
 1. `@export` functions can only list `extern service` items without `@indirect` in their `needs` row, and `std.ffi.CFn<F>` exposes no call operation.
 2. Blood cannot take raw function-pointer addresses of `@export` or `@c_fn` symbols to fill C callback tables, because `service_wiring` rejects them as values.
 3. Blood provides no mutable global variables or user thread-local storage to hold the function pointers returned by `get_proc_address`.
 4. Package manifests restrict `include_dirs` to paths inside the declaring package, so `pkg/gdblood_sys/godot_headers/gdextension_interface.h` stores a verbatim copy of `third_party/godot/4.8-stable/gdextension_interface.h`.
 
-*(Alignment-safe memory, pointer-array, and slot accessors live in `pkg/gdblood_sys/gdextension_dispatch.c` rather than pure Blood using `std.Unsafe`: Blood `0.0.22` forbids external dependencies from holding `.Unsafe`, so keeping them in C11 lets downstream apps depend on `gdblood` without triggering `service_wiring` rejections.)*
+*(Alignment-safe memory, pointer-array, and slot accessors live in `pkg/gdblood_sys/gdextension_dispatch.c` rather than pure Blood using `std.Unsafe`: Blood `0.0.25` forbids external dependencies from holding `.Unsafe`, so keeping them in C11 lets downstream apps depend on `gdblood` without triggering `service_wiring` rejections.)*
 
 To match Godot's exact layout and calling conventions, `pkg/gdblood_sys/gdextension_dispatch.c` compiles against the official header with `-std=c11 -O3 -Wall -Wextra -fPIC` in package builds (the verification gate also compiles it with `-O2 -Werror` for `float_64`, `REAL_T_IS_DOUBLE`, and forced pthread TLS fallback). `gdextension_dispatch.h` wraps its prototypes in `#pragma GCC visibility push(hidden)` on GCC/Clang (and guards `_Thread_local` / visibility for MSVC) so Blood calls stay direct inside the shared object. It loads 84 of the 178 runtime procs (64 named `gdblood_load_symbol` calls and 20 `packed_*` operator-index procs). It defines 363 unique `gdblood_sys_*` C symbols; `pkg/gdblood_sys/gdextension_interface.blood` wraps them in 396 `extern service` Blood declarations because some symbols have extra `@ptr` slice aliases.
 
@@ -47,7 +47,7 @@ Blood `cdylib` builds enforce three rules at the C boundary:
 
 - **Symbol visibility**: The linker version script hides all symbols except `@export` items. Extension entry points such as `gdblood_hello_library_init` must use `@export(...)` in Blood and call the generated C bootstrapper, which registers callback pointers with `gdblood_sys_init`.
 - **Non-null and disjoint pointers**: Generated `@export` wrappers trap with `assertion_failed` if a non-optional pointer parameter is `NULL` or aliases a writable parameter. The generated C forwarder omits unused nullable Godot pointers (`args` for 0-argument calls, `ret` for `void` virtuals) or substitutes a non-null sentinel pointer before calling Blood.
-- **Nullable pointer returns**: Returning `NULL` from an `extern service` function typed `-> std.ffi.MutPtr<u8>` traps inside Blood `0.0.22` `cdylib` builds. Functions that can return `NULL` (including `object_cast_to`, `object_cast_to_class_slot`, and `object_get_instance_from_id`) return `Option<std.ffi.MutPtr<u8>>` so `NULL` maps to `.None`.
+- **Nullable pointer returns**: Returning `NULL` from an `extern service` function typed `-> std.ffi.MutPtr<u8>` traps inside Blood `0.0.25` `cdylib` builds. Functions that can return `NULL` (including `object_cast_to`, `object_cast_to_class_slot`, and `object_get_instance_from_id`) return `Option<std.ffi.MutPtr<u8>>` so `NULL` maps to `.None`.
 
 ## Zero-copy buffers, linear handles, and instance state
 

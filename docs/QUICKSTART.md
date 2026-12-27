@@ -30,7 +30,7 @@ Use the manual path when you need hot-reload (`reloadable = true`), custom `to_s
 
 ## 1. Prerequisites
 
-- Blood `0.0.22` or later (`blood --version`)
+- Blood `0.0.25` or later (`blood --version`)
 - Clang `16` or later (`clang --version`)
 - Python 3
 - Godot `4.8.stable` (Linux `x86_64`)

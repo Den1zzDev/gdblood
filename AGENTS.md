@@ -1,6 +1,6 @@
 # Agent and contributor guide
 
-`gdblood` is an experimental proof-of-concept binding connecting Blood (`0.0.22` and later) to Godot `4.8` via GDExtension. Read this map and the rules below before editing the repository.
+`gdblood` is an experimental proof-of-concept binding connecting Blood (`0.0.25` and later) to Godot `4.8` via GDExtension. Read this map and the rules below before editing the repository.
 
 ## Repository map
 

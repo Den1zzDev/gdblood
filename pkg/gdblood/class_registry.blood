@@ -179,7 +179,7 @@ pub fn finish_method_checked(context: str) -> bool needs { gdblood_sys.GdExtensi
             "failed to register method '${context}' (error code ${rc})",
             "finish_method_checked",
             "class_registry.blood",
-            175,
+            183,
         )
         return false
     }
@@ -310,7 +310,7 @@ pub fn finish_signal_checked(context: str) -> bool needs { gdblood_sys.GdExtensi
             "failed to register signal '${context}' (error code ${rc})",
             "finish_signal_checked",
             "class_registry.blood",
-            297,
+            305,
         )
         return false
     }

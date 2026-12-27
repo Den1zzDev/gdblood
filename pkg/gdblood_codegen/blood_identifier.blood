@@ -1,6 +1,6 @@
 namespace gdblood_codegen
 
-/// Escapes identifiers that collide with Blood `0.0.22` keywords.
+/// Escapes identifiers that collide with Blood `0.0.25` keywords.
 pub fn escape_blood_ident(name: str) -> str {
     match name {
         "type" => "r#type"
@@ -84,14 +84,16 @@ pub fn sanitize_param_name(name: str) -> str {
     }
 }
 
-/// Converts a `PascalCase` or `snake_case` Godot name into `UPPER_SNAKE_CASE`.
+/// Converts a `PascalCase` or `snake_case` Godot name into `UPPER_SNAKE_CASE`
+/// or `snake_case` depending on `upper`.
 ///
 /// Digits stay attached to a trailing dimension letter so `Node2D` becomes
 /// `NODE2D` and `Transform3D` becomes `TRANSFORM3D` rather than `NODE2_D`.
-pub fn to_upper_snake_case(input: str) -> str {
+priv fn format_snake_case(input: str, upper: bool) -> str {
     let raw: [u8] = input
     let out = std.bytes.Bytes.with_capacity(raw.len() + 8)
     let prev_lower = false
+    let case_delta: u8 = 'a' - 'A'
     for i in 0..raw.len() {
         let b = raw[i]
         let is_upper = b >= 'A' && b <= 'Z'
@@ -101,10 +103,10 @@ pub fn to_upper_snake_case(input: str) -> str {
             if prev_lower {
                 out.push_byte('_')
             }
-            out.push_byte(b)
+            out.push_byte(if upper { b } else { b + case_delta })
             prev_lower = false
         } else if is_lower {
-            out.push_byte(b - ('a' - 'A'))
+            out.push_byte(if upper { b - case_delta } else { b })
             prev_lower = true
         } else if is_digit {
             out.push_byte(b)
@@ -117,34 +119,17 @@ pub fn to_upper_snake_case(input: str) -> str {
     out.into_str_lossy()
 }
 
+/// Converts a `PascalCase` or `snake_case` Godot name into `UPPER_SNAKE_CASE`.
+///
+/// Digits stay attached to a trailing dimension letter so `Node2D` becomes
+/// `NODE2D` and `Transform3D` becomes `TRANSFORM3D` rather than `NODE2_D`.
+pub fn to_upper_snake_case(input: str) -> str {
+    format_snake_case(input, true)
+}
+
 /// Converts a `PascalCase` or `snake_case` Godot name into `snake_case`.
 pub fn to_lower_snake_case(input: str) -> str {
-    let raw: [u8] = input
-    let out = std.bytes.Bytes.with_capacity(raw.len() + 8)
-    let prev_lower = false
-    for i in 0..raw.len() {
-        let b = raw[i]
-        let is_upper = b >= 'A' && b <= 'Z'
-        let is_lower = b >= 'a' && b <= 'z'
-        let is_digit = b >= '0' && b <= '9'
-        if is_upper {
-            if prev_lower {
-                out.push_byte('_')
-            }
-            out.push_byte(b + ('a' - 'A'))
-            prev_lower = false
-        } else if is_lower {
-            out.push_byte(b)
-            prev_lower = true
-        } else if is_digit {
-            out.push_byte(b)
-            prev_lower = false
-        } else {
-            out.push_byte('_')
-            prev_lower = false
-        }
-    }
-    out.into_str_lossy()
+    format_snake_case(input, false)
 }
 
 /// Formats an enum constant without repeating a prefix already on the value name.

@@ -2,6 +2,22 @@
 
 All notable changes to `gdblood` are documented in this file.
 
+## [0.1.1] - 2026-12-27
+
+Patch release updating the toolchain to **Blood `0.0.25`**, shipping the `gdblood_cli.py` scaffolder/builder and cross-OS C11 CI portability fixes landed since `v0.1.0`, fixing pure-Blood math and benchmark bugs, and tightening runtime tests.
+
+### Changed
+- **Blood `0.0.25`**: Raised the workspace toolchain pin, CI/release download archive and SHA-256, `scripts/test_downstream.sh`, `scripts/gdblood_cli.py`, and active docs/comments to Blood `0.0.25`.
+- **Idiomatic Blood & deduplication**: Unified 7 duplicated stack/heap UTF-8 readers into `read_utf8_with` (stack closure), replaced hand-rolled rounding/lerp with `std.f64.round`/`std.f32.round`/`std.f64.lerp` (also emitted directly by `gdblood_codegen`), made `color_to_html` zero-alloc using a stack buffer (`@budget(max_heap_allocs: 0)`), unified `to_upper_snake_case`/`to_lower_snake_case` into `format_snake_case`, reused `gdblood_construct_string_arg` inside `gdblood_emit_signal_fast_call`, extracted `execute_spin_burst`, and applied `blood rewrite --pass bare-match-variant` in `gd_handle.blood`.
+- **CLI & portability (since `v0.1.0`)**: Added `scripts/gdblood_cli.py` multi-platform scaffolder/builder/verifier, `--minimal` callback forwarder mode, `.godot/extension_list.cfg` pre-seeding, hardened C11/pthread/Win32 TLS fallbacks, and macOS/Windows C11 dispatch CI matrix checks.
+
+### Fixed
+- Fixed double-negative bug in `vec2_bounce` and `vec3_bounce` (now returns `v - 2 * dot(v, n) * n = -reflect`, matching Godot).
+- Fixed rounding inaccuracy for `0.49999999999999994` / `0.49999997f32` via `std.f64.round` / `std.f32.round`.
+- Fixed `benchmarks/run_bench.sh` (undefined Python `i`, unsupported Godot stdin `-s -`, and passing `Node2D` scene script `main_verifier.gd` to `--script`).
+- Guarded `GdPackedArray.copy_out_all_bytes` against `u64` multiplication overflow, added missing `arg_count > 1` check to `METHOD_SET_TARGET_NODE`, and corrected stale `print_error` line numbers in `class_registry.blood` and `extension_entry.blood`.
+- Expanded tests in `pkg/gdblood/gdblood_tests.blood` to cover all 11 `double_64` codecs, bounce/round/lerp regressions, zero-alloc `color_to_html`, and `read_utf8_with` boundary clamping.
+
 ## [0.1.0] - 2026-12-25
 
 First official experimental pre-1.0 release targeting **Godot `4.8.stable`** and **Blood `0.0.22`+**.

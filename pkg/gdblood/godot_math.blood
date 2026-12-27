@@ -83,13 +83,13 @@ pub fn gd_atanh(x: f64) -> f64 {
 
 @inline
 pub fn gd_round_half_away(x: f64) -> f64 {
-    // Godot calls std::round (ties away from zero).
-    if x >= 0.0 { std.f64.floor(x + 0.5) } else { std.f64.ceil(x - 0.5) }
+    // Godot calls std::round (ties away from zero); Blood's std.f64.round matches exactly.
+    std.f64.round(x)
 }
 
 @inline
 pub fn gd_round_half_away_f32(x: f32) -> f32 {
-    if x >= 0.0 { std.f32.floor(x + 0.5) } else { std.f32.ceil(x - 0.5) }
+    std.f32.round(x)
 }
 
 @inline
@@ -199,7 +199,7 @@ pub fn gd_step_decimals(step: f64) -> i64 {
 
 @inline
 pub fn gd_lerpf(from: f64, to: f64, weight: f64) -> f64 {
-    from + (to - from) * weight
+    std.f64.lerp(from, to, weight)
 }
 
 @inline
@@ -518,7 +518,7 @@ pub fn vec2_slerp(a: Vector2, b: Vector2, w: f64) -> Vector2 {
 }
 @inline pub fn vec2_bounce(v: Vector2, n: Vector2) -> Vector2 {
     let d = 2.0 * (v.x * n.x + v.y * n.y)
-    Vector2 { x: -(v.x - n.x * d), y: -(v.y - n.y * d) }
+    Vector2 { x: v.x - n.x * d, y: v.y - n.y * d }
 }
 @inline pub fn vec2_reflect(v: Vector2, line: Vector2) -> Vector2 {
     let d = 2.0 * (v.x * line.x + v.y * line.y)
@@ -857,7 +857,7 @@ pub fn vec3_slerp(a: Vector3, b: Vector3, w: f64) -> Vector3 {
 }
 @inline pub fn vec3_bounce(v: Vector3, n: Vector3) -> Vector3 {
     let d = 2.0 * (v.x * n.x + v.y * n.y + v.z * n.z)
-    Vector3 { x: -(v.x - n.x * d), y: -(v.y - n.y * d), z: -(v.z - n.z * d) }
+    Vector3 { x: v.x - n.x * d, y: v.y - n.y * d, z: v.z - n.z * d }
 }
 @inline pub fn vec3_reflect(v: Vector3, n: Vector3) -> Vector3 {
     let d = 2.0 * (v.x * n.x + v.y * n.y + v.z * n.z)
@@ -1145,9 +1145,6 @@ pub fn quat_slerpni(a: Quaternion, b: Quaternion, weight: f64) -> Quaternion {
         w: inv_factor * a.w + new_factor * b.w
     }
 }
-priv fn quat_scale_add(a: Quaternion, b: Quaternion, s: f32) -> Quaternion {
-    Quaternion { x: a.x + b.x * s, y: a.y + b.y * s, z: a.z + b.z * s, w: a.w + b.w * s }
-}
 pub fn quat_spherical_cubic_interpolate(a: Quaternion, b: Quaternion, pre_a: Quaternion, post_b: Quaternion, weight: f64) -> Quaternion {
     let sp = quat_slerpni(a, pre_a, 0.0)
     let ep = quat_slerpni(b, post_b, 0.0)
@@ -1155,10 +1152,10 @@ pub fn quat_spherical_cubic_interpolate(a: Quaternion, b: Quaternion, pre_a: Qua
     let q0 = quat_slerp(sp, ep, weight)
     let l1 = quat_log(quat_mul(quat_inverse(sp), ep))
     let l2 = quat_log(quat_mul(quat_inverse(sp), pre_a))
-    let tan_a = quat_mul(sp, quat_exp(quat_scale_add(Quaternion { x: 0.0, y: 0.0, z: 0.0, w: 0.0 }, Quaternion { x: l1.x + l2.x, y: l1.y + l2.y, z: l1.z + l2.z, w: 0.0 }, -0.25)))
+    let tan_a = quat_mul(sp, quat_exp(Quaternion { x: (l1.x + l2.x) * -0.25, y: (l1.y + l2.y) * -0.25, z: (l1.z + l2.z) * -0.25, w: 0.0 }))
     let r1 = quat_log(quat_mul(quat_inverse(ep), sp))
     let r2 = quat_log(quat_mul(quat_inverse(ep), post_b))
-    let tan_b = quat_mul(ep, quat_exp(quat_scale_add(Quaternion { x: 0.0, y: 0.0, z: 0.0, w: 0.0 }, Quaternion { x: r1.x + r2.x, y: r1.y + r2.y, z: r1.z + r2.z, w: 0.0 }, -0.25)))
+    let tan_b = quat_mul(ep, quat_exp(Quaternion { x: (r1.x + r2.x) * -0.25, y: (r1.y + r2.y) * -0.25, z: (r1.z + r2.z) * -0.25, w: 0.0 }))
     let q1 = quat_slerp(tan_a, tan_b, weight)
     quat_slerp(q0, q1, (2.0 * t * (1.0 - t)).to_f64())
 }
@@ -1288,21 +1285,25 @@ pub fn quat_get_euler(q: Quaternion, order: i64) -> Vector3 {
 @inline pub fn color_to_rgba64(c: Color) -> i64 {
     (color_to_u16(c.r) << 48) | (color_to_u16(c.g) << 32) | (color_to_u16(c.b) << 16) | color_to_u16(c.a)
 }
-priv fn push_hex_u8(mut out: std.bytes.Bytes, v: i64) {
+@inline
+priv fn write_hex_u8(mut out: [u8], at: u64, v: i64) {
     let hex: [u8] = "0123456789abcdef"
     let b = (v & 0xff).to_u64()
-    out.push_byte(hex[(b >> 4) & 0x0f])
-    out.push_byte(hex[b & 0x0f])
+    out[at] = hex[(b >> 4) & 0x0f]
+    out[at + 1] = hex[b & 0x0f]
 }
 pub fn color_to_html(c: Color, with_alpha: bool) -> str {
-    let out = std.bytes.Bytes.with_capacity(8)
-    push_hex_u8(mut out, color_to_u8(c.r))
-    push_hex_u8(mut out, color_to_u8(c.g))
-    push_hex_u8(mut out, color_to_u8(c.b))
-    if with_alpha {
-        push_hex_u8(mut out, color_to_u8(c.a))
+    let buf: [u8; 8] = [0u8; 8]
+    write_hex_u8(mut buf, 0, color_to_u8(c.r))
+    write_hex_u8(mut buf, 2, color_to_u8(c.g))
+    write_hex_u8(mut buf, 4, color_to_u8(c.b))
+    let len: u64 = if with_alpha {
+        write_hex_u8(mut buf, 6, color_to_u8(c.a))
+        8
+    } else {
+        6
     }
-    out.into_str_lossy()
+    std.text.from_utf8_lossy(buf[0..len])
 }
 @inline pub fn color_clamp(c: Color, min_c: Color, max_c: Color) -> Color {
     Color {

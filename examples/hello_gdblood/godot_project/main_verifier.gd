@@ -65,8 +65,8 @@ func _ready() -> void:
 	if not found_dynamic:
 		_fail("runtime_tag dynamic property from get_property_list was not exposed")
 		return
-	if _spinner.get("runtime_tag") != "blood-v0.1.0":
-		_fail("expected runtime_tag='blood-v0.1.0', got %s" % _spinner.get("runtime_tag"))
+	if _spinner.get("runtime_tag") != "blood-v0.1.1":
+		_fail("expected runtime_tag='blood-v0.1.1', got %s" % _spinner.get("runtime_tag"))
 		return
 
 	_spinner.set("spin_speed", 4.0)

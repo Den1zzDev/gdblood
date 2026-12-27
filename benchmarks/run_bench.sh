@@ -25,21 +25,22 @@ wc -c examples/hello_gdblood/godot_project/bin/libhello_gdblood.so
 
 echo "== Codegen timing (default allowlist, --check, 3 runs) =="
 for i in 1 2 3; do
-  python3 -c '
+    python3 -c '
 import subprocess, time, sys
+run_idx = sys.argv[1]
 t0 = time.perf_counter()
-subprocess.run(sys.argv[1:], check=True, stdout=subprocess.DEVNULL)
+subprocess.run(sys.argv[2:], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 dt = (time.perf_counter() - t0) * 1000.0
-print(f"  run {i}: {dt:.2f} ms")
-' "$BLOOD" run gdblood_codegen.main -- --check third_party/godot/4.8-stable/extension_api.json pkg/gdblood/generated
+print(f"  run {run_idx}: {dt:.2f} ms")
+' "$i" "$BLOOD" run gdblood_codegen.main -- --check third_party/godot/4.8-stable/extension_api.json pkg/gdblood/generated
 done
 
 if [[ -n "${GODOT:-}" ]] && [[ -x "${GODOT}" ]]; then
   echo "== Headless Godot 4.8 verification & sim_step benchmark =="
-  "$GODOT" --headless --path examples/hello_gdblood/godot_project \
-    --script res://main_verifier.gd --quit-after 30
-  "$GODOT" --headless --path examples/hello_gdblood/godot_project \
-    -s - << 'GDSCRIPT' || true
+  "$GODOT" --headless --path examples/hello_gdblood/godot_project --quit-after 30
+  bench_script="$(mktemp --suffix=.gd)"
+  trap 'rm -f "$bench_script"' EXIT
+  cat > "$bench_script" << 'GDSCRIPT'
 extends SceneTree
 func _init():
 	var s = ClassDB.instantiate("HelloSpinner")
@@ -52,6 +53,7 @@ func _init():
 	s.free()
 	quit(0)
 GDSCRIPT
+  "$GODOT" --headless --path examples/hello_gdblood/godot_project --script "$bench_script"
 else
   echo "== Skipped Godot benchmark (set GODOT=/path/to/Godot_v4.8-stable_linux.x86_64) =="
 fi

@@ -95,10 +95,10 @@ pub fn GodotUtility.round(x: GdVariant) -> GdVariant needs { gdblood_sys.GdExten
     GdVariant { raw: _ret }
 }
 @inline pub fn GodotUtility.roundf(x: f64) -> f64 {
-    gd_round_half_away(x)
+    std.f64.round(x)
 }
 @inline pub fn GodotUtility.roundi(x: f64) -> i64 {
-    gd_round_half_away(x).to_i64()
+    std.f64.round(x).to_i64()
 }
 pub fn GodotUtility.abs(x: GdVariant) -> GdVariant needs { gdblood_sys.GdExtensionDispatch } {
     let _name: [u8] = "abs"
@@ -184,7 +184,7 @@ pub fn GodotUtility.lerp(r#from: GdVariant, to: GdVariant, weight: GdVariant) ->
     GdVariant { raw: _ret }
 }
 @inline pub fn GodotUtility.lerpf(r#from: f64, to: f64, weight: f64) -> f64 {
-    gd_lerpf(r#from, to, weight)
+    std.f64.lerp(r#from, to, weight)
 }
 @inline pub fn GodotUtility.cubic_interpolate(r#from: f64, to: f64, pre: f64, post: f64, weight: f64) -> f64 {
     gd_cubic_interpolate(r#from, to, pre, post, weight)
